@@ -18,9 +18,12 @@ console.log("Running typecheck and lint...");
 execSync("npm run typecheck && npm run lint", { stdio: "inherit" });
 
 // 2. Bump package.json and package-lock.json without git commit/tag
-execSync(`npm version ${targetVersion} --no-git-tag-version`, {
-    stdio: "inherit",
-});
+execSync(
+    `npm version ${targetVersion} --no-git-tag-version --allow-same-version`,
+    {
+        stdio: "inherit",
+    },
+);
 
 // 3. Sync src/version_info.json
 const rootDir = path.resolve(__dirname, "..");
