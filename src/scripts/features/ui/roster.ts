@@ -248,20 +248,29 @@ export function rosterSimplify() {
 let rosterRefreshActive = false;
 
 function rosterReloadButton() {
-    if (!document.querySelector("sl-rooster-weken")) return;
+    const roster = document.querySelector("sl-rooster-weken");
+    if (!roster) return;
     const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("button"));
-    const weekend = buttons.find(button => /^(toon|verberg) weekend$/i.test(button.textContent?.trim() || ""));
-    if (!weekend) return;
-    const anchor = weekend.closest("hmy-button") || weekend;
+    const weekend = buttons.find(button =>
+        [button.textContent, button.getAttribute("aria-label"), button.title, button.closest("hmy-button")?.getAttribute("label")]
+            .some(label => /(?:toon|verberg|show|hide)\s+(?:het\s+)?weekend/i.test(label || ""))
+    );
+    const today = buttons.find(button =>
+        [button.textContent, button.getAttribute("aria-label"), button.title, button.closest("hmy-button")?.getAttribute("label")]
+            .some(label => /^(vandaag|today)$/i.test(label?.trim() || ""))
+    );
+    const reference = weekend || today;
+    const anchor = reference?.closest("hmy-button") || reference || roster;
     const syncButtonStyle = (target: HTMLButtonElement) => {
-        const native = getComputedStyle(weekend);
+        if (!reference) return;
+        const native = getComputedStyle(reference);
         const styles = {
             color: native.color,
             backgroundColor: native.backgroundColor,
             border: native.border,
             borderRadius: native.borderRadius,
             boxShadow: native.boxShadow,
-            height: weekend.getBoundingClientRect().height + "px",
+            height: (reference.getBoundingClientRect().height || 36) + "px",
         };
         for (const [key, value] of Object.entries(styles)) {
             const property = key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
@@ -270,9 +279,10 @@ function rosterReloadButton() {
             }
         }
     };
-    const existing = anchor.parentElement?.querySelector<HTMLButtonElement>("#mod-roster-reload");
+    const existing = document.querySelector<HTMLButtonElement>("#mod-roster-reload");
     if (existing) {
-        if (!weekend.matches(":hover,:active")) syncButtonStyle(existing);
+        if (existing.nextElementSibling !== anchor) anchor.before(existing);
+        if (reference && !reference.matches(":hover,:active")) syncButtonStyle(existing);
         return;
     }
 
@@ -303,6 +313,7 @@ function rosterReloadButton() {
         `;
         document.head.append(style);
     }
+    if (!reference) button.style.cssText += "color:#006bc9;background:var(--bg-primary-weakest,#e2f1fc);border:1px solid currentColor;border-radius:6px;margin-bottom:8px;";
     syncButtonStyle(button);
     anchor.before(button);
 
@@ -311,7 +322,7 @@ function rosterReloadButton() {
         event.stopPropagation();
         if (button.disabled || rosterRefreshActive) return;
         const today = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
-            candidate => [candidate.textContent, candidate.getAttribute("aria-label"), candidate.title].some(label => /^vandaag$/i.test(label?.trim() || ""))
+            candidate => [candidate.textContent, candidate.getAttribute("aria-label"), candidate.title, candidate.closest("hmy-button")?.getAttribute("label")].some(label => /^(vandaag|today)$/i.test(label?.trim() || ""))
         );
         document.getElementById("mod-roster-refresh-status")?.remove();
         button.disabled = true;
