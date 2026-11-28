@@ -42,7 +42,14 @@ function readRoster(doc: Document): boolean {
     if (!week) return false;
     const days = Array.from(week.querySelectorAll<HTMLElement>("sl-rooster-dag"));
     const today = days.find(day => day.querySelector(".tijdlijn,.datum.vandaag") || day.matches(".vandaag,.today"));
-    if (!today) return false;
+    if (!today) {
+        const weekday = new Date().getDay();
+        if (weekday !== 0 && weekday !== 6) return false;
+        if (days.length === 0) return false;
+        lessons = [];
+        loadedDate = dateKey();
+        return true;
+    }
     const items = Array.from(today.querySelectorAll<HTMLElement>("sl-rooster-item"));
     const result: Lesson[] = [];
     for (const item of items) {
