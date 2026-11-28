@@ -46,6 +46,7 @@ export function setBackground() {
     tryRemove(id("mod-background"));
     tryRemove(id("mod-backgroundcolor"));
     tryRemove(id("mod-backgroundslide"));
+    tryRemove(id("mod-backgroundslide-style"));
     tryRemove(id("mod-background-style"));
     stopLiveWallpaper();
     if (winterEnabled()) return;
@@ -99,50 +100,29 @@ export function setBackground() {
                 " !important;}</style>",
         );
     } else if (get("backgroundtype") == "slideshow" && !n(get("background0"))) {
-        let i = 0;
+        let count = 0;
         let images = "";
+        while (!n(get(`background${count}`))) {
+            images += `<img src="${get(`background${count}`)}" style="${getBackgroundFilters()}">`;
+            count++;
+        }
         let slides = "";
-        while (!n(get(`background${i}`))) {
-            images += `<img src="${get(`background${i}`)}" style="${getBackgroundFilters()}">`;
+        for (let i = 0; i < count; i++) {
+            const startPct = (100 / (count * 2)) * (i * 2);
+            const holdPct = (100 / (count * 2)) * (i * 2 + 1);
             slides +=
                 (i == 0 ? "0%, " : "") +
-                (
-                    (100 / (get("backgroundslidecount") * 2)) *
-                    (i * 2)
-                ).toString() +
-                "% {transform:translateX(" +
-                (i * -100).toString() +
-                "vw);} " +
-                (
-                    (100 / (get("backgroundslidecount") * 2)) *
-                    (i * 2 + 1)
-                ).toString() +
-                "% {transform:translateX(" +
-                (i * -100).toString() +
-                "vw);} ";
-            i++;
+                `${startPct}% {transform:translateX(${i * -100}vw);} ` +
+                `${holdPct}% {transform:translateX(${i * -100}vw);} `;
         }
+        const blur = get("blur") || "0px";
         tn("head", 0).insertAdjacentHTML(
             "beforeend",
-            '<style id="mod-backgroundslide">#mod-backgroundslide img{' +
-                (get("layout") == 5
+            `<style id="mod-backgroundslide-style">#mod-backgroundslide{pointer-events:none;user-select:none;position:fixed;left:0;top:0;height:100%;display:flex;flex-wrap:nowrap;z-index:-1;animation:${count * 10}s infinite slide ease;}#mod-backgroundslide img{${
+                get("layout") == 5
                     ? "--safe-area-inset-top: 0px !important;"
-                    : "") +
-                "left:calc(var(--safe-area-inset-left) - " +
-                get("blur") +
-                ");top:calc(var(--safe-area-inset-top) - " +
-                get("blur") +
-                ");width:calc(100vw - var(--safe-area-inset-left) - var(--safe-area-inset-right) - 2 * " +
-                get("blur") +
-                ");height:calc(100% - var(--safe-area-inset-top) - 2 * " +
-                get("blur") +
-                ");margin:" +
-                get("blur") +
-                ";}#mod-backgroundslide{animation:" +
-                (get("backgroundslidecount") * 10).toString() +
-                "s infinite slide ease;}@keyframes slide{" +
-                slides +
-                "100%{transform:translateX(0vw);}}</style>",
+                    : ""
+            }flex-shrink:0;object-fit:cover;width:calc(100vw - var(--safe-area-inset-left, 0px) - var(--safe-area-inset-right, 0px) - 2 * ${blur});height:calc(100% - var(--safe-area-inset-top, 0px) - 2 * ${blur});margin:${blur};margin-left:calc(var(--safe-area-inset-left, 0px) + ${blur});margin-right:calc(var(--safe-area-inset-right, 0px) + ${blur});margin-top:calc(var(--safe-area-inset-top, 0px) + ${blur});}@keyframes slide{${slides}100%{transform:translateX(0vw);}}</style>`,
         );
         id("somtoday-mod", 0).insertAdjacentHTML(
             "beforeend",
