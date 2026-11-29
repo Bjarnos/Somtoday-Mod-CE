@@ -1387,3 +1387,27 @@ sl-account-modal .content.mod-settings-scroll-host [inert]:not(:has(#mod-setting
     min-height: 100%;
     padding-bottom: 16px;
 }
+
+#mod-setting-panel .mod-settings-content,
+#mod-setting-panel .mod-settings-navigation {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-neutral-normal, #aab7c4) transparent;
+}
+#mod-setting-panel .mod-settings-content::-webkit-scrollbar,
+#mod-setting-panel .mod-settings-navigation::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+#mod-setting-panel .mod-settings-content::-webkit-scrollbar-track,
+#mod-setting-panel .mod-settings-navigation::-webkit-scrollbar-track {
+    background: transparent;
+}
+#mod-setting-panel .mod-settings-content::-webkit-scrollbar-thumb,
+#mod-setting-panel .mod-settings-navigation::-webkit-scrollbar-thumb {
+    background: var(--border-neutral-normal, #aab7c4);
+    border-radius: 10px;
+}
+#mod-setting-panel .mod-settings-content::-webkit-scrollbar-thumb:hover,
+#mod-setting-panel .mod-settings-navigation::-webkit-scrollbar-thumb:hover {
+    background: var(--bg-primary-normal, #0067c2);
+}

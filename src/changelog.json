@@ -13,6 +13,16 @@
                 "icon": "gear",
                 "title": "Vernieuwde Mod-instellingen",
                 "description": "Vind instellingen sneller met de nieuwe zijbalk, overzichtelijke categorieën, compactere bediening en vloeiende animaties."
+            },
+            {
+                "icon": "clock",
+                "title": "Schooldag-countdown",
+                "description": "Bekijk op je startpagina hoelang je schooldag nog duurt, inclusief een voortgangsbalk. Open eerst je rooster om de timer te laden."
+            },
+            {
+                "icon": "calendar",
+                "title": "Rooster herladen",
+                "description": "Gebruik de nieuwe herlaadknop bij je rooster om het opnieuw te laden zonder de hele pagina te vernieuwen."
             }
         ]
     }
