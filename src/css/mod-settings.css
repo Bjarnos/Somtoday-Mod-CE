@@ -1378,3 +1378,12 @@ html.dark #mod-setting-button i svg,
 html.night #mod-setting-button i svg {
     color: #d6b4ff;
 }
+
+sl-account-modal .content.mod-settings-scroll-host [inert]:not(:has(#mod-setting-panel)) {
+    visibility: hidden;
+}
+
+#mod-setting-panel {
+    min-height: 100%;
+    padding-bottom: 16px;
+}
