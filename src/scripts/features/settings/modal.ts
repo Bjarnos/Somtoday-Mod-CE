@@ -1427,11 +1427,22 @@ export function openSettings() {
                 host.classList.add("mod-settings-scroll-host");
                 host.scrollTop = 0;
             }
+            const modal = panel.closest("sl-account-modal");
+            const preventScrollLeak = (event: Event) => {
+                const target = event.target;
+                if (!(target instanceof Element) || !panel.isConnected) return;
+                if (content.contains(target) || navigation.contains(target)) return;
+                event.preventDefault();
+            };
+            modal?.addEventListener("wheel", preventScrollLeak, { passive: false });
+            modal?.addEventListener("touchmove", preventScrollLeak, { passive: false });
             window.addEventListener("resize", resize, { passive: true });
             const cleanup = new MutationObserver(() => {
                 if (!panel.isConnected) {
                     observer.disconnect();
                     cleanup.disconnect();
+                    modal?.removeEventListener("wheel", preventScrollLeak);
+                    modal?.removeEventListener("touchmove", preventScrollLeak);
                     if (!host?.querySelector("#mod-setting-panel")) host?.classList.remove("mod-settings-scroll-host");
                     window.removeEventListener("resize", resize);
                 }

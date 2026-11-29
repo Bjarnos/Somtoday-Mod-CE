@@ -1361,3 +1361,20 @@ sl-account-modal .content.mod-settings-scroll-host {
         max-height: 110px;
     }
 }
+
+#mod-setting-panel .mod-settings-navigation,
+#mod-setting-panel .mod-settings-content,
+sl-account-modal .content.mod-settings-scroll-host {
+    overscroll-behavior: contain;
+}
+sl-account-modal:has(#mod-setting-panel) {
+    overscroll-behavior: contain;
+}
+#mod-setting-button i svg {
+    color: #8142c4;
+    fill: currentColor;
+}
+html.dark #mod-setting-button i svg,
+html.night #mod-setting-button i svg {
+    color: #d6b4ff;
+}
