@@ -189,13 +189,13 @@ export function insertModSettingLink() {
         modbtn.addEventListener("click", openSettings);
         modbtn.getElementsByTagName("span")[0].innerHTML = "Mod-instellingen";
         modbtn.getElementsByTagName("i")[0].style.background = isDarkMode
-            ? "#603d20"
-            : "#ffefe3";
+            ? "#49335f"
+            : "#f0e5ff";
         modbtn.getElementsByTagName("i")[0].style.paddingBottom = "2px";
         modbtn.getElementsByTagName("i")[0].innerHTML = window.getIcon(
             "gear",
             null,
-            "#ea9418",
+            isDarkMode ? "#d6b4ff" : "#8142c4",
             'style="width:16px;height:16px;"',
         );
         tn("sl-account-modal", 0)
@@ -242,6 +242,6 @@ export function insertModSettingLink() {
     // Update background of modsetting link in settings menu
     else if (id("mod-setting-button")) {
         id("mod-setting-button").getElementsByTagName("i")[0].style.background =
-            isDarkMode ? "#603d20" : "#ffefe3";
+            isDarkMode ? "#49335f" : "#f0e5ff";
     }
 }
