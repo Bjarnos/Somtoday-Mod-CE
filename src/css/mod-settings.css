@@ -1289,3 +1289,75 @@ input[type="color"] {
         transform: none;
     }
 }
+
+sl-account-modal .content.mod-settings-scroll-host {
+    overflow: hidden !important;
+}
+#mod-setting-panel .mod-settings-layout {
+    min-height: 0;
+    align-items: start;
+    container-type: normal;
+}
+#mod-setting-panel .mod-settings-navigation {
+    align-self: start;
+    max-height: 100%;
+    box-sizing: border-box;
+}
+#mod-setting-panel .mod-settings-content {
+    height: 100%;
+    min-height: 0;
+    position: relative;
+    isolation: isolate;
+}
+#mod-setting-panel .mod-settings-section {
+    position: relative;
+    box-sizing: border-box;
+}
+#mod-setting-panel .mod-setting-color .mod-color {
+    position: relative;
+    flex: 0 0 38px;
+    margin-right: 115px;
+}
+#mod-setting-panel .mod-setting-color .mod-color p {
+    position: absolute;
+    left: 48px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    width: max-content;
+    white-space: nowrap;
+}
+#mod-setting-panel .mod-setting-color .mod-color-textinput {
+    margin-left: 0;
+    width: 110px;
+}
+#mod-setting-panel #theme-wrapper .theme {
+    position: relative;
+    min-width: 0;
+    box-sizing: border-box;
+}
+#mod-setting-panel #theme-wrapper .theme h3 {
+    position: relative;
+    margin: 0;
+    padding: 12px 10px 10px 30px;
+}
+#mod-setting-panel #theme-wrapper .theme h3 div {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    margin: 0;
+    transform: translateY(-50%);
+}
+#mod-setting-panel #theme-wrapper .theme > img,
+#mod-setting-panel #theme-wrapper .theme > span {
+    position: static;
+    max-width: 100%;
+}
+@media (max-width: 850px) {
+    #mod-setting-panel .mod-settings-layout {
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    #mod-setting-panel .mod-settings-navigation {
+        max-height: 110px;
+    }
+}
