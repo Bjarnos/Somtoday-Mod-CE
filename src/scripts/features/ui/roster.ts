@@ -457,15 +457,40 @@ function rosterAutoScroll() {
         const container = scroller || document.scrollingElement;
         if (!container) return;
         const viewportTop = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
-        const header = roster.querySelector(".datum");
-        const headerRect = header?.getBoundingClientRect();
-        const inset = headerRect && headerRect.top <= viewportTop + 2 && headerRect.bottom > viewportTop
-            ? headerRect.bottom - viewportTop : 0;
+        let visibleTop = viewportTop;
+        const x = times.getBoundingClientRect().left + times.getBoundingClientRect().width / 2;
+        const bottom = Math.min(window.innerHeight, scroller?.getBoundingClientRect().bottom ?? window.innerHeight);
+        for (let probe = Math.max(0, viewportTop + 1); probe < bottom; probe += 4) {
+            const hit = document.elementFromPoint(x, probe);
+            if (hit && times.contains(hit)) {
+                visibleTop = probe;
+                break;
+            }
+        }
+        const inset = Math.max(0, visibleTop - viewportTop);
         const top = Math.max(0, Math.min(container.scrollHeight - container.clientHeight, container.scrollTop + y - viewportTop - inset));
         autoScrolledRoster = roster;
-        container.scrollTo({
-            top,
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-        });
+        const start = container.scrollTop;
+        const started = performance.now();
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let cancelled = false;
+        const cancel = () => { cancelled = true; };
+        window.addEventListener("wheel", cancel, { once: true, passive: true });
+        window.addEventListener("touchstart", cancel, { once: true, passive: true });
+        const animate = (now: number) => {
+            if (cancelled || !roster.isConnected) {
+                window.removeEventListener("wheel", cancel);
+                window.removeEventListener("touchstart", cancel);
+                return;
+            }
+            const progress = reduced ? 1 : Math.min(1, (now - started) / 220);
+            container.scrollTo({ top: start + (top - start) * (1 - (1 - progress) ** 3), behavior: "instant" });
+            if (progress < 1) requestAnimationFrame(animate);
+            else {
+                window.removeEventListener("wheel", cancel);
+                window.removeEventListener("touchstart", cancel);
+            }
+        };
+        requestAnimationFrame(animate);
     });
 }
