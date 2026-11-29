@@ -1,17 +1,12 @@
 {
-    "6.3.0": {
+    "6.3.5": {
         "title": "Nieuw in Somtoday Mod CE",
         "intro": "Bedankt dat je Somtoday Mod CE gebruikt!",
         "changes": [
             {
                 "icon": "clock",
-                "title": "Schooldag-countdown",
-                "description": "Zie direct op je startpagina hoelang je nog naar school moet. Open eerst je rooster om de countdown te laden."
-            },
-            {
-                "icon": "reload",
-                "title": "Rooster herladen",
-                "description": "Vernieuw je rooster met de nieuwe herlaadknop naast ‘Toon weekend’, zonder de hele pagina te vernieuwen."
+                "title": "Automatisch scrollen in rooster",
+                "description": "Begin je schooldag bijvoorbeeld om 08:00 in plaats van 06:00. Schakel Automatisch scrollen in rooster in bij Mod-instellingen > Algemeen, onder Letterbeoordelingen, kies je gewenste tijdstip en sla je instellingen op. Bij het openen van je rooster wordt automatisch naar dat tijdstip gescrold."
             }
         ]
     }
