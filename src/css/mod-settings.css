@@ -1158,3 +1158,134 @@ input[type="color"] {
         transition: none;
     }
 }
+
+#mod-setting-panel .mod-settings-layout {
+    height: var(--mod-settings-height, 60vh);
+    min-height: 260px;
+    grid-template-columns: minmax(125px, 25%) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 12px;
+}
+#mod-setting-panel .mod-settings-navigation {
+    position: static;
+    overflow-y: auto;
+    min-height: 0;
+    gap: 2px;
+}
+#mod-setting-panel .mod-settings-navigation button {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    border-left: 3px solid transparent;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+#mod-setting-panel .mod-settings-navigation button:hover {
+    transform: translateX(2px);
+}
+#mod-setting-panel .mod-settings-navigation button.active {
+    border-left-color: var(--bg-primary-strong);
+}
+#mod-setting-panel .mod-settings-content {
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+#mod-setting-panel .mod-settings-section {
+    padding: 14px;
+}
+#mod-setting-panel .mod-settings-section-title:not(:first-child) {
+    margin-top: 20px;
+}
+#mod-setting-panel .mod-setting-item {
+    margin: 0;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--bg-elevated-strong);
+}
+#mod-setting-panel .mod-setting-item:last-child {
+    border-bottom: 0;
+}
+#mod-setting-panel .mod-setting-item h3 {
+    font-size: 15px;
+    margin: 0 0 6px;
+}
+#mod-setting-panel .mod-setting-item p {
+    font-size: 13px;
+    line-height: 1.45;
+    margin: 0 0 8px;
+}
+#mod-setting-panel .mod-setting-checkbox {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+}
+#mod-setting-panel .mod-setting-checkbox > h3 {
+    grid-column: 1;
+    grid-row: 1;
+}
+#mod-setting-panel .mod-setting-checkbox > p {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+}
+#mod-setting-panel .mod-setting-checkbox > .switch {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+}
+#mod-setting-panel .mod-setting-range {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    gap: 6px;
+    align-items: center;
+}
+#mod-setting-panel .mod-setting-range > h3,
+#mod-setting-panel .mod-setting-range > div:not(.mod-range-preview) {
+    grid-column: 1 / -1;
+}
+#mod-setting-panel .mod-setting-range > input {
+    grid-column: 1;
+    grid-row: 3;
+    width: 100%;
+}
+#mod-setting-panel .mod-setting-range > .mod-range-preview {
+    position: static;
+    margin: 0;
+    grid-column: 2;
+    grid-row: 3;
+}
+#mod-setting-panel .mod-setting-range > p {
+    margin: 0;
+}
+#mod-setting-panel .mod-settings-section .br {
+    height: 6px;
+    margin: 0;
+}
+#mod-setting-panel #layout-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+#mod-setting-panel #layout-wrapper .layout-container {
+    max-width: 100%;
+}
+#mod-setting-panel #category-about > .br:first-child,
+#mod-setting-panel #category-about > .br:nth-child(2) {
+    display: none;
+}
+@media (max-width: 850px) {
+    #mod-setting-panel .mod-settings-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    #mod-setting-panel .mod-settings-navigation {
+        max-height: 110px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #mod-setting-panel .mod-settings-navigation button {
+        transition: none;
+        transform: none;
+    }
+}
