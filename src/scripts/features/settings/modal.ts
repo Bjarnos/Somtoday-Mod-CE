@@ -480,7 +480,16 @@ export function openSettings() {
                     "bools02",
                     "checkbox",
                     false,
-                ),
+                ) +
+                (get("layout") == 2 || get("layout") == 3 || get("layout") == 5
+                    ? addSetting(
+                          "Logo van mod in menu",
+                          "Laat in plaats van het logo van Somtoday het logo van Somtoday Mod zien.",
+                          "bools08",
+                          "checkbox",
+                          true,
+                      )
+                    : ""),
             "{{nicknames}}": nicknames,
             "{{username_wrapper}}":
                 '<h3>Gebruikersnaam</h3><p>Verander je gebruikersnaam.</p><div id="username-wrapper"><div><input title="Echte naam" class="mod-custom-setting" id="realname" type="text" placeholder="Echte naam" value="' +
@@ -574,7 +583,7 @@ export function openSettings() {
                 '<div class="br"></div><label for="rosterAutoScrollTime">Scroll naar tijdstip</label><input title="Scroll naar tijdstip" class="mod-custom-setting" id="rosterAutoScrollTime" type="time" value="' +
                 (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(get("rosterAutoScrollTime"))) ? get("rosterAutoScrollTime") : "08:00") +
                 '">',
-            "{{extra_settings}}":
+            "{{grades_settings}}":
                 addSetting(
                     "Analyse op cijferpagina",
                     "Laat een korte analyse zien op de cijfer-pagina van een vak.",
@@ -583,6 +592,35 @@ export function openSettings() {
                     true,
                 ) +
                 addSetting(
+                    "Downloadknop voor cijfers",
+                    "Laat een downloadknop zien op de laatste cijfers en vakgemiddelden-pagina.",
+                    "bools05",
+                    "checkbox",
+                    true,
+                ) +
+                addSetting(
+                    "Grafieken op cijferpagina",
+                    "Laat een cijfer- en gemiddeldegrafiek zien op de cijfer-pagina van een vak.",
+                    "bools07",
+                    "checkbox",
+                    true,
+                ) +
+                addSetting(
+                    "Rekentool op cijferpagina",
+                    "Voeg een rekentool toe op de cijferpagina om snel te berekenen welk cijfer je moet halen.",
+                    "bools10",
+                    "checkbox",
+                    true,
+                ) +
+                addSetting(
+                    "Cijferprivacy",
+                    "Toon de oogknop waarmee je cijfers tijdelijk kunt verbergen (sneltoets: P).",
+                    "gradePrivacyFeatureEnabled",
+                    "checkbox",
+                    true,
+                ),
+            "{{roster_settings}}":
+                addSetting(
                     "Compact rooster",
                     "Maak je rooster compacter door lesuren in een grid te zetten. Werkt niet voor alle scholen.",
                     "bools03",
@@ -590,18 +628,51 @@ export function openSettings() {
                     false,
                 ) +
                 addSetting(
+                    "Raster bij rooster",
+                    "Laat een raster zien achter je rooster.",
+                    "bools15",
+                    "checkbox",
+                    true,
+                ),
+            "{{home_settings}}":
+                addSetting(
+                    "Schooldag-countdown",
+                    "Toon op de startpagina hoelang je nog naar school moet.",
+                    "schoolDayCountdownEnabled",
+                    "checkbox",
+                    true,
+                ),
+            "{{study_settings}}":
+                addSetting(
+                    "Taken toevoegen",
+                    "Laat een knop zien om taken toe te voegen aan de studiewijzer.",
+                    "bools16",
+                    "checkbox",
+                    true,
+                ),
+            "{{absence_settings}}":
+                addSetting(
+                    "Uitgebreide afwezigheid",
+                    "Toon alle afwezigheidscategorieën en interactieve statistieken.",
+                    "absenceStatisticsEnabled",
+                    "checkbox",
+                    true,
+                ),
+            "{{apps_settings}}":
+                addSetting(
+                    "Apps",
+                    "Toon de Apps-pagina in de bovenste menubalk.",
+                    "appsEnabled",
+                    "checkbox",
+                    true,
+                ),
+            "{{extra_settings}}":
+                addSetting(
                     "Deel debug-data",
                     "Verstuur bij een error anonieme informatie naar de developers om Somtoday Mod te verbeteren.",
                     "bools04",
                     "checkbox",
                     false,
-                ) +
-                addSetting(
-                    "Downloadknop voor cijfers",
-                    "Laat een downloadknop zien op de laatste cijfers en vakgemiddelden-pagina.",
-                    "bools05",
-                    "checkbox",
-                    true,
                 ) +
                 addSetting(
                     "Feestdagen",
@@ -618,39 +689,9 @@ export function openSettings() {
                     true,
                 ) +
                 addSetting(
-                    "Grafieken op cijferpagina",
-                    "Laat een cijfer- en gemiddeldegrafiek zien op de cijfer-pagina van een vak.",
-                    "bools07",
-                    "checkbox",
-                    true,
-                ) +
-                (get("layout") == 2 || get("layout") == 3 || get("layout") == 5
-                    ? addSetting(
-                          "Logo van mod in menu",
-                          "Laat in plaats van het logo van Somtoday het logo van Somtoday Mod zien.",
-                          "bools08",
-                          "checkbox",
-                          true,
-                      )
-                    : "") +
-                addSetting(
-                    "Raster bij rooster",
-                    "Laat een raster zien achter je rooster.",
-                    "bools15",
-                    "checkbox",
-                    true,
-                ) +
-                addSetting(
                     "Redirect naar ELO",
                     "Redirect je automatisch van https://som.today naar https://inloggen.somtoday.nl.",
                     "bools09",
-                    "checkbox",
-                    true,
-                ) +
-                addSetting(
-                    "Rekentool op cijferpagina",
-                    "Voeg een rekentool toe op de cijferpagina om snel te berekenen welk cijfer je moet halen.",
-                    "bools10",
                     "checkbox",
                     true,
                 ) +
@@ -672,41 +713,6 @@ export function openSettings() {
                     "Somtoday Recap",
                     "Laat aan het einde van het schooljaar een recap-knop zien (vanaf 26 juni).",
                     "bools12",
-                    "checkbox",
-                    true,
-                ) +
-                addSetting(
-                    "Taken toevoegen",
-                    "Laat een knop zien om taken toe te voegen aan de studiewijzer.",
-                    "bools16",
-                    "checkbox",
-                    true,
-                ) +
-                addSetting(
-                    "Apps",
-                    "Toon de Apps-pagina in de bovenste menubalk.",
-                    "appsEnabled",
-                    "checkbox",
-                    true,
-                ) +
-                addSetting(
-                    "Cijferprivacy",
-                    "Toon de oogknop waarmee je cijfers tijdelijk kunt verbergen (sneltoets: P).",
-                    "gradePrivacyFeatureEnabled",
-                    "checkbox",
-                    true,
-                ) +
-                addSetting(
-                    "Uitgebreide afwezigheid",
-                    "Toon alle afwezigheidscategorieën en interactieve statistieken.",
-                    "absenceStatisticsEnabled",
-                    "checkbox",
-                    true,
-                ) +
-                addSetting(
-                    "Schooldag-countdown",
-                    "Toon op de startpagina hoelang je nog naar school moet.",
-                    "schoolDayCountdownEnabled",
                     "checkbox",
                     true,
                 ),
@@ -1349,7 +1355,7 @@ export function openSettings() {
         }
 
         // Section collapsing
-        let number = 0;
+        const categoryIndices: Record<string, number> = { color: 0, background: 1, themes: 2, layout: 3, menu: 4, general: 5, extra: 6, browser: 7, autologin: 8, home: 9, roster: 10, grades: 11, study: 12, absence: 13, apps: 14 };
         if (n(get("category"))) {
             set("category", "1".repeat(20));
         }
@@ -1368,7 +1374,7 @@ export function openSettings() {
         for (const element of id("mod-setting-panel").getElementsByClassName(
             "category",
         )) {
-            const index = number;
+            const index = categoryIndices[element.dataset.category];
             id(`category-${element.dataset.category}`).style.display =
                 categories.charAt(index) == "1" ? "block" : "none";
             if (categories.charAt(index) == "1") {
@@ -1403,7 +1409,7 @@ export function openSettings() {
                 },
                 { once: true },
             );
-            number++;
+
         }
 
         // Add event listeners to make layout boxes work
