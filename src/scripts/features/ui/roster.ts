@@ -406,23 +406,46 @@ function rosterReloadButton() {
 
 let autoScrolledRoster: Element | null = null;
 let autoScrollFrame = 0;
+let autoScrollSession: AbortController | undefined;
 
 function rosterAutoScroll() {
     const roster = document.querySelector("sl-rooster-weken");
     if (!roster) {
         autoScrolledRoster = null;
+        autoScrollSession?.abort();
+        autoScrollSession = undefined;
         cancelAnimationFrame(autoScrollFrame);
         autoScrollFrame = 0;
         return;
     }
     if (get("rosterAutoScrollEnabled") !== true && get("rosterAutoScrollEnabled") !== "true") return;
-    if (autoScrolledRoster === roster || autoScrollFrame) return;
-
-    autoScrollFrame = requestAnimationFrame(() => {
+    if (autoScrolledRoster === roster || autoScrollFrame || (autoScrollSession && !autoScrollSession.signal.aborted)) return;
+    autoScrollSession?.abort();
+    const session = new AbortController();
+    autoScrollSession = session;
+    const { signal } = session;
+    const stop = () => {
+        autoScrolledRoster = roster;
+        session.abort();
+    };
+    for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+        window.addEventListener(event, stop, { signal, passive: true });
+    }
+    const deadline = performance.now() + 2200;
+    const attempt = (retry = false) => {
+        autoScrollFrame = 0;
+        if (signal.aborted || !roster.isConnected) return;
+        if (performance.now() > deadline) {
+            session.abort();
+            return;
+        }
+        const again = () => {
+            autoScrollFrame = requestAnimationFrame(() => attempt(retry));
+        };
         autoScrollFrame = 0;
         if (!roster.isConnected) return;
         const times = roster.querySelector("sl-rooster-tijden") || document.querySelector("sl-rooster-tijden");
-        if (!times) return;
+        if (!times) { again(); return; }
         const toMinutes = (value: string) => {
             const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
             return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
@@ -435,10 +458,10 @@ function rosterAutoScroll() {
             }))
             .filter(marker => marker.visible && Number.isFinite(marker.minute))
             .sort((a, b) => a.minute - b.minute);
-        if (markers.length < 2) return;
+        if (markers.length < 2) { again(); return; }
         const first = markers[0];
         const last = markers[markers.length - 1];
-        if (last.y <= first.y) return;
+        if (last.y <= first.y) { again(); return; }
         const target = toMinutes(String(get("rosterAutoScrollTime") || "08:00"));
         if (!Number.isFinite(target)) return;
         const minute = Math.max(first.minute, Math.min(last.minute, target));
@@ -455,7 +478,7 @@ function rosterAutoScroll() {
             scroller = scroller.parentElement;
         }
         const container = scroller || document.scrollingElement;
-        if (!container) return;
+        if (!container) { again(); return; }
         const viewportTop = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
         let visibleTop = viewportTop;
         const x = times.getBoundingClientRect().left + times.getBoundingClientRect().width / 2;
@@ -473,24 +496,27 @@ function rosterAutoScroll() {
         const start = container.scrollTop;
         const started = performance.now();
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let cancelled = false;
-        const cancel = () => { cancelled = true; };
-        window.addEventListener("wheel", cancel, { once: true, passive: true });
-        window.addEventListener("touchstart", cancel, { once: true, passive: true });
-        const animate = (now: number) => {
-            if (cancelled || !roster.isConnected) {
-                window.removeEventListener("wheel", cancel);
-                window.removeEventListener("touchstart", cancel);
-                return;
+        const verify = () => {
+            if (signal.aborted) return;
+            if (performance.now() < deadline) {
+                window.setTimeout(() => attempt(true), 120);
+            } else {
+                session.abort();
             }
+        };
+        if (retry || Math.abs(top - start) < 3) {
+            if (Math.abs(top - start) >= 3) container.scrollTo({ top, behavior: "instant" });
+            verify();
+            return;
+        }
+        const animate = (now: number) => {
+            if (signal.aborted || !roster.isConnected) return;
             const progress = reduced ? 1 : Math.min(1, (now - started) / 220);
             container.scrollTo({ top: start + (top - start) * (1 - (1 - progress) ** 3), behavior: "instant" });
             if (progress < 1) requestAnimationFrame(animate);
-            else {
-                window.removeEventListener("wheel", cancel);
-                window.removeEventListener("touchstart", cancel);
-            }
+            else verify();
         };
         requestAnimationFrame(animate);
-    });
+    };
+    autoScrollFrame = requestAnimationFrame(() => attempt());
 }
