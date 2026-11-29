@@ -71,7 +71,7 @@ export function addSetting(
         set(key, value);
     }
     let code =
-        "<div>" +
+        `<div class="mod-setting-item mod-setting-${type}">` +
         (n(name) ? "" : `<h3>${name}</h3>`) +
         (n(description) || type == "checkbox"
             ? ""

@@ -1357,6 +1357,8 @@ export function openSettings() {
         const panel = document.getElementById("mod-setting-panel");
         if (panel) {
             const headings = Array.from(panel.querySelectorAll<HTMLElement>("h3.category"));
+            const groups: Record<string, string> = { color: "Uiterlijk", background: "Uiterlijk", themes: "Uiterlijk", layout: "Uiterlijk", menu: "Navigatie", apps: "Navigatie", general: "Profiel en personalisatie", home: "Startpagina", roster: "Rooster", grades: "Cijfers", study: "Studiewijzer en afwezigheid", absence: "Studiewijzer en afwezigheid", extra: "Overige instellingen", browser: "Browser en autologin", autologin: "Browser en autologin", about: "Over de mod" };
+            const grouped = new Map<string, HTMLElement>();
             const navigation = document.createElement("nav");
             navigation.className = "mod-settings-navigation";
             navigation.setAttribute("aria-label", "Mod-instellingen categorieën");
@@ -1372,18 +1374,30 @@ export function openSettings() {
                     buttons[i].classList.toggle("active", i === index);
                     buttons[i].setAttribute("aria-pressed", String(i === index));
                 });
+                content.scrollTop = 0;
                 const section = sections[index];
                 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
                     section.animate([{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
                 }
             };
-            headings.forEach((heading, index) => {
+            headings.forEach((heading) => {
                 const section = heading.nextElementSibling as HTMLElement;
+                const name = groups[heading.dataset.category || ""] || heading.textContent || "";
+                const existing = grouped.get(name);
+                heading.classList.remove("category", "collapsed");
+                heading.classList.add("mod-settings-section-title");
+                heading.removeAttribute("tabindex");
+                if (existing) {
+                    existing.append(heading, section);
+                    return;
+                }
+                const index = sections.length;
                 const wrapper = document.createElement("section");
+                grouped.set(name, wrapper);
                 wrapper.className = "mod-settings-section";
                 const button = document.createElement("button");
                 button.type = "button";
-                button.textContent = heading.textContent;
+                button.textContent = name;
                 button.setAttribute("aria-controls", section.id);
                 button.addEventListener("click", () => select(index));
                 heading.classList.remove("category", "collapsed");
@@ -1398,6 +1412,23 @@ export function openSettings() {
             layout.append(navigation, content);
             panel.querySelector("#mod-actions")?.after(layout);
             select(0);
+            const resize = () => {
+                if (!layout.isConnected) return;
+                const top = Math.max(0, layout.getBoundingClientRect().top);
+                layout.style.setProperty("--mod-settings-height", Math.max(260, window.innerHeight - top - 32) + "px");
+            };
+            const observer = new ResizeObserver(resize);
+            observer.observe(panel);
+            window.addEventListener("resize", resize, { passive: true });
+            const cleanup = new MutationObserver(() => {
+                if (!panel.isConnected) {
+                    observer.disconnect();
+                    cleanup.disconnect();
+                    window.removeEventListener("resize", resize);
+                }
+            });
+            cleanup.observe(document.body, { childList: true, subtree: true });
+            requestAnimationFrame(resize);
         }
         for (const element of cn("mod-setting-button")) {
             element.addEventListener("keyup", (event: KeyboardEvent) => {
