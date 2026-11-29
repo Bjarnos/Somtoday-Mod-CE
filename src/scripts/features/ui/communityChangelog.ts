@@ -12,7 +12,7 @@ const seenKey = "communityChangelogSeenVersion";
 type Release = {
     title: string;
     intro: string;
-    changes: { icon: string; title: string; description: string }[];
+    changes: { icon: string; title: string; description: string; communitySuggestion?: boolean }[];
 };
 const releases: Record<string, Release> = changelog;
 
@@ -81,6 +81,9 @@ export function showChangelog(manual = false) {
             #mod-ce-changelog .cl-entry:hover .cl-icon { transform:scale(1.09) rotate(-4deg); }
             #mod-ce-changelog .cl-entry strong { display:block; font-size:14px; margin-bottom:4px; color:inherit; }
             #mod-ce-changelog .cl-entry p { margin:0; font-size:13px; line-height:1.4; color:var(--cl-muted); }
+            #mod-ce-changelog .cl-entry.cl-community { align-items:flex-start; border-color:var(--cl-accent); border-left-width:4px; background:color-mix(in srgb,var(--cl-accent) 8%,var(--cl-bg)); }
+            #mod-ce-changelog .cl-community-tag { display:inline-flex; align-items:center; gap:5px; margin-bottom:8px; padding:4px 8px; border-radius:5px; background:var(--cl-icon); color:var(--cl-accent); font-size:11px; font-weight:700; }
+            #mod-ce-changelog .cl-community-tag svg { width:14px; height:14px; }
             #mod-ce-changelog .cl-feedback { margin:0; padding:4px 4px 0; text-align:center; font-size:13px; line-height:1.5; color:var(--cl-muted); animation:cl-row .35s .2s both; }
             #mod-ce-changelog .cl-feedback a { color:var(--cl-accent); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
             #mod-ce-changelog .cl-feedback a:hover { opacity:.8; }
@@ -148,6 +151,14 @@ export function showChangelog(manual = false) {
             }
             const desc = document.createElement("p");
             desc.textContent = entry.description;
+            if (entry.communitySuggestion) {
+                row.classList.add("cl-community");
+                const tag = document.createElement("span");
+                tag.className = "cl-community-tag";
+                tag.innerHTML = icon("idea");
+                tag.append("Idee van een gebruiker");
+                body.append(tag);
+            }
             body.append(strong, desc);
 
             row.append(iconWrap, body);
