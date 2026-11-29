@@ -405,44 +405,67 @@ function rosterReloadButton() {
 }
 
 let autoScrolledRoster: Element | null = null;
-let autoScrollTimer: number | undefined;
+let autoScrollFrame = 0;
 
 function rosterAutoScroll() {
     const roster = document.querySelector("sl-rooster-weken");
     if (!roster) {
         autoScrolledRoster = null;
-        window.clearTimeout(autoScrollTimer);
+        cancelAnimationFrame(autoScrollFrame);
+        autoScrollFrame = 0;
         return;
     }
     if (get("rosterAutoScrollEnabled") !== true && get("rosterAutoScrollEnabled") !== "true") return;
-    if (autoScrolledRoster === roster) return;
-    const times = roster.querySelector("sl-rooster-tijden") || document.querySelector("sl-rooster-tijden");
-    if (!times) return;
-    const markers = Array.from(times.querySelectorAll("span")).filter(span =>
-        /^\d{1,2}:\d{2}$/.test(span.textContent?.trim() || "")
-    );
-    if (!markers.length) return;
-    autoScrolledRoster = roster;
-    window.clearTimeout(autoScrollTimer);
-    autoScrollTimer = window.setTimeout(() => {
+    if (autoScrolledRoster === roster || autoScrollFrame) return;
+
+    autoScrollFrame = requestAnimationFrame(() => {
+        autoScrollFrame = 0;
         if (!roster.isConnected) return;
-        const time = String(get("rosterAutoScrollTime") || "08:00");
-        const minutes = (value: string) => {
-            const [hour, minute] = value.split(":").map(Number);
-            return hour * 60 + minute;
+        const times = roster.querySelector("sl-rooster-tijden") || document.querySelector("sl-rooster-tijden");
+        if (!times) return;
+        const toMinutes = (value: string) => {
+            const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+            return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
         };
-        const target = minutes(time);
+        const markers = Array.from(times.querySelectorAll("span"))
+            .map(span => ({
+                minute: toMinutes(span.textContent || ""),
+                y: span.getBoundingClientRect().top,
+                visible: span.getBoundingClientRect().height > 0,
+            }))
+            .filter(marker => marker.visible && Number.isFinite(marker.minute))
+            .sort((a, b) => a.minute - b.minute);
+        if (markers.length < 2) return;
+        const first = markers[0];
+        const last = markers[markers.length - 1];
+        if (last.y <= first.y) return;
+        const target = toMinutes(String(get("rosterAutoScrollTime") || "08:00"));
         if (!Number.isFinite(target)) return;
-        const marker = markers.reduce((closest, current) =>
-            Math.abs(minutes(current.textContent?.trim() || "") - target) <
-            Math.abs(minutes(closest.textContent?.trim() || "") - target) ? current : closest
-        );
-        if (marker.isConnected) {
-            marker.scrollIntoView({
-                block: "start",
-                inline: "nearest",
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-            });
+        const minute = Math.max(first.minute, Math.min(last.minute, target));
+        const upperIndex = markers.findIndex(marker => marker.minute >= minute);
+        const upper = markers[upperIndex];
+        const lower = markers[Math.max(0, upperIndex - 1)];
+        const fraction = upper.minute === lower.minute ? 0 : (minute - lower.minute) / (upper.minute - lower.minute);
+        const y = lower.y + (upper.y - lower.y) * fraction;
+
+        let scroller: HTMLElement | null = times.parentElement;
+        while (scroller) {
+            const overflow = getComputedStyle(scroller).overflowY;
+            if (/^(auto|scroll|overlay)$/.test(overflow) && scroller.scrollHeight > scroller.clientHeight + 1) break;
+            scroller = scroller.parentElement;
         }
-    }, 500);
+        const container = scroller || document.scrollingElement;
+        if (!container) return;
+        const viewportTop = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+        const header = roster.querySelector(".datum");
+        const headerRect = header?.getBoundingClientRect();
+        const inset = headerRect && headerRect.top <= viewportTop + 2 && headerRect.bottom > viewportTop
+            ? headerRect.bottom - viewportTop : 0;
+        const top = Math.max(0, Math.min(container.scrollHeight - container.clientHeight, container.scrollTop + y - viewportTop - inset));
+        autoScrolledRoster = roster;
+        container.scrollTo({
+            top,
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+    });
 }
