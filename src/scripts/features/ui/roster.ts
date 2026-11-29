@@ -14,7 +14,7 @@ export let normalRosterHeight = 0;
 
 export function rosterSimplify() {
     // Every time the roster is modified, the week may have changed, so update custom homework as well
-    execute([customHomework, rosterReloadButton]);
+    execute([customHomework, rosterReloadButton, rosterAutoScroll]);
     // Only execute roster simplify when enabled and on roster page
     if (
         get("bools").charAt(BOOL_INDEX.ROSTER_SIMPLIFY) == "1" &&
@@ -402,4 +402,47 @@ function rosterReloadButton() {
             }
         }));
     });
+}
+
+let autoScrolledRoster: Element | null = null;
+let autoScrollTimer: number | undefined;
+
+function rosterAutoScroll() {
+    const roster = document.querySelector("sl-rooster-weken");
+    if (!roster) {
+        autoScrolledRoster = null;
+        window.clearTimeout(autoScrollTimer);
+        return;
+    }
+    if (get("rosterAutoScrollEnabled") !== true && get("rosterAutoScrollEnabled") !== "true") return;
+    if (autoScrolledRoster === roster) return;
+    const times = roster.querySelector("sl-rooster-tijden") || document.querySelector("sl-rooster-tijden");
+    if (!times) return;
+    const markers = Array.from(times.querySelectorAll("span")).filter(span =>
+        /^\d{1,2}:\d{2}$/.test(span.textContent?.trim() || "")
+    );
+    if (!markers.length) return;
+    autoScrolledRoster = roster;
+    window.clearTimeout(autoScrollTimer);
+    autoScrollTimer = window.setTimeout(() => {
+        if (!roster.isConnected) return;
+        const time = String(get("rosterAutoScrollTime") || "08:00");
+        const minutes = (value: string) => {
+            const [hour, minute] = value.split(":").map(Number);
+            return hour * 60 + minute;
+        };
+        const target = minutes(time);
+        if (!Number.isFinite(target)) return;
+        const marker = markers.reduce((closest, current) =>
+            Math.abs(minutes(current.textContent?.trim() || "") - target) <
+            Math.abs(minutes(closest.textContent?.trim() || "") - target) ? current : closest
+        );
+        if (marker.isConnected) {
+            marker.scrollIntoView({
+                block: "start",
+                inline: "nearest",
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+            });
+        }
+    }, 500);
 }

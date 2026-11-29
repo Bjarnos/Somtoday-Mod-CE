@@ -563,6 +563,17 @@ export function openSettings() {
                     : "") +
                 ' tabindex="0">Nooit</span></div></div>',
             "{{letterbeoordelingen_setting}}": `<div><h3>Letterbeoordelingen</h3><p style="margin-right:15px;">Stel in hoeveel lettercijfers (O, V, G, etc) waard zijn voor jouw school.</p><div id="mod-change-letterbeoordelingen" tabindex="0" class="mod-button">${window.getIcon("edit", null, "var(--fg-on-primary-weak)")}Instellen</div></div>`,
+            "{{roster_auto_scroll_setting}}":
+                addSetting(
+                    "Automatisch scrollen in rooster",
+                    "Scroll bij het openen van je rooster naar een ingesteld tijdstip.",
+                    "rosterAutoScrollEnabled",
+                    "checkbox",
+                    false,
+                ) +
+                '<div class="br"></div><label for="rosterAutoScrollTime">Scroll naar tijdstip</label><input title="Scroll naar tijdstip" class="mod-custom-setting" id="rosterAutoScrollTime" type="time" value="' +
+                (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(get("rosterAutoScrollTime"))) ? get("rosterAutoScrollTime") : "08:00") +
+                '">',
             "{{extra_settings}}":
                 addSetting(
                     "Analyse op cijferpagina",
@@ -1739,7 +1750,11 @@ async function save() {
         set("fontname", id("mod-font-select").value);
     }
     for (const element of cn("mod-custom-setting")) {
-        if (element.id === "appsEnabled") {
+        if (element.id === "rosterAutoScrollEnabled") {
+            set(element.id, element.checked);
+        } else if (element.id === "rosterAutoScrollTime") {
+            set(element.id, element.value || "08:00");
+        } else if (element.id === "appsEnabled") {
             set("appsEnabled", element.checked);
             window.dispatchEvent(
                 new Event("somtoday-mod-apps-setting-changed"),
