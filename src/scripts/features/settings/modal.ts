@@ -1377,7 +1377,7 @@ export function openSettings() {
                 content.scrollTop = 0;
                 const section = sections[index];
                 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                    section.animate([{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
+                    section.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
                 }
             };
             headings.forEach((heading) => {
@@ -1412,18 +1412,27 @@ export function openSettings() {
             layout.append(navigation, content);
             panel.querySelector("#mod-actions")?.after(layout);
             select(0);
+            const host = panel.closest<HTMLElement>("sl-account-modal .content");
             const resize = () => {
                 if (!layout.isConnected) return;
-                const top = Math.max(0, layout.getBoundingClientRect().top);
-                layout.style.setProperty("--mod-settings-height", Math.max(260, window.innerHeight - top - 32) + "px");
+                const top = layout.getBoundingClientRect().top;
+                const bottom = Math.min(window.innerHeight, host?.getBoundingClientRect().bottom || window.innerHeight);
+                layout.style.setProperty("--mod-settings-height", Math.max(120, bottom - top - 16) + "px");
             };
             const observer = new ResizeObserver(resize);
-            observer.observe(panel);
+            if (host) observer.observe(host);
+            const actions = panel.querySelector("#mod-actions");
+            if (actions) observer.observe(actions);
+            if (host) {
+                host.classList.add("mod-settings-scroll-host");
+                host.scrollTop = 0;
+            }
             window.addEventListener("resize", resize, { passive: true });
             const cleanup = new MutationObserver(() => {
                 if (!panel.isConnected) {
                     observer.disconnect();
                     cleanup.disconnect();
+                    if (!host?.querySelector("#mod-setting-panel")) host?.classList.remove("mod-settings-scroll-host");
                     window.removeEventListener("resize", resize);
                 }
             });
