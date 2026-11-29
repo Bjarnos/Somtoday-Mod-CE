@@ -1354,62 +1354,55 @@ export function openSettings() {
             });
         }
 
-        // Section collapsing
-        const categoryIndices: Record<string, number> = { color: 0, background: 1, themes: 2, layout: 3, menu: 4, general: 5, extra: 6, browser: 7, autologin: 8, home: 9, roster: 10, grades: 11, study: 12, absence: 13, apps: 14 };
-        if (n(get("category"))) {
-            set("category", "1".repeat(20));
-        }
-        const categories = get("category");
-        for (const element of cn("mod-setting-button")) {
-            element.addEventListener(
-                "keyup",
-                (event: KeyboardEvent) => {
-                    if (event.keyCode === 13) {
-                        element.click();
-                    }
-                },
-                { once: true },
-            );
-        }
-        for (const element of id("mod-setting-panel").getElementsByClassName(
-            "category",
-        )) {
-            const index = categoryIndices[element.dataset.category];
-            id(`category-${element.dataset.category}`).style.display =
-                categories.charAt(index) == "1" ? "block" : "none";
-            if (categories.charAt(index) == "1") {
-                element.classList.remove("collapsed");
-            } else {
-                element.classList.add("collapsed");
-            }
-            element.addEventListener("click", () => {
-                // Collapsed: whether the category was collapsed before toggling
-                // So if collapsed == true, then the category should be shown
-                const collapsed =
-                    id(`category-${element.dataset.category}`).style.display ==
-                    "none";
-                set(
-                    "category",
-                    get("category").replaceAt(index, collapsed ? "1" : "0"),
-                );
-                if (collapsed) {
-                    element.classList.remove("collapsed");
-                } else {
-                    element.classList.add("collapsed");
+        const panel = document.getElementById("mod-setting-panel");
+        if (panel) {
+            const headings = Array.from(panel.querySelectorAll<HTMLElement>("h3.category"));
+            const navigation = document.createElement("nav");
+            navigation.className = "mod-settings-navigation";
+            navigation.setAttribute("aria-label", "Mod-instellingen categorieën");
+            const layout = document.createElement("div");
+            layout.className = "mod-settings-layout";
+            const content = document.createElement("div");
+            content.className = "mod-settings-content";
+            const buttons: HTMLButtonElement[] = [];
+            const sections: HTMLElement[] = [];
+            const select = (index: number) => {
+                sections.forEach((section, i) => {
+                    section.hidden = i !== index;
+                    buttons[i].classList.toggle("active", i === index);
+                    buttons[i].setAttribute("aria-pressed", String(i === index));
+                });
+                const section = sections[index];
+                if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    section.animate([{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
                 }
-                id(`category-${element.dataset.category}`).style.display =
-                    collapsed ? "block" : "none";
+            };
+            headings.forEach((heading, index) => {
+                const section = heading.nextElementSibling as HTMLElement;
+                const wrapper = document.createElement("section");
+                wrapper.className = "mod-settings-section";
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = heading.textContent;
+                button.setAttribute("aria-controls", section.id);
+                button.addEventListener("click", () => select(index));
+                heading.classList.remove("category", "collapsed");
+                heading.classList.add("mod-settings-section-title");
+                heading.removeAttribute("tabindex");
+                wrapper.append(heading, section);
+                content.append(wrapper);
+                navigation.append(button);
+                buttons.push(button);
+                sections.push(wrapper);
             });
-            element.addEventListener(
-                "keyup",
-                (event: KeyboardEvent) => {
-                    if (event.keyCode === 13) {
-                        element.click();
-                    }
-                },
-                { once: true },
-            );
-
+            layout.append(navigation, content);
+            panel.querySelector("#mod-actions")?.after(layout);
+            select(0);
+        }
+        for (const element of cn("mod-setting-button")) {
+            element.addEventListener("keyup", (event: KeyboardEvent) => {
+                if (event.key === "Enter") element.click();
+            });
         }
 
         // Add event listeners to make layout boxes work

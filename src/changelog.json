@@ -6,7 +6,7 @@
             {
                 "icon": "clock",
                 "title": "Automatisch scrollen in rooster",
-                "description": "Wil je niet steeds vanaf 06:00 door je rooster scrollen? Schakel Automatisch scrollen in rooster in bij Mod-instellingen > Algemeen, onder Letterbeoordelingen. Kies je gewenste tijdstip, bijvoorbeeld 08:00, en sla je instellingen op. Bij het openen van je rooster wordt automatisch naar dat tijdstip gescrold.",
+                "description": "Wil je niet steeds vanaf 06:00 door je rooster scrollen? Schakel Automatisch scrollen in rooster in bij Mod-instellingen > Rooster. Kies je gewenste tijdstip, bijvoorbeeld 08:00, en sla je instellingen op. Bij het openen van je rooster wordt automatisch naar dat tijdstip gescrold.",
                 "communitySuggestion": true
             }
         ]
