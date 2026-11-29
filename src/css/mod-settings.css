@@ -1061,3 +1061,100 @@ input[type="color"] {
         flex-grow: 1;
     }
 }
+
+#mod-setting-panel .mod-settings-layout {
+    display: grid;
+    grid-template-columns: minmax(120px, 25%) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    margin-top: 16px;
+    container-type: inline-size;
+}
+
+#mod-setting-panel .mod-settings-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: sticky;
+    top: 70px;
+    padding: 6px;
+    border: 1px solid var(--bg-elevated-strong);
+    border-radius: 8px;
+    background: var(--bg-elevated-weakest);
+}
+
+#mod-setting-panel .mod-settings-navigation button {
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-moderate);
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease;
+}
+
+#mod-setting-panel .mod-settings-navigation button:hover {
+    background: var(--bg-elevated-strong);
+}
+
+#mod-setting-panel .mod-settings-navigation button.active {
+    background: var(--bg-primary-weak);
+    color: var(--fg-on-primary-weak);
+    font-weight: 600;
+}
+
+#mod-setting-panel .mod-settings-content {
+    min-width: 0;
+}
+
+#mod-setting-panel .mod-settings-section {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--bg-elevated-strong);
+    border-radius: 8px;
+    background: var(--bg-elevated-none);
+}
+
+#mod-setting-panel .mod-settings-section[hidden] {
+    display: none !important;
+}
+
+#mod-setting-panel .mod-settings-section-title {
+    font-size: 18px;
+    margin: 0 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--bg-elevated-strong);
+}
+
+#mod-setting-panel .mod-settings-section input:not([type="checkbox"]),
+#mod-setting-panel .mod-settings-section textarea,
+#mod-setting-panel .mod-settings-section .mod-custom-select {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#mod-setting-panel .mod-settings-section .mod-custom-select {
+    min-width: min(240px, 100%);
+}
+
+@media (max-width: 850px) {
+    #mod-setting-panel .mod-settings-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #mod-setting-panel .mod-settings-navigation {
+        position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #mod-setting-panel .mod-settings-navigation button {
+        transition: none;
+    }
+}
