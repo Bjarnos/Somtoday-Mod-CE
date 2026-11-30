@@ -56,7 +56,19 @@ console.log(
 execSync("git add package.json package-lock.json src/version_info.json", {
     stdio: "inherit",
 });
-execSync(`git commit -m "Version bump to ${newVersion}"`, { stdio: "inherit" });
+let hasStagedChanges = false;
+try {
+    execSync("git diff --cached --quiet");
+} catch {
+    hasStagedChanges = true;
+}
+if (hasStagedChanges) {
+    execSync(`git commit -m "Version bump to ${newVersion}"`, {
+        stdio: "inherit",
+    });
+} else {
+    console.log(`Version files already at ${newVersion}, skipping commit.`);
+}
 
 // 5. Git tag with release notes
 const tagMessage = releaseNotes || `Release v${newVersion}`;

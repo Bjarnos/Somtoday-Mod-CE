@@ -244,20 +244,33 @@ export function rosterSimplify() {
     }
 }
 
-
 let rosterRefreshActive = false;
 
 function rosterReloadButton() {
     const roster = document.querySelector("sl-rooster-weken");
     if (!roster) return;
-    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("button"));
-    const weekend = buttons.find(button =>
-        [button.textContent, button.getAttribute("aria-label"), button.title, button.closest("hmy-button")?.getAttribute("label")]
-            .some(label => /(?:toon|verberg|show|hide)\s+(?:het\s+)?weekend/i.test(label || ""))
+    const buttons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>("button"),
     );
-    const today = buttons.find(button =>
-        [button.textContent, button.getAttribute("aria-label"), button.title, button.closest("hmy-button")?.getAttribute("label")]
-            .some(label => /^(vandaag|today)$/i.test(label?.trim() || ""))
+    const weekend = buttons.find((button) =>
+        [
+            button.textContent,
+            button.getAttribute("aria-label"),
+            button.title,
+            button.closest("hmy-button")?.getAttribute("label"),
+        ].some((label) =>
+            /(?:toon|verberg|show|hide)\s+(?:het\s+)?weekend/i.test(
+                label || "",
+            ),
+        ),
+    );
+    const today = buttons.find((button) =>
+        [
+            button.textContent,
+            button.getAttribute("aria-label"),
+            button.title,
+            button.closest("hmy-button")?.getAttribute("label"),
+        ].some((label) => /^(vandaag|today)$/i.test(label?.trim() || "")),
     );
     const reference = weekend || today;
     const anchor = reference?.closest("hmy-button") || reference || roster;
@@ -270,19 +283,24 @@ function rosterReloadButton() {
             border: native.border,
             borderRadius: native.borderRadius,
             boxShadow: native.boxShadow,
-            height: (reference.getBoundingClientRect().height || 36) + "px",
+            height: `${reference.getBoundingClientRect().height || 36}px`,
         };
         for (const [key, value] of Object.entries(styles)) {
-            const property = key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+            const property = key.replace(
+                /[A-Z]/g,
+                (letter) => `-${letter.toLowerCase()}`,
+            );
             if (target.style.getPropertyValue(property) !== value) {
                 target.style.setProperty(property, value);
             }
         }
     };
-    const existing = document.querySelector<HTMLButtonElement>("#mod-roster-reload");
+    const existing =
+        document.querySelector<HTMLButtonElement>("#mod-roster-reload");
     if (existing) {
         if (existing.nextElementSibling !== anchor) anchor.before(existing);
-        if (reference && !reference.matches(":hover,:active")) syncButtonStyle(existing);
+        if (reference && !reference.matches(":hover,:active"))
+            syncButtonStyle(existing);
         return;
     }
 
@@ -292,8 +310,10 @@ function rosterReloadButton() {
     button.className = "mod-roster-reload-button";
     button.title = "Rooster vernieuwen";
     button.setAttribute("aria-label", "Rooster vernieuwen");
-    button.style.cssText = "appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:36px;padding:0 9px;margin-right:8px;flex-shrink:0;cursor:pointer;vertical-align:middle;";
-    button.innerHTML = '<svg style="display:block;flex-shrink:0;overflow:visible" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="mod-roster-calendar-mask"><rect width="32" height="32" fill="white"/><circle cx="24" cy="24" r="9.5" fill="black"/></mask></defs><g mask="url(#mod-roster-calendar-mask)"><rect x="3" y="5" width="22" height="23" rx="3"/><path d="M9 2v6M19 2v6M3 12h22"/><path d="M8 17h2m4 0h2m4 0h1M8 22h2m4 0h2"/></g><g class="mod-roster-reload-icon" style="transform-box:view-box;transform-origin:24px 24px"><path d="M29.5 21a6.3 6.3 0 1 0 .4 5.5M29.5 16.5V21H25" fill="none"/></g></svg>';
+    button.style.cssText =
+        "appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:36px;padding:0 9px;margin-right:8px;flex-shrink:0;cursor:pointer;vertical-align:middle;";
+    button.innerHTML =
+        '<svg style="display:block;flex-shrink:0;overflow:visible" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="mod-roster-calendar-mask"><rect width="32" height="32" fill="white"/><circle cx="24" cy="24" r="9.5" fill="black"/></mask></defs><g mask="url(#mod-roster-calendar-mask)"><rect x="3" y="5" width="22" height="23" rx="3"/><path d="M9 2v6M19 2v6M3 12h22"/><path d="M8 17h2m4 0h2m4 0h1M8 22h2m4 0h2"/></g><g class="mod-roster-reload-icon" style="transform-box:view-box;transform-origin:24px 24px"><path d="M29.5 21a6.3 6.3 0 1 0 .4 5.5M29.5 16.5V21H25" fill="none"/></g></svg>';
     if (!document.getElementById("mod-roster-reload-style")) {
         const style = document.createElement("style");
         style.id = "mod-roster-reload-style";
@@ -313,7 +333,9 @@ function rosterReloadButton() {
         `;
         document.head.append(style);
     }
-    if (!reference) button.style.cssText += "color:#006bc9;background:var(--bg-primary-weakest,#e2f1fc);border:1px solid currentColor;border-radius:6px;margin-bottom:8px;";
+    if (!reference)
+        button.style.cssText +=
+            "color:#006bc9;background:var(--bg-primary-weakest,#e2f1fc);border:1px solid currentColor;border-radius:6px;margin-bottom:8px;";
     syncButtonStyle(button);
     anchor.before(button);
 
@@ -321,28 +343,46 @@ function rosterReloadButton() {
         event.preventDefault();
         event.stopPropagation();
         if (button.disabled || rosterRefreshActive) return;
-        const today = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
-            candidate => [candidate.textContent, candidate.getAttribute("aria-label"), candidate.title, candidate.closest("hmy-button")?.getAttribute("label")].some(label => /^(vandaag|today)$/i.test(label?.trim() || ""))
+        const today = Array.from(
+            document.querySelectorAll<HTMLButtonElement>("button"),
+        ).find((candidate) =>
+            [
+                candidate.textContent,
+                candidate.getAttribute("aria-label"),
+                candidate.title,
+                candidate.closest("hmy-button")?.getAttribute("label"),
+            ].some((label) => /^(vandaag|today)$/i.test(label?.trim() || "")),
         );
         document.getElementById("mod-roster-refresh-status")?.remove();
         button.disabled = true;
         rosterRefreshActive = true;
         button.setAttribute("aria-busy", "true");
-        const icon = button.querySelector<SVGElement>(".mod-roster-reload-icon");
+        const icon = button.querySelector<SVGElement>(
+            ".mod-roster-reload-icon",
+        );
         if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            icon?.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], {
-                duration: 450,
-                easing: "cubic-bezier(.4,0,.2,1)"
-            });
+            icon?.animate(
+                [
+                    { transform: "rotate(0deg)" },
+                    { transform: "rotate(360deg)" },
+                ],
+                {
+                    duration: 450,
+                    easing: "cubic-bezier(.4,0,.2,1)",
+                },
+            );
         }
         const roster = document.querySelector("sl-rooster-weken");
         const status = document.createElement("div");
         status.id = "mod-roster-refresh-status";
         status.setAttribute("role", "status");
         status.textContent = "Rooster vernieuwen…";
-        status.style.cssText = "position:fixed!important;bottom:24px!important;left:50%!important;top:auto!important;right:auto!important;transform:translateX(-50%);z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;padding:12px 20px;border-radius:10px;background:#075da8!important;color:#fff!important;font:600 14px/20px system-ui,sans-serif;box-shadow:0 5px 24px #0004;pointer-events:none;max-width:calc(100vw - 32px);box-sizing:border-box;";
+        status.style.cssText =
+            "position:fixed!important;bottom:24px!important;left:50%!important;top:auto!important;right:auto!important;transform:translateX(-50%);z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;padding:12px 20px;border-radius:10px;background:#075da8!important;color:#fff!important;font:600 14px/20px system-ui,sans-serif;box-shadow:0 5px 24px #0004;pointer-events:none;max-width:calc(100vw - 32px);box-sizing:border-box;";
         const positionStatus = () => {
-            document.querySelector("sl-rooster-weken")?.classList.add("mod-roster-refreshing");
+            document
+                .querySelector("sl-rooster-weken")
+                ?.classList.add("mod-roster-refreshing");
         };
         positionStatus();
         roster?.classList.add("mod-roster-refreshing");
@@ -364,43 +404,68 @@ function rosterReloadButton() {
                 status.textContent = "Rooster bijgewerkt";
                 document.getElementById("mod-roster-refresh-status")?.remove();
                 document.documentElement.append(status);
-                if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) status.animate([{opacity:0,transform:"translate(-50%,10px)"},{opacity:1,transform:"translate(-50%,0)"}],{duration:200,easing:"ease-out"});
+                if (
+                    !window.matchMedia("(prefers-reduced-motion: reduce)")
+                        .matches
+                )
+                    status.animate(
+                        [
+                            { opacity: 0, transform: "translate(-50%,10px)" },
+                            { opacity: 1, transform: "translate(-50%,0)" },
+                        ],
+                        { duration: 200, easing: "ease-out" },
+                    );
                 setTimeout(() => status.remove(), 2500);
             }
             roster?.classList.remove("mod-roster-refreshing");
-            document.querySelector("sl-rooster-weken")?.classList.remove("mod-roster-refreshing");
+            document
+                .querySelector("sl-rooster-weken")
+                ?.classList.remove("mod-roster-refreshing");
             rosterRefreshActive = false;
             button.disabled = false;
             button.removeAttribute("aria-busy");
             execute([rosterSimplify]);
         };
-        const observer = new MutationObserver(records => {
-            const changed = records.some(record =>
-                Array.from(record.addedNodes).concat(Array.from(record.removedNodes)).some(node =>
-                    node instanceof Element && (node.matches("sl-rooster-weken,sl-rooster-week,sl-rooster-item") ||
-                        !!node.querySelector("sl-rooster-week,sl-rooster-item"))
-                )
+        const observer = new MutationObserver((records) => {
+            const changed = records.some((record) =>
+                Array.from(record.addedNodes)
+                    .concat(Array.from(record.removedNodes))
+                    .some(
+                        (node) =>
+                            node instanceof Element &&
+                            (node.matches(
+                                "sl-rooster-weken,sl-rooster-week,sl-rooster-item",
+                            ) ||
+                                !!node.querySelector(
+                                    "sl-rooster-week,sl-rooster-item",
+                                )),
+                    ),
             );
             if (!changed) return;
             positionStatus();
             clearTimeout(quietTimer);
-            quietTimer = setTimeout(() => finish(), Math.max(150, 600 - (performance.now() - started)));
+            quietTimer = setTimeout(
+                () => finish(),
+                Math.max(150, 600 - (performance.now() - started)),
+            );
         });
         observer.observe(document.body, { childList: true, subtree: true });
         timeout = setTimeout(() => finish(), 2000);
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (finished) return;
-            if (!today?.isConnected || today.disabled) {
-                setTimeout(() => finish(), 600);
-                return;
-            }
-            try {
-                today.click();
-            } catch (error) {
-                console.warn("Rooster vernieuwen mislukt", error);
-                finish();
-            }
-        }));
+        requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+                if (finished) return;
+                if (!today?.isConnected || today.disabled) {
+                    setTimeout(() => finish(), 600);
+                    return;
+                }
+                try {
+                    today.click();
+                } catch (error) {
+                    console.warn("Rooster vernieuwen mislukt", error);
+                    finish();
+                }
+            }),
+        );
     });
 }
 
@@ -418,8 +483,17 @@ function rosterAutoScroll() {
         autoScrollFrame = 0;
         return;
     }
-    if (get("rosterAutoScrollEnabled") !== true && get("rosterAutoScrollEnabled") !== "true") return;
-    if (autoScrolledRoster === roster || autoScrollFrame || (autoScrollSession && !autoScrollSession.signal.aborted)) return;
+    if (
+        get("rosterAutoScrollEnabled") !== true &&
+        get("rosterAutoScrollEnabled") !== "true"
+    )
+        return;
+    if (
+        autoScrolledRoster === roster ||
+        autoScrollFrame ||
+        (autoScrollSession && !autoScrollSession.signal.aborted)
+    )
+        return;
     autoScrollSession?.abort();
     const session = new AbortController();
     autoScrollSession = session;
@@ -444,46 +518,84 @@ function rosterAutoScroll() {
         };
         autoScrollFrame = 0;
         if (!roster.isConnected) return;
-        const times = roster.querySelector("sl-rooster-tijden") || document.querySelector("sl-rooster-tijden");
-        if (!times) { again(); return; }
+        const times =
+            roster.querySelector("sl-rooster-tijden") ||
+            document.querySelector("sl-rooster-tijden");
+        if (!times) {
+            again();
+            return;
+        }
         const toMinutes = (value: string) => {
             const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
             return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
         };
         const markers = Array.from(times.querySelectorAll("span"))
-            .map(span => ({
+            .map((span) => ({
                 minute: toMinutes(span.textContent || ""),
                 y: span.getBoundingClientRect().top,
                 visible: span.getBoundingClientRect().height > 0,
             }))
-            .filter(marker => marker.visible && Number.isFinite(marker.minute))
+            .filter(
+                (marker) => marker.visible && Number.isFinite(marker.minute),
+            )
             .sort((a, b) => a.minute - b.minute);
-        if (markers.length < 2) { again(); return; }
+        if (markers.length < 2) {
+            again();
+            return;
+        }
         const first = markers[0];
         const last = markers[markers.length - 1];
-        if (last.y <= first.y) { again(); return; }
-        const target = toMinutes(String(get("rosterAutoScrollTime") || "08:00"));
+        if (last.y <= first.y) {
+            again();
+            return;
+        }
+        const target = toMinutes(
+            String(get("rosterAutoScrollTime") || "08:00"),
+        );
         if (!Number.isFinite(target)) return;
         const minute = Math.max(first.minute, Math.min(last.minute, target));
-        const upperIndex = markers.findIndex(marker => marker.minute >= minute);
+        const upperIndex = markers.findIndex(
+            (marker) => marker.minute >= minute,
+        );
         const upper = markers[upperIndex];
         const lower = markers[Math.max(0, upperIndex - 1)];
-        const fraction = upper.minute === lower.minute ? 0 : (minute - lower.minute) / (upper.minute - lower.minute);
+        const fraction =
+            upper.minute === lower.minute
+                ? 0
+                : (minute - lower.minute) / (upper.minute - lower.minute);
         const y = lower.y + (upper.y - lower.y) * fraction;
 
         let scroller: HTMLElement | null = times.parentElement;
         while (scroller) {
             const overflow = getComputedStyle(scroller).overflowY;
-            if (/^(auto|scroll|overlay)$/.test(overflow) && scroller.scrollHeight > scroller.clientHeight + 1) break;
+            if (
+                /^(auto|scroll|overlay)$/.test(overflow) &&
+                scroller.scrollHeight > scroller.clientHeight + 1
+            )
+                break;
             scroller = scroller.parentElement;
         }
         const container = scroller || document.scrollingElement;
-        if (!container) { again(); return; }
-        const viewportTop = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+        if (!container) {
+            again();
+            return;
+        }
+        const viewportTop = scroller
+            ? scroller.getBoundingClientRect().top + scroller.clientTop
+            : 0;
         let visibleTop = viewportTop;
-        const x = times.getBoundingClientRect().left + times.getBoundingClientRect().width / 2;
-        const bottom = Math.min(window.innerHeight, scroller?.getBoundingClientRect().bottom ?? window.innerHeight);
-        for (let probe = Math.max(0, viewportTop + 1); probe < bottom; probe += 4) {
+        const x =
+            times.getBoundingClientRect().left +
+            times.getBoundingClientRect().width / 2;
+        const bottom = Math.min(
+            window.innerHeight,
+            scroller?.getBoundingClientRect().bottom ?? window.innerHeight,
+        );
+        for (
+            let probe = Math.max(0, viewportTop + 1);
+            probe < bottom;
+            probe += 4
+        ) {
             const hit = document.elementFromPoint(x, probe);
             if (hit && times.contains(hit)) {
                 visibleTop = probe;
@@ -491,11 +603,19 @@ function rosterAutoScroll() {
             }
         }
         const inset = Math.max(0, visibleTop - viewportTop);
-        const top = Math.max(0, Math.min(container.scrollHeight - container.clientHeight, container.scrollTop + y - viewportTop - inset));
+        const top = Math.max(
+            0,
+            Math.min(
+                container.scrollHeight - container.clientHeight,
+                container.scrollTop + y - viewportTop - inset,
+            ),
+        );
         autoScrolledRoster = roster;
         const start = container.scrollTop;
         const started = performance.now();
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const reduced = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+        ).matches;
         const verify = () => {
             if (signal.aborted) return;
             if (performance.now() < deadline) {
@@ -505,14 +625,18 @@ function rosterAutoScroll() {
             }
         };
         if (retry || Math.abs(top - start) < 3) {
-            if (Math.abs(top - start) >= 3) container.scrollTo({ top, behavior: "instant" });
+            if (Math.abs(top - start) >= 3)
+                container.scrollTo({ top, behavior: "instant" });
             verify();
             return;
         }
         const animate = (now: number) => {
             if (signal.aborted || !roster.isConnected) return;
             const progress = reduced ? 1 : Math.min(1, (now - started) / 220);
-            container.scrollTo({ top: start + (top - start) * (1 - (1 - progress) ** 3), behavior: "instant" });
+            container.scrollTo({
+                top: start + (top - start) * (1 - (1 - progress) ** 3),
+                behavior: "instant",
+            });
             if (progress < 1) requestAnimationFrame(animate);
             else verify();
         };

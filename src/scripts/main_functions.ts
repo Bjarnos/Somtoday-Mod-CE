@@ -41,10 +41,10 @@ import {
 import { absenceStatistics } from "./features/ui/absenceStatistics";
 import { communityChangelog } from "./features/ui/communityChangelog";
 import { communityIdeas } from "./features/ui/communityIdeas";
-import { stickyNotes } from "./features/ui/stickyNotes";
-import { schoolDayCountdown } from "./features/ui/schoolDayCountdown";
 import { localPlanning } from "./features/ui/localPlanning";
 import { planningColors } from "./features/ui/planningColors";
+import { schoolDayCountdown } from "./features/ui/schoolDayCountdown";
+import { stickyNotes } from "./features/ui/stickyNotes";
 import { errorPage } from "./minigame";
 import { platform, version } from "./save_version_management";
 import { cn, execute, id, n, tn, tryRemove } from "./shorthand_functions";
@@ -53,14 +53,32 @@ let christmasTimer: number | undefined;
 
 function christmasBookmark() {
     const root = document.querySelector("sl-root");
-    const heading = root && Array.from(root.querySelectorAll<HTMLElement>("*")).find(el => el.children.length === 0 && el.textContent?.trim() === "Nieuwsberichten" && el.getClientRects().length > 0);
+    const heading =
+        root &&
+        Array.from(root.querySelectorAll<HTMLElement>("*")).find(
+            (el) =>
+                el.children.length === 0 &&
+                el.textContent?.trim() === "Nieuwsberichten" &&
+                el.getClientRects().length > 0,
+        );
     const now = new Date();
-    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(now);
-    const part = (type: string) => Number(parts.find(p => p.type === type)?.value);
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Amsterdam",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+    }).formatToParts(now);
+    const part = (type: string) =>
+        Number(parts.find((p) => p.type === type)?.value);
     const month = part("month");
     const day = part("day");
     const existing = document.getElementById("mod-christmas-bookmark");
-    if (!heading || part("year") !== 2026 || (month !== 12 && !(month === 11 && day >= 25)) || (month === 12 && day > 26)) {
+    if (
+        !heading ||
+        part("year") !== 2026 ||
+        (month !== 12 && !(month === 11 && day >= 25)) ||
+        (month === 12 && day > 26)
+    ) {
         existing?.remove();
         if (christmasTimer !== undefined) window.clearInterval(christmasTimer);
         christmasTimer = undefined;
@@ -95,10 +113,11 @@ function christmasBookmark() {
     }
     const bookmark = document.createElement("div");
     bookmark.id = "mod-christmas-bookmark";
-    bookmark.innerHTML = '<button type="button" aria-label="Kerstcountdown" aria-expanded="false" aria-controls="mod-christmas-slide"><svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 22C5 11 11 3 18 4c7 1 10 8 11 15l-6 2-5-8-2 9z" fill="#e53945" stroke="#ad2433" stroke-width=".7"/><path d="M5 21h16a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6z" fill="#fff" stroke="#9eafbf"/><circle cx="27" cy="19" r="4" fill="#fff" stroke="#c6d6e5"/></svg></button><div class="christmas-slide" id="mod-christmas-slide" aria-hidden="true"><div class="christmas-inner"><div class="christmas-content"><div class="christmas-label">Aftellen tot kerst</div><div class="christmas-value"></div></div></div></div>';
-    const button = bookmark.querySelector("button")!;
-    const slide = bookmark.querySelector(".christmas-slide")!;
-    const value = bookmark.querySelector(".christmas-value")!;
+    bookmark.innerHTML =
+        '<button type="button" aria-label="Kerstcountdown" aria-expanded="false" aria-controls="mod-christmas-slide"><svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23C6 14 10.5 6 17.5 5c5.5-.8 9.5 3.5 10.5 10.5l-3 .8c-.8-3.8-2.4-5.8-4.4-5.6 1.6 3.6 2.4 7.6 2.4 12.3z" fill="#e53945" stroke="#ad2433" stroke-width=".7" stroke-linejoin="round"/><path d="M20.6 10.7c1.6 3.6 2.4 7.6 2.4 12.3h-3c0-4.6-.4-8.4.6-12.3z" fill="#c92d3a"/><circle cx="27" cy="17" r="3.4" fill="#fff" stroke="#c6d6e5" stroke-width=".7"/><rect x="3" y="21.5" width="22" height="6" rx="3" fill="#fff" stroke="#c6d6e5" stroke-width=".7"/></svg></button><div class="christmas-slide" id="mod-christmas-slide" aria-hidden="true"><div class="christmas-inner"><div class="christmas-content"><div class="christmas-label">Aftellen tot kerst</div><div class="christmas-value"></div></div></div></div>';
+    const button = bookmark.querySelector("button") as HTMLElement;
+    const slide = bookmark.querySelector(".christmas-slide") as HTMLElement;
+    const value = bookmark.querySelector(".christmas-value") as HTMLElement;
     button.addEventListener("click", () => {
         const open = bookmark.classList.toggle("expanded");
         button.setAttribute("aria-expanded", String(open));
@@ -112,7 +131,8 @@ function christmasBookmark() {
     const tick = () => {
         if (!bookmark.isConnected || Date.now() >= target + 2 * 86400000) {
             bookmark.remove();
-            if (christmasTimer !== undefined) window.clearInterval(christmasTimer);
+            if (christmasTimer !== undefined)
+                window.clearInterval(christmasTimer);
             christmasTimer = undefined;
             return;
         }
@@ -123,7 +143,10 @@ function christmasBookmark() {
             button.setAttribute("aria-expanded", "true");
             slide.setAttribute("aria-hidden", "false");
         }
-        const text = remaining === 0 ? "Vrolijk kerstfeest! ✨" : Math.floor(remaining / 86400) + "d · " + pad(Math.floor(remaining / 3600) % 24) + "u · " + pad(Math.floor(remaining / 60) % 60) + "m · " + pad(remaining % 60) + "s";
+        const text =
+            remaining === 0
+                ? "Vrolijk kerstfeest! ✨"
+                : `${Math.floor(remaining / 86400)}d · ${pad(Math.floor(remaining / 3600) % 24)}u · ${pad(Math.floor(remaining / 60) % 60)}m · ${pad(remaining % 60)}s`;
         if (value.textContent !== text) value.textContent = text;
     };
     tick();

@@ -1,11 +1,5 @@
 import { get, set } from "../../save_version_management";
-import {
-    BOOL_INDEX,
-    cn,
-    id,
-    n,
-    parseJSON,
-} from "../../shorthand_functions";
+import { BOOL_INDEX, cn, id, n, parseJSON } from "../../shorthand_functions";
 import { closeModMessage, modMessage } from "../extras/modMessage";
 
 export function showLetterbeoordelingenMessage(letter?: string) {
@@ -101,24 +95,36 @@ export function readSubjectGrades() {
     const root = document.querySelector("sl-vakresultaten");
     for (const item of root?.querySelectorAll("sl-resultaat-item") || []) {
         const raw = item.querySelector(".cijfer")?.textContent?.trim() || "";
-        const weightText = item.querySelector(".weging")?.textContent?.trim() || "";
-        const match = weightText.replace(",", ".").match(/^\s*(\d+(?:\.\d+)?)\s*[x×]?\s*$/i);
+        const weightText =
+            item.querySelector(".weging")?.textContent?.trim() || "";
+        const match = weightText
+            .replace(",", ".")
+            .match(/^\s*(\d+(?:\.\d+)?)\s*[x×]?\s*$/i);
         if (!match || !raw || raw === "-") continue;
         const weight = Number(match[1]);
         const value = /^\d+(?:[.,]\d+)?$/.test(raw) ? raw : letters[raw];
-        if (value == null || value === "-" || String(value).trim() === "") continue;
+        if (value == null || value === "-" || String(value).trim() === "")
+            continue;
         const grade = Number(String(value).replace(",", "."));
-        if (!Number.isFinite(grade) || grade < 1 || grade > 10 || weight <= 0) continue;
-        grades.push({ grade, weight, date: item.querySelector(".subtitel")?.textContent?.trim() || "" });
+        if (!Number.isFinite(grade) || grade < 1 || grade > 10 || weight <= 0)
+            continue;
+        grades.push({
+            grade,
+            weight,
+            date: item.querySelector(".subtitel")?.textContent?.trim() || "",
+        });
     }
     return grades;
 }
 
 export function calculateAverage() {
-    return readSubjectGrades().reduce((sum, item) => ({
-        total: sum.total + item.grade * item.weight,
-        weight: sum.weight + item.weight,
-    }), { total: 0, weight: 0 });
+    return readSubjectGrades().reduce(
+        (sum, item) => ({
+            total: sum.total + item.grade * item.weight,
+            weight: sum.weight + item.weight,
+        }),
+        { total: 0, weight: 0 },
+    );
 }
 
 export function subjectGradesPageContainsNumberGrades(): boolean {
@@ -136,10 +142,17 @@ export function insertCalculationTool() {
         return;
     }
     const grades = readSubjectGrades();
-    if (!grades.length) { id("mod-grade-calculate")?.remove(); return; }
+    if (!grades.length) {
+        id("mod-grade-calculate")?.remove();
+        return;
+    }
     const signature = JSON.stringify(grades);
     const existing = document.getElementById("mod-grade-calculate");
-    if (existing?.parentElement === root && existing.dataset.grades === signature) return;
+    if (
+        existing?.parentElement === root &&
+        existing.dataset.grades === signature
+    )
+        return;
     existing?.remove();
     const { total, weight } = calculateAverage();
     const panel = document.createElement("div");
@@ -164,7 +177,7 @@ export function insertCalculationTool() {
         html.mod-grade-privacy #mod-grade-calculate .gc-private:not(:hover) { filter:blur(12px); }
         #mod-grade-calculate .gc-private { transition:filter .2s; }
     </style><h3>Gemiddelde berekenen</h3><div class="gc-card">
-        <div class="gc-stats gc-private"><div>Huidig gemiddelde<strong>${formatGrade(total / weight)}</strong></div><div>Hoogste cijfer<strong>${formatGrade(Math.max(...grades.map(g => g.grade)))}</strong></div><div>Aantal cijfers<strong>${grades.length}</strong></div></div>
+        <div class="gc-stats gc-private"><div>Huidig gemiddelde<strong>${formatGrade(total / weight)}</strong></div><div>Hoogste cijfer<strong>${formatGrade(Math.max(...grades.map((g) => g.grade)))}</strong></div><div>Aantal cijfers<strong>${grades.length}</strong></div></div>
         <div class="gc-tabs"><button type="button" data-mode="target" aria-pressed="true">Wat moet ik halen?</button><button type="button" data-mode="predict" aria-pressed="false">Wat ga ik staan?</button></div>
         <div class="gc-fields"><label><span class="gc-label">Gewenst gemiddelde</span><input class="gc-grade" inputmode="decimal" value="5,5"></label><label>Weging volgende toets<input class="gc-weight" inputmode="decimal" value="1"></label></div>
         <div class="gc-result gc-private" aria-live="polite"></div><strong>Mogelijke resultaten</strong><div class="gc-table gc-private"></div>
@@ -172,38 +185,54 @@ export function insertCalculationTool() {
     </div>`;
     root.append(panel);
     let mode = "target";
-    const gradeInput = panel.querySelector<HTMLInputElement>(".gc-grade")!;
-    const weightInput = panel.querySelector<HTMLInputElement>(".gc-weight")!;
-    const result = panel.querySelector<HTMLElement>(".gc-result")!;
-    const table = panel.querySelector<HTMLElement>(".gc-table")!;
-    const parse = (s: string) => /^\d+(?:[.,]\d+)?$/.test(s.trim()) ? Number(s.trim().replace(",", ".")) : NaN;
+    const gradeInput = panel.querySelector(".gc-grade") as HTMLInputElement;
+    const weightInput = panel.querySelector(".gc-weight") as HTMLInputElement;
+    const result = panel.querySelector(".gc-result") as HTMLElement;
+    const table = panel.querySelector(".gc-table") as HTMLElement;
+    const parse = (s: string) =>
+        /^\d+(?:[.,]\d+)?$/.test(s.trim())
+            ? Number(s.trim().replace(",", "."))
+            : NaN;
     const update = () => {
         const grade = parse(gradeInput.value);
         const nextWeight = parse(weightInput.value);
         if (!Number.isFinite(nextWeight) || nextWeight <= 0) {
-            result.textContent = "Vul een positieve weging in."; table.replaceChildren(); return;
+            result.textContent = "Vul een positieve weging in.";
+            table.replaceChildren();
+            return;
         }
-        const average = (g: number) => (total + g * nextWeight) / (weight + nextWeight);
-        table.innerHTML = '<div class="gc-row"><b>Volgend cijfer</b><b>Nieuw gemiddelde</b></div>' + [5, 5.5, 6, 7, 8, 9, 10].map(g => '<div class="gc-row"><span>' + formatGrade(g) + '</span><span>' + formatGrade(average(g)) + '</span></div>').join("");
-        if (!Number.isFinite(grade) || grade < 1 || grade > 10) { result.textContent = "Vul een cijfer tussen 1 en 10 in."; return; }
+        const average = (g: number) =>
+            (total + g * nextWeight) / (weight + nextWeight);
+        table.innerHTML = `<div class="gc-row"><b>Volgend cijfer</b><b>Nieuw gemiddelde</b></div>${[5, 5.5, 6, 7, 8, 9, 10].map((g) => `<div class="gc-row"><span>${formatGrade(g)}</span><span>${formatGrade(average(g))}</span></div>`).join("")}`;
+        if (!Number.isFinite(grade) || grade < 1 || grade > 10) {
+            result.textContent = "Vul een cijfer tussen 1 en 10 in.";
+            return;
+        }
         if (mode === "predict") {
-            result.innerHTML = 'Nieuw gemiddelde<strong>' + formatGrade(average(grade)) + '</strong>';
+            result.innerHTML = `Nieuw gemiddelde<strong>${formatGrade(average(grade))}</strong>`;
             return;
         }
         const needed = (grade * (weight + nextWeight) - total) / nextWeight;
         const rounded = Math.max(1, Math.ceil(needed * 10 - 1e-9) / 10);
         if (rounded > 10) {
-            result.innerHTML = 'Niet haalbaar met één toets<strong>Maximaal ' + formatGrade(average(10)) + '</strong>Zelfs met een 10 bereik je het gewenste gemiddelde niet.';
+            result.innerHTML = `Niet haalbaar met één toets<strong>Maximaal ${formatGrade(average(10))}</strong>Zelfs met een 10 bereik je het gewenste gemiddelde niet.`;
         } else {
-            result.innerHTML = 'Minimaal benodigd cijfer<strong>' + formatGrade(rounded) + '</strong>Nieuw gemiddelde: ' + formatGrade(average(rounded));
+            result.innerHTML = `Minimaal benodigd cijfer<strong>${formatGrade(rounded)}</strong>Nieuw gemiddelde: ${formatGrade(average(rounded))}`;
         }
     };
-    panel.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach(button => button.addEventListener("click", () => {
-        mode = button.dataset.mode || "target";
-        panel.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
-        panel.querySelector(".gc-label")!.textContent = mode === "target" ? "Gewenst gemiddelde" : "Ik haal een";
-        update();
-    }));
+    panel
+        .querySelectorAll<HTMLButtonElement>("[data-mode]")
+        .forEach((button) => {
+            button.addEventListener("click", () => {
+                mode = button.dataset.mode || "target";
+                panel.querySelectorAll("[data-mode]").forEach((b) => {
+                    b.setAttribute("aria-pressed", String(b === button));
+                });
+                (panel.querySelector(".gc-label") as HTMLElement).textContent =
+                    mode === "target" ? "Gewenst gemiddelde" : "Ik haal een";
+                update();
+            });
+        });
     gradeInput.addEventListener("input", update);
     weightInput.addEventListener("input", update);
     update();
