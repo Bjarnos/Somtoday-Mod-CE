@@ -43,6 +43,7 @@ import { communityChangelog } from "./features/ui/communityChangelog";
 import { communityIdeas } from "./features/ui/communityIdeas";
 import { stickyNotes } from "./features/ui/stickyNotes";
 import { schoolDayCountdown } from "./features/ui/schoolDayCountdown";
+import { localPlanning } from "./features/ui/localPlanning";
 import { planningColors } from "./features/ui/planningColors";
 import { errorPage } from "./minigame";
 import { platform, version } from "./save_version_management";
@@ -173,6 +174,7 @@ export function modInit() {
             stickyNotes,
             rosterSimplify,
             planningColors,
+            localPlanning,
             absenceStatistics,
             communityIdeas,
             communityChangelog,
