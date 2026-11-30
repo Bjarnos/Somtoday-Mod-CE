@@ -16,6 +16,7 @@ let loaded = false;
 let anchor: HTMLElement | null = null;
 
 let editor: HTMLDialogElement | null = null;
+let draggedId: string | null = null;
 
 function load() {
     if (loaded) return;
@@ -69,6 +70,7 @@ function openEditor(note?: Note) {
             color = key;
             palette.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.color === color)));
         });
+        swatch.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 4 4 10-10"/></svg>';
         swatch.dataset.color = key;
         swatch.style.background = colors[key][0];
         swatch.style.borderColor = colors[key][1];
@@ -91,10 +93,15 @@ function openEditor(note?: Note) {
     dialog.showModal();
     title.focus();
 }
+function clearDrag() {
+    draggedId = null;
+    document.querySelectorAll("#mod-sticky-notes .sn-dragging,#mod-sticky-notes .sn-drop-before,#mod-sticky-notes .sn-drop-after").forEach(el => el.classList.remove("sn-dragging", "sn-drop-before", "sn-drop-after"));
+}
 function render() {
     const panel = document.getElementById("mod-sticky-notes");
     if (!panel) return;
     const list = panel.querySelector(".sn-list")!;
+    const previous = new Map(Array.from(list.querySelectorAll<HTMLElement>(".sn-card")).map(card => [card.dataset.id, card.getBoundingClientRect()]));
     list.replaceChildren();
     const add = panel.querySelector<HTMLButtonElement>(".sn-add")!;
     add.disabled = notes.length >= 5;
@@ -108,6 +115,40 @@ function render() {
     for (const note of [...notes].sort((a,b) => Number(b.pinned) - Number(a.pinned))) {
         const card = document.createElement("article");
         card.className = "sn-card";
+        card.dataset.id = note.id;
+        card.draggable = true;
+        card.addEventListener("dragstart", event => {
+            if (!event.dataTransfer) return;
+            closeMenus();
+            draggedId = note.id;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", note.id);
+            requestAnimationFrame(() => { if (draggedId === note.id) card.classList.add("sn-dragging"); });
+        });
+        card.addEventListener("dragend", clearDrag);
+        card.addEventListener("dragover", event => {
+            const source = notes.find(n => n.id === draggedId);
+            if (!source || source.id === note.id || Boolean(source.pinned) !== Boolean(note.pinned)) return;
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+            list.querySelectorAll(".sn-drop-before,.sn-drop-after").forEach(el => el.classList.remove("sn-drop-before", "sn-drop-after"));
+            const rect = card.getBoundingClientRect();
+            card.classList.add(event.clientY < rect.top + rect.height / 2 ? "sn-drop-before" : "sn-drop-after");
+        });
+        card.addEventListener("dragleave", event => {
+            if (!(event.relatedTarget instanceof Node) || !card.contains(event.relatedTarget)) card.classList.remove("sn-drop-before", "sn-drop-after");
+        });
+        card.addEventListener("drop", event => {
+            const source = notes.find(n => n.id === draggedId);
+            if (!source || source.id === note.id || Boolean(source.pinned) !== Boolean(note.pinned)) return;
+            event.preventDefault();
+            const rect = card.getBoundingClientRect();
+            const after = event.clientY >= rect.top + rect.height / 2;
+            const ordered = [...notes].sort((a,b) => Number(b.pinned) - Number(a.pinned)).filter(n => n.id !== source.id);
+            ordered.splice(ordered.findIndex(n => n.id === note.id) + Number(after), 0, source);
+            clearDrag();
+            save(ordered);
+        });
         card.style.setProperty("--sn-color", colors[note.color][0]);
         card.style.setProperty("--sn-accent", colors[note.color][1]);
         const header = document.createElement("div");
@@ -142,8 +183,25 @@ function render() {
         card.append(header, description);
         list.append(card);
     }
+    const count = document.createElement("div");
+    count.className = "sn-count";
+    count.textContent = notes.length + "/5";
+    count.setAttribute("aria-label", notes.length + " van 5 notities");
+    list.append(count);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        list.querySelectorAll<HTMLElement>(".sn-card").forEach(card => {
+            const old = previous.get(card.dataset.id);
+            if (!old) return;
+            const delta = old.top - card.getBoundingClientRect().top;
+            if (Math.abs(delta) > 1) {
+                card.style.animation = "none";
+                card.animate([{ transform: "translateY(" + delta + "px)" }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
+            }
+        });
+    }
 }
 function remove() {
+    clearDrag();
     document.getElementById("mod-sticky-notes")?.remove();
     anchor = null;
     editor?.close();
@@ -247,6 +305,20 @@ style.textContent = `
 #mod-sticky-editor .sn-actions { justify-content:flex-end; }
 #mod-sticky-editor .sn-actions button { padding:9px 14px; border:1px solid var(--border-neutral-normal,#cbd5df); }
 #mod-sticky-editor .sn-actions button[type=submit] { background:var(--action-primary-normal,#0067c2); color:white; }
+#mod-sticky-notes .sn-card { cursor:grab; transition:opacity .18s ease, box-shadow .18s ease; }
+#mod-sticky-notes .sn-card:hover { box-shadow:0 2px 8px #0000000d; }
+#mod-sticky-notes .sn-card.sn-dragging { opacity:.35; cursor:grabbing; }
+#mod-sticky-notes .sn-drop-before { box-shadow:0 -3px 0 var(--action-primary-normal,#0067c2); }
+#mod-sticky-notes .sn-drop-after { box-shadow:0 3px 0 var(--action-primary-normal,#0067c2); }
+#mod-sticky-notes .sn-count { text-align:center; font-size:12px; opacity:.65; margin-top:-4px; font-variant-numeric:tabular-nums; }
+#mod-sticky-editor .sn-colors { gap:12px; padding:4px 2px; }
+#mod-sticky-editor .sn-colors button { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; color:#263746; transition:transform .18s ease, box-shadow .18s ease; }
+#mod-sticky-editor .sn-colors button svg { opacity:0; transform:scale(.6); transition:opacity .18s, transform .18s; }
+#mod-sticky-editor .sn-colors button[aria-pressed=true] svg { opacity:1; transform:scale(1); }
+#mod-sticky-editor .sn-colors button[aria-pressed=true] { outline:2px solid var(--action-primary-normal,#0067c2); outline-offset:3px; }
+#mod-sticky-editor .sn-colors button:hover { transform:translateY(-2px); box-shadow:0 3px 8px #0002; }
+#mod-sticky-editor .sn-actions button,#mod-sticky-notes .sn-more { transition:background .18s,transform .18s; }
+#mod-sticky-editor .sn-actions button:active,#mod-sticky-notes .sn-more:active { transform:scale(.96); }
 @keyframes sn-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
 #mod-sticky-notes.sn-inline { position:relative; top:auto; right:auto; bottom:auto; width:auto; max-width:760px; margin:16px auto; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:10px; }
 @media(prefers-reduced-motion:reduce) { #mod-sticky-notes,#mod-sticky-notes *,#mod-sticky-editor { animation:none!important; transition:none!important; } }
