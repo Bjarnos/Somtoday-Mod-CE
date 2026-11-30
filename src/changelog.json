@@ -7,6 +7,12 @@
                 "icon": "christmas",
                 "title": "Kerstthema",
                 "description": "Breng de kerstsfeer naar Somtoday met een geanimeerde kerstkamer, sneeuw en feestelijke kleuren. Beschikbaar tot 1 januari."
+            },
+            {
+                "icon": "sticky",
+                "title": "Sticky Notes",
+                "description": "Maak maximaal vijf persoonlijke notities op je startpagina. Kies een kleur, pin belangrijke notities vast en versleep ze om de volgorde te wijzigen. Aanpasbaar via Mod-instellingen > Startpagina.",
+                "communitySuggestion": true
             }
         ]
     }
