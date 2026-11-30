@@ -132,7 +132,7 @@ export function showChangelog(manual = false) {
             @media(prefers-reduced-motion:reduce) { #mod-ce-changelog, #mod-ce-changelog *, #mod-ce-changelog::backdrop { animation:none !important; transition:none !important; } }
         </style>
         <div class="content">
-            <div class="cl-header"><span class="titel" id="mod-ce-changelog-title">Nieuw in Somtoday Mod CE</span><div class="cl-logo"><svg viewBox="0 0 112 112" aria-hidden="true"><rect x="14" y="30" width="84" height="72" rx="9" fill="#59a9e5"/><rect x="24" y="10" width="64" height="74" rx="7" fill="#d0eaff"/><path d="M36 30h40M36 43h40M36 56h24" stroke="#4289c1" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="81" r="22" fill="#19354c"/><path d="m70 81 7 7 13-15" stroke="#8dcaff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="cl-version"></span></div>
+            <div class="cl-header"><span class="titel" id="mod-ce-changelog-title" tabindex="-1" autofocus>Nieuw in Somtoday Mod CE</span><div class="cl-logo"><svg viewBox="0 0 112 112" aria-hidden="true"><rect x="14" y="30" width="84" height="72" rx="9" fill="#59a9e5"/><rect x="24" y="10" width="64" height="74" rx="7" fill="#d0eaff"/><path d="M36 30h40M36 43h40M36 56h24" stroke="#4289c1" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="81" r="22" fill="#19354c"/><path d="m70 81 7 7 13-15" stroke="#8dcaff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="cl-version"></span></div>
             <span class="omschrijving cl-intro"></span>
             <div class="cl-entries"></div>
             <p class="cl-feedback">Heb je zelf nog ideeën voor Somtoday Mod CE? Deel je suggestie op ons <a href="https://smce.bjarnos.dev/" target="_blank" rel="noopener noreferrer">ideeënbord</a>!</p>
@@ -238,6 +238,8 @@ export function showChangelog(manual = false) {
     } else {
         locked = false;
     }
+    dialog.querySelector<HTMLElement>("#mod-ce-changelog-title")?.focus({ preventScroll: true });
+    dialog.scrollTop = 0;
     shown = true;
     set(seenKey, version);
 }
