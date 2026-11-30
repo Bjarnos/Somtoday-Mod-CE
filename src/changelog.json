@@ -17,6 +17,11 @@
                 "icon": "calendar",
                 "title": "Zelf plannen",
                 "description": "Maak eigen roosterafspraken als je school deze functie niet aanbiedt. Standaard uitgeschakeld, te activeren via de mod-instellingen -> Rooster."
+            },
+            {
+                "icon": "christmasCountdown",
+                "title": "Kerst countdown",
+                "description": "Tel samen af tot kerst met de feestelijke countdown op je startpagina!"
             }
         ]
     }
