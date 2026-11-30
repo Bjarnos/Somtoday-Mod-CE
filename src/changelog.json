@@ -4,27 +4,6 @@
         "intro": "Bedankt dat je Somtoday Mod CE gebruikt!",
         "changes": [
             {
-                "icon": "clock",
-                "title": "Automatisch scrollen in rooster",
-                "description": "Kies bij Mod-instellingen > Rooster je gewenste begintijd. Je rooster scrolt bij het openen automatisch naar dat tijdstip.",
-                "communitySuggestion": true
-            },
-            {
-                "icon": "gear",
-                "title": "Vernieuwde Mod-instellingen",
-                "description": "Vind instellingen sneller met de nieuwe zijbalk, overzichtelijke categorieën, compactere bediening en meer."
-            },
-            {
-                "icon": "clock",
-                "title": "Schooldag-countdown",
-                "description": "Bekijk op je startpagina hoelang je schooldag nog duurt, inclusief een voortgangsbalk. Open eerst je rooster om de timer te laden."
-            },
-            {
-                "icon": "calendar",
-                "title": "Rooster herladen",
-                "description": "Gebruik de nieuwe herlaadknop bij je rooster om het opnieuw te laden zonder de hele pagina te vernieuwen."
-            },
-            {
                 "icon": "christmas",
                 "title": "Kerstthema",
                 "description": "Breng de kerstsfeer naar Somtoday met een geanimeerde kerstkamer, sneeuw en feestelijke kleuren. Beschikbaar tot 1 januari."
