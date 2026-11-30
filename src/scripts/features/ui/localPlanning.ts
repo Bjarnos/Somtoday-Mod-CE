@@ -614,7 +614,7 @@ function renderAppointments(roster: HTMLElement) {
         });
 
         const day = days.find(
-            (element, index) => dates[index] === item.date,
+            (_, index) => dates[index] === item.date,
         );
 
         const first = times[0];
