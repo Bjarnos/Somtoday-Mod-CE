@@ -5,7 +5,6 @@ import {
     id,
     n,
     parseJSON,
-    tn,
 } from "../../shorthand_functions";
 import { closeModMessage, modMessage } from "../extras/modMessage";
 
@@ -96,147 +95,116 @@ export function showLetterbeoordelingenMessage(letter?: string) {
     });
 }
 
-export function calculateAverage() {
-    let total = 0;
-    let weight = 0;
-    for (const element of document.getElementsByTagName("sl-resultaat-item")) {
-        // Each element should have a grade and weight
-        if (
-            !n(element.getElementsByClassName("cijfer")[0]) &&
-            !n(element.getElementsByClassName("cijfer")[0].children[0]) &&
-            !n(element.getElementsByClassName("weging")[0])
-        ) {
-            // Ignore this grade and continue with the next one if the weight is not a number
-            // Should never happen unless your school has a fucked up and stupid grade system
-            const wegingMatch = element
-                .getElementsByClassName("weging")[0]
-                ?.innerHTML.replace(",", ".")
-                .match(/[0-9]+(\.[0-9]+)?/);
-            if (!wegingMatch) {
-                continue;
-            }
-            const tempWeight = parseFloat(wegingMatch[0]);
-            const tempGrade = parseFloat(
-                element
-                    .getElementsByClassName("cijfer")[0]
-                    .children[0].innerHTML.replace(",", "."),
-            );
-
-            // If grade is not a number, check if user has set a corresponding numeric value
-            if (Number.isNaN(tempGrade)) {
-                // If weight is zero, it is probably a "handelingsdeel" and we can ignore it
-                if (tempWeight != 0) {
-                    const letterbeoordelingen = parseJSON(
-                        get("letterbeoordelingen"),
-                    );
-                    const letter = element
-                        .getElementsByClassName("cijfer")[0]
-                        .children[0].innerHTML.replace(",", ".");
-                    if (
-                        letterbeoordelingen == null ||
-                        letterbeoordelingen[letter] == null
-                    ) {
-                        // Probably just a future grade with content "-", ignore
-                        if (
-                            element
-                                .getElementsByClassName("cijfer")[0]
-                                .classList.contains("neutraal")
-                        ) {
-                            continue;
-                        }
-                        // Letter value is not set, ask user to define it
-                        showLetterbeoordelingenMessage(letter);
-                    } else if (Number.isNaN(letterbeoordelingen[letter])) {
-                    } else {
-                        // Letter value is numeric and set
-                        total += letterbeoordelingen[letter] * tempWeight;
-                        weight += tempWeight;
-                    }
-                }
-            } else {
-                total += tempGrade * tempWeight;
-                weight += tempWeight;
-            }
-        }
+export function readSubjectGrades() {
+    const letters = parseJSON(get("letterbeoordelingen")) || {};
+    const grades: { grade: number; weight: number; date: string }[] = [];
+    const root = document.querySelector("sl-vakresultaten");
+    for (const item of root?.querySelectorAll("sl-resultaat-item") || []) {
+        const raw = item.querySelector(".cijfer")?.textContent?.trim() || "";
+        const weightText = item.querySelector(".weging")?.textContent?.trim() || "";
+        const match = weightText.replace(",", ".").match(/^\s*(\d+(?:\.\d+)?)\s*[x×]?\s*$/i);
+        if (!match || !raw || raw === "-") continue;
+        const weight = Number(match[1]);
+        const value = /^\d+(?:[.,]\d+)?$/.test(raw) ? raw : letters[raw];
+        if (value == null || value === "-" || String(value).trim() === "") continue;
+        const grade = Number(String(value).replace(",", "."));
+        if (!Number.isFinite(grade) || grade < 1 || grade > 10 || weight <= 0) continue;
+        grades.push({ grade, weight, date: item.querySelector(".subtitel")?.textContent?.trim() || "" });
     }
-    return {
-        total: total,
-        weight: weight,
-    };
+    return grades;
+}
+
+export function calculateAverage() {
+    return readSubjectGrades().reduce((sum, item) => ({
+        total: sum.total + item.grade * item.weight,
+        weight: sum.weight + item.weight,
+    }), { total: 0, weight: 0 });
 }
 
 export function subjectGradesPageContainsNumberGrades(): boolean {
-    for (const element of tn("sl-resultaat-item")) {
-        if (element.getElementsByClassName("cijfer")[0]) {
-            if (
-                !Number.isNaN(
-                    parseFloat(
-                        element
-                            .getElementsByClassName("cijfer")[0]
-                            .innerText.replace(",", "."),
-                    ),
-                )
-            ) {
-                return true;
-            }
-        }
-    }
-    return false;
+    return readSubjectGrades().length > 0;
 }
 
-// Add grade calculation tools when enabled
+export function formatGrade(value: number) {
+    return (Math.round((value + 1e-10) * 10) / 10).toFixed(1).replace(".", ",");
+}
+
 export function insertCalculationTool() {
-    if (
-        n(id("mod-grade-calculate")) &&
-        tn("sl-resultaat-item", 0) &&
-        get("bools").charAt(BOOL_INDEX.CALCULATION_TOOL) == "1"
-    ) {
-        if (!subjectGradesPageContainsNumberGrades()) {
+    const root = document.querySelector("sl-vakresultaten");
+    if (!root || get("bools").charAt(BOOL_INDEX.CALCULATION_TOOL) !== "1") {
+        id("mod-grade-calculate")?.remove();
+        return;
+    }
+    const grades = readSubjectGrades();
+    if (!grades.length) { id("mod-grade-calculate")?.remove(); return; }
+    const signature = JSON.stringify(grades);
+    const existing = document.getElementById("mod-grade-calculate");
+    if (existing?.parentElement === root && existing.dataset.grades === signature) return;
+    existing?.remove();
+    const { total, weight } = calculateAverage();
+    const panel = document.createElement("div");
+    panel.id = "mod-grade-calculate";
+    panel.dataset.grades = signature;
+    panel.innerHTML = `<style>
+        #mod-grade-calculate { margin:28px 0; }
+        #mod-grade-calculate .gc-card { border:1px solid var(--border-neutral-weak); border-radius:8px; padding:16px; background:var(--bg-neutral-none); }
+        #mod-grade-calculate .gc-stats,#mod-grade-calculate .gc-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+        #mod-grade-calculate .gc-stats > div { padding:12px; border:1px solid var(--border-neutral-weak); border-radius:8px; }
+        #mod-grade-calculate .gc-stats strong { display:block; font-size:24px; color:var(--fg-primary-normal); }
+        #mod-grade-calculate .gc-tabs { display:flex; gap:8px; margin:16px 0; }
+        #mod-grade-calculate button { font:inherit; border:0; border-radius:6px; padding:9px 12px; cursor:pointer; color:var(--fg-primary-normal); background:var(--bg-neutral-weakest); }
+        #mod-grade-calculate button[aria-pressed=true] { background:var(--bg-primary-weakest); font-weight:600; }
+        #mod-grade-calculate .gc-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        #mod-grade-calculate label { display:grid; gap:6px; }
+        #mod-grade-calculate input { box-sizing:border-box; width:100%; margin:0; font:inherit; padding:10px; border:1px solid var(--border-neutral-weak); border-radius:6px; color:inherit; background:var(--bg-neutral-none); }
+        #mod-grade-calculate .gc-result { margin:16px 0; padding:12px; border:1px solid var(--border-neutral-weak); border-radius:8px; }
+        #mod-grade-calculate .gc-result strong { display:block; font-size:24px; color:var(--fg-primary-normal); }
+        #mod-grade-calculate .gc-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border-neutral-weak); }
+        @media(max-width:600px) { #mod-grade-calculate .gc-stats { grid-template-columns:1fr; } }
+        html.mod-grade-privacy #mod-grade-calculate .gc-private:not(:hover) { filter:blur(12px); }
+        #mod-grade-calculate .gc-private { transition:filter .2s; }
+    </style><h3>Gemiddelde berekenen</h3><div class="gc-card">
+        <div class="gc-stats gc-private"><div>Huidig gemiddelde<strong>${formatGrade(total / weight)}</strong></div><div>Hoogste cijfer<strong>${formatGrade(Math.max(...grades.map(g => g.grade)))}</strong></div><div>Aantal cijfers<strong>${grades.length}</strong></div></div>
+        <div class="gc-tabs"><button type="button" data-mode="target" aria-pressed="true">Wat moet ik halen?</button><button type="button" data-mode="predict" aria-pressed="false">Wat ga ik staan?</button></div>
+        <div class="gc-fields"><label><span class="gc-label">Gewenst gemiddelde</span><input class="gc-grade" inputmode="decimal" value="5,5"></label><label>Weging volgende toets<input class="gc-weight" inputmode="decimal" value="1"></label></div>
+        <div class="gc-result gc-private" aria-live="polite"></div><strong>Mogelijke resultaten</strong><div class="gc-table gc-private"></div>
+        <small>Indicatie op basis van de beschikbare cijfers en wegingen. Schoolregels kunnen afwijken.</small>
+    </div>`;
+    root.append(panel);
+    let mode = "target";
+    const gradeInput = panel.querySelector<HTMLInputElement>(".gc-grade")!;
+    const weightInput = panel.querySelector<HTMLInputElement>(".gc-weight")!;
+    const result = panel.querySelector<HTMLElement>(".gc-result")!;
+    const table = panel.querySelector<HTMLElement>(".gc-table")!;
+    const parse = (s: string) => /^\d+(?:[.,]\d+)?$/.test(s.trim()) ? Number(s.trim().replace(",", ".")) : NaN;
+    const update = () => {
+        const grade = parse(gradeInput.value);
+        const nextWeight = parse(weightInput.value);
+        if (!Number.isFinite(nextWeight) || nextWeight <= 0) {
+            result.textContent = "Vul een positieve weging in."; table.replaceChildren(); return;
+        }
+        const average = (g: number) => (total + g * nextWeight) / (weight + nextWeight);
+        table.innerHTML = '<div class="gc-row"><b>Volgend cijfer</b><b>Nieuw gemiddelde</b></div>' + [5, 5.5, 6, 7, 8, 9, 10].map(g => '<div class="gc-row"><span>' + formatGrade(g) + '</span><span>' + formatGrade(average(g)) + '</span></div>').join("");
+        if (!Number.isFinite(grade) || grade < 1 || grade > 10) { result.textContent = "Vul een cijfer tussen 1 en 10 in."; return; }
+        if (mode === "predict") {
+            result.innerHTML = 'Nieuw gemiddelde<strong>' + formatGrade(average(grade)) + '</strong>';
             return;
         }
-        tn("sl-vakresultaten", 0).insertAdjacentHTML(
-            "beforeend",
-            '<div id="mod-grade-calculate"><h3>Gemiddelde berekenen</h3><p>Wat moet ik halen?</p><input id="mod-grade-one-one" type="number" placeholder="Ik wil staan"><input id="mod-grade-one-two" type="number" placeholder="Weging aankomend cijfer"><input id="mod-grade-one-three" type="submit" value="Berekenen"><br><p>Wat ga ik staan?</p><input id="mod-grade-two-one" type="number" placeholder="Ik haal een"><input id="mod-grade-two-two" type="number" placeholder="Met de weging"/><input id="mod-grade-two-three" type="submit" value="Berekenen"/></div>',
-        );
-        id("mod-grade-one-three").addEventListener("click", () => {
-            const averageData = calculateAverage();
-            // Calculate grade needed for chosen average
-            const chosenAverage = parseFloat(id("mod-grade-one-one").value);
-            const chosenWeight = parseFloat(id("mod-grade-one-two").value);
-            if (Number.isNaN(chosenAverage) || Number.isNaN(chosenWeight)) {
-                id("mod-grade-one-three").value = "Berekenen";
-            } else {
-                id("mod-grade-one-three").value = (
-                    Math.ceil(
-                        ((chosenAverage * (chosenWeight + averageData.weight) -
-                            averageData.total) /
-                            chosenWeight) *
-                            100,
-                    ) / 100
-                )
-                    .toFixed(2)
-                    .toString()
-                    .replace(".", ",");
-            }
-        });
-        id("mod-grade-two-three").addEventListener("click", () => {
-            const averageData = calculateAverage();
-            // Calculate average with chosen grade added
-            const chosenGrade = parseFloat(id("mod-grade-two-one").value);
-            const chosenWeight = parseFloat(id("mod-grade-two-two").value);
-            if (Number.isNaN(chosenGrade) || Number.isNaN(chosenWeight)) {
-                id("mod-grade-two-three").value = "Berekenen";
-            } else {
-                averageData.total += chosenGrade * chosenWeight;
-                averageData.weight += chosenWeight;
-                id("mod-grade-two-three").value = (
-                    Math.floor((averageData.total / averageData.weight) * 100) /
-                    100
-                )
-                    .toFixed(2)
-                    .toString()
-                    .replace(".", ",");
-            }
-        });
-    }
+        const needed = (grade * (weight + nextWeight) - total) / nextWeight;
+        const rounded = Math.max(1, Math.ceil(needed * 10 - 1e-9) / 10);
+        if (rounded > 10) {
+            result.innerHTML = 'Niet haalbaar met één toets<strong>Maximaal ' + formatGrade(average(10)) + '</strong>Zelfs met een 10 bereik je het gewenste gemiddelde niet.';
+        } else {
+            result.innerHTML = 'Minimaal benodigd cijfer<strong>' + formatGrade(rounded) + '</strong>Nieuw gemiddelde: ' + formatGrade(average(rounded));
+        }
+    };
+    panel.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach(button => button.addEventListener("click", () => {
+        mode = button.dataset.mode || "target";
+        panel.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+        panel.querySelector(".gc-label")!.textContent = mode === "target" ? "Gewenst gemiddelde" : "Ik haal een";
+        update();
+    }));
+    gradeInput.addEventListener("input", update);
+    weightInput.addEventListener("input", update);
+    update();
 }
