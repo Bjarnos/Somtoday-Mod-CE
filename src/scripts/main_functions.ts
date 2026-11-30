@@ -60,7 +60,7 @@ function christmasBookmark() {
     const month = part("month");
     const day = part("day");
     const existing = document.getElementById("mod-christmas-bookmark");
-    if (!heading || (month !== 12 && !(month === 11 && day >= 25)) || (month === 12 && day > 26)) {
+    if (!heading || part("year") !== 2026 || (month !== 12 && !(month === 11 && day >= 25)) || (month === 12 && day > 26)) {
         existing?.remove();
         if (christmasTimer !== undefined) window.clearInterval(christmasTimer);
         christmasTimer = undefined;
@@ -81,7 +81,10 @@ function christmasBookmark() {
             #mod-christmas-bookmark .christmas-content { padding:2px 9px;line-height:14px; }
             #mod-christmas-bookmark .christmas-label { font-size:10px;color:inherit;font-weight:600; }
             #mod-christmas-bookmark .christmas-value { font-size:12px;font-weight:700;font-variant-numeric:tabular-nums; }
-            @media(prefers-reduced-motion:reduce) { #mod-christmas-bookmark * { transition:none!important; } }
+            #mod-christmas-bookmark.celebrating .christmas-label { display:none; }
+            #mod-christmas-bookmark.celebrating .christmas-value { color:#b6323d;background:linear-gradient(100deg,#b6323d,#23754b,#b6323d);background-size:200% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:christmas-greeting 3s ease-in-out infinite; }
+            @keyframes christmas-greeting { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+            @media(prefers-reduced-motion:reduce) { #mod-christmas-bookmark * { transition:none!important;animation:none!important; } }
         `;
         document.head.append(style);
     }
@@ -102,9 +105,20 @@ function christmasBookmark() {
     (schoolBar || anchor).before(bookmark);
     const target = Date.UTC(part("year"), 11, 24, 23);
     const tick = () => {
+        if (!bookmark.isConnected || Date.now() >= target + 2 * 86400000) {
+            bookmark.remove();
+            if (christmasTimer !== undefined) window.clearInterval(christmasTimer);
+            christmasTimer = undefined;
+            return;
+        }
         const remaining = Math.max(0, Math.ceil((target - Date.now()) / 1000));
         const pad = (n: number) => String(n).padStart(2, "0");
-        const text = remaining === 0 ? "Fijne kerst! 🎁" : Math.floor(remaining / 86400) + "d · " + pad(Math.floor(remaining / 3600) % 24) + "u · " + pad(Math.floor(remaining / 60) % 60) + "m · " + pad(remaining % 60) + "s";
+        if (remaining === 0 && !bookmark.classList.contains("celebrating")) {
+            bookmark.classList.add("celebrating", "expanded");
+            button.setAttribute("aria-expanded", "true");
+            slide.setAttribute("aria-hidden", "false");
+        }
+        const text = remaining === 0 ? "Vrolijk kerstfeest! ✨" : Math.floor(remaining / 86400) + "d · " + pad(Math.floor(remaining / 3600) % 24) + "u · " + pad(Math.floor(remaining / 60) % 60) + "m · " + pad(remaining % 60) + "s";
         if (value.textContent !== text) value.textContent = text;
     };
     tick();
