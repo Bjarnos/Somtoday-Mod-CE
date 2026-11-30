@@ -41,6 +41,7 @@ import {
 import { absenceStatistics } from "./features/ui/absenceStatistics";
 import { communityChangelog } from "./features/ui/communityChangelog";
 import { communityIdeas } from "./features/ui/communityIdeas";
+import { stickyNotes } from "./features/ui/stickyNotes";
 import { schoolDayCountdown } from "./features/ui/schoolDayCountdown";
 import { planningColors } from "./features/ui/planningColors";
 import { errorPage } from "./minigame";
@@ -169,6 +170,7 @@ export function modInit() {
             subjectGradesPage,
             somtodayRecap,
             schoolDayCountdown,
+            stickyNotes,
             rosterSimplify,
             planningColors,
             absenceStatistics,

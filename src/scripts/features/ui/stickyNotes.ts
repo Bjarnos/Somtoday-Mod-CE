@@ -1,0 +1,242 @@
+import { get } from "../../save_version_management";
+
+const storageKey = "mod-sticky-notes-v1";
+const colors = {
+    yellow: ["#fff7df", "#eab308"],
+    blue: ["#e6f3fd", "#3598dc"],
+    purple: ["#f1e8fc", "#a363df"],
+    green: ["#e5f5e8", "#46a66b"],
+    pink: ["#fce8ef", "#df719a"],
+    orange: ["#fff0df", "#e69b45"],
+};
+type Color = keyof typeof colors;
+type Note = { id: string; title: string; description: string; color: Color; pinned: boolean };
+let notes: Note[] = [];
+let loaded = false;
+let anchor: HTMLElement | null = null;
+let previousPadding = "";
+let previousPriority = "";
+let editor: HTMLDialogElement | null = null;
+
+function load() {
+    if (loaded) return;
+    loaded = true;
+    try {
+        const value = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        if (Array.isArray(value)) notes = value.filter((n): n is Note => n && typeof n.id === "string" && typeof n.title === "string" && typeof n.description === "string" && Object.hasOwn(colors, n.color)).slice(0, 5);
+    } catch {}
+}
+function save(next: Note[]) {
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+        notes = next;
+        render();
+        return true;
+    } catch {
+        window.alert("De notities konden niet worden opgeslagen.");
+        return false;
+    }
+}
+function button(label: string, text: string, action: () => void) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", action);
+    return b;
+}
+function closeMenus() {
+    document.querySelectorAll("#mod-sticky-notes .sn-menu").forEach(el => el.remove());
+}
+function openEditor(note?: Note) {
+    if (editor || (!note && notes.length >= 5)) return;
+    closeMenus();
+    const dialog = document.createElement("dialog");
+    editor = dialog;
+    dialog.id = "mod-sticky-editor";
+    dialog.innerHTML = '<form><h2></h2><label>Titel<input name="title" maxlength="80" required></label><label>Beschrijving<textarea name="description" maxlength="600" rows="4"></textarea></label><label>Pastelkleur</label><div class="sn-colors"></div><div class="sn-actions"></div></form>';
+    const form = dialog.querySelector("form")!;
+    form.querySelector("h2")!.textContent = note ? "Notitie bewerken" : "Notitie toevoegen";
+    const title = form.querySelector<HTMLInputElement>("input")!;
+    const description = form.querySelector<HTMLTextAreaElement>("textarea")!;
+    title.value = note?.title || "";
+    description.value = note?.description || "";
+    let color: Color = note?.color || "yellow";
+    const palette = form.querySelector(".sn-colors")!;
+    const labels = { yellow:"Geel", blue:"Blauw", purple:"Paars", green:"Groen", pink:"Roze", orange:"Oranje" };
+    for (const key of Object.keys(colors) as Color[]) {
+        const swatch = button(labels[key], "", () => {
+            color = key;
+            palette.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.color === color)));
+        });
+        swatch.dataset.color = key;
+        swatch.style.background = colors[key][0];
+        swatch.style.borderColor = colors[key][1];
+        swatch.setAttribute("aria-pressed", String(key === color));
+        palette.append(swatch);
+    }
+    const actions = form.querySelector(".sn-actions")!;
+    const submit = button("Opslaan", "Opslaan", () => {});
+    submit.type = "submit";
+    actions.append(button("Annuleren", "Annuleren", () => dialog.close()), submit);
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        if (!title.value.trim()) { title.focus(); return; }
+        if (!note && notes.length >= 5) return;
+        const updated: Note = { id: note?.id || crypto.randomUUID(), title: title.value.trim(), description: description.value.trim(), color, pinned: note?.pinned || false };
+        if (save(note ? notes.map(n => n.id === note.id ? updated : n) : [...notes, updated])) dialog.close();
+    });
+    dialog.addEventListener("close", () => { dialog.remove(); editor = null; });
+    document.body.append(dialog);
+    dialog.showModal();
+    title.focus();
+}
+function render() {
+    const panel = document.getElementById("mod-sticky-notes");
+    if (!panel) return;
+    const list = panel.querySelector(".sn-list")!;
+    list.replaceChildren();
+    const add = panel.querySelector<HTMLButtonElement>(".sn-add")!;
+    add.disabled = notes.length >= 5;
+    add.title = add.disabled ? "Maximaal 5 notities" : "Notitie toevoegen";
+    if (!notes.length) {
+        const empty = document.createElement("p");
+        empty.className = "sn-empty";
+        empty.textContent = "Nog geen notities. Klik op + om er een toe te voegen.";
+        list.append(empty);
+    }
+    for (const note of [...notes].sort((a,b) => Number(b.pinned) - Number(a.pinned))) {
+        const card = document.createElement("article");
+        card.className = "sn-card";
+        card.style.setProperty("--sn-color", colors[note.color][0]);
+        card.style.setProperty("--sn-accent", colors[note.color][1]);
+        const header = document.createElement("div");
+        header.className = "sn-card-header";
+        const title = document.createElement("strong");
+        title.textContent = note.title;
+        const menu = button("Notitieopties", "⋯", () => {
+            const wasOpen = !!card.querySelector(".sn-menu");
+            closeMenus();
+            if (wasOpen) return;
+            const popup = document.createElement("div");
+            popup.className = "sn-menu";
+            popup.append(
+                button(note.pinned ? "Losmaken" : "Vastpinnen", note.pinned ? "Losmaken" : "Vastpinnen", () => save(notes.map(n => n.id === note.id ? {...n, pinned: !n.pinned} : n))),
+                button("Bewerken", "Bewerken", () => openEditor(note)),
+                button("Verwijderen", "Verwijderen", () => { if (window.confirm("Deze notitie verwijderen?")) save(notes.filter(n => n.id !== note.id)); else closeMenus(); })
+            );
+            card.append(popup);
+        });
+        menu.className = "sn-more";
+        header.append(title);
+        if (note.pinned) {
+            const pin = document.createElement("span");
+            pin.className = "sn-pin";
+            pin.title = "Vastgepind";
+            pin.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 3h8v2l-2 2v5l4 4v2h-5v4h-2v-4H6v-2l4-4V7L8 5z"/></svg>';
+            header.append(pin);
+        }
+        header.append(menu);
+        const description = document.createElement("p");
+        description.textContent = note.description;
+        card.append(header, description);
+        list.append(card);
+    }
+}
+function remove() {
+    document.getElementById("mod-sticky-notes")?.remove();
+    if (anchor) {
+        if (previousPadding) anchor.style.setProperty("padding-right", previousPadding, previousPriority);
+        else anchor.style.removeProperty("padding-right");
+        anchor = null;
+    }
+    editor?.close();
+}
+function position() {
+    const panel = document.getElementById("mod-sticky-notes");
+    if (!panel) return;
+    const header = document.querySelector("sl-header");
+    const top = Math.max(0, Math.min(window.innerHeight - 80, header?.getBoundingClientRect().bottom || 0));
+    panel.style.setProperty("--sn-top", top + "px");
+    if (anchor) {
+        if (window.innerWidth >= 1000) anchor.style.setProperty("padding-right", "var(--sn-width)", "important");
+        else if (previousPadding) anchor.style.setProperty("padding-right", previousPadding, previousPriority);
+        else anchor.style.removeProperty("padding-right");
+    }
+}
+export function stickyNotes() {
+    if (window.top !== window) return;
+    const enabled = get("stickyNotesEnabled");
+    const root = document.querySelector("sl-root");
+    const heading = root && Array.from(root.querySelectorAll<HTMLElement>("*")).find(el => el.children.length === 0 && el.textContent?.trim() === "Nieuwsberichten" && el.getClientRects().length > 0);
+    if (enabled === false || enabled === "false" || !heading || document.documentElement.classList.contains("mod-apps-open")) { remove(); return; }
+    load();
+    let panel = document.getElementById("mod-sticky-notes");
+    if (!panel) {
+        let target = heading.parentElement;
+        while (target?.parentElement && target.parentElement !== root && !target.parentElement.textContent?.includes("Volgende les") && !target.parentElement.textContent?.includes("Laatste cijfer")) target = target.parentElement;
+        const dashboard = target?.parentElement;
+        if (!dashboard) return;
+        anchor = dashboard;
+        previousPadding = anchor.style.getPropertyValue("padding-right");
+        previousPriority = anchor.style.getPropertyPriority("padding-right");
+        panel = document.createElement("aside");
+        panel.id = "mod-sticky-notes";
+        panel.setAttribute("aria-label", "Sticky Notes");
+        panel.innerHTML = '<div class="sn-heading"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="#f5c542"><path d="M3 3h18v13l-5 5H3z"/><path d="M16 21v-5h5" fill="#dca51d"/></svg>Sticky Notes</span></div><div class="sn-list"></div>';
+        const add = button("Notitie toevoegen", "+", () => openEditor());
+        add.className = "sn-add";
+        panel.querySelector(".sn-heading")!.append(add);
+        document.body.append(panel);
+        render();
+    }
+    position();
+}
+window.addEventListener("resize", position);
+window.addEventListener("somtoday-mod-sticky-notes-setting-changed", stickyNotes);
+document.addEventListener("pointerdown", event => {
+    if (event.target instanceof Element && !event.target.closest(".sn-menu,.sn-more")) closeMenus();
+});
+document.addEventListener("keydown", event => { if (event.key === "Escape") closeMenus(); });
+const style = document.createElement("style");
+style.textContent = `
+:root { --sn-width: clamp(270px,22vw,420px); }
+#mod-sticky-notes { position:fixed; top:var(--sn-top,80px); right:0; bottom:0; width:var(--sn-width); z-index:20; box-sizing:border-box; padding:16px; border-left:1px solid var(--border-neutral-normal,#d8dfe6); background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); display:flex; flex-direction:column; gap:14px; animation:sn-in .22s ease-out; }
+#mod-sticky-notes .sn-heading,#mod-sticky-notes .sn-heading span,#mod-sticky-notes .sn-card-header { display:flex; align-items:center; gap:10px; }
+#mod-sticky-notes .sn-heading { justify-content:space-between; font-size:18px; font-weight:700; }
+#mod-sticky-notes button,#mod-sticky-editor button { font:inherit; cursor:pointer; border:0; border-radius:7px; color:inherit; background:transparent; }
+#mod-sticky-notes .sn-add { width:36px; height:36px; font-size:26px; line-height:1; background:var(--bg-primary-weakest,#e3f2fd); color:var(--fg-primary-normal,#0067c2); transition:transform .18s,filter .18s; }
+#mod-sticky-notes .sn-add:hover { transform:scale(1.06); filter:brightness(.95); }
+#mod-sticky-notes .sn-add:disabled { opacity:.4; cursor:default; transform:none; }
+#mod-sticky-notes .sn-list { overflow:auto; min-height:0; display:flex; flex-direction:column; gap:14px; padding-bottom:12px; scrollbar-width:thin; overscroll-behavior:contain; }
+#mod-sticky-notes .sn-card { position:relative; flex-shrink:0; border-left:4px solid var(--sn-accent); border-radius:8px; background:var(--sn-color); color:#18232c; padding:12px 14px; animation:sn-in .2s ease-out; }
+#mod-sticky-notes .sn-card-header strong { flex:1; min-width:0; overflow-wrap:anywhere; font-size:16px; }
+#mod-sticky-notes .sn-card p { margin:5px 0 0; font-size:14px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+#mod-sticky-notes .sn-more { font-size:22px; line-height:1; padding:2px 6px; }
+#mod-sticky-notes .sn-more:hover { background:#0001; }
+#mod-sticky-notes .sn-pin { color:var(--sn-accent); display:flex; }
+#mod-sticky-notes .sn-menu { position:relative; margin-top:8px; padding:4px; background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:8px; box-shadow:0 4px 12px #0002; display:flex; flex-direction:column; animation:sn-in .15s ease-out; }
+#mod-sticky-notes .sn-menu button { text-align:left; padding:8px; }
+#mod-sticky-notes .sn-menu button:hover { background:var(--bg-primary-weakest,#e3f2fd); }
+#mod-sticky-notes .sn-menu button:last-child { color:#b63838; }
+#mod-sticky-notes .sn-empty { font-size:14px; opacity:.7; line-height:1.5; }
+:root:is(.dark,.night) #mod-sticky-notes .sn-card { background:color-mix(in srgb,var(--sn-color) 20%,#20262d); color:#f1f5f9; }
+#mod-sticky-editor { width:400px; max-width:calc(100vw - 32px); padding:22px; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:12px; background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); margin:auto; animation:sn-in .2s ease-out; }
+#mod-sticky-editor::backdrop { background:#0006; }
+#mod-sticky-editor form,#mod-sticky-editor label { display:flex; flex-direction:column; gap:8px; }
+#mod-sticky-editor form { gap:14px; }
+#mod-sticky-editor h2 { margin:0; font-size:20px; }
+#mod-sticky-editor input,#mod-sticky-editor textarea { width:100%; box-sizing:border-box; padding:10px; border:1px solid var(--border-neutral-normal,#cbd5df); border-radius:7px; font:inherit; color:inherit; background:transparent; }
+#mod-sticky-editor textarea { resize:vertical; }
+#mod-sticky-editor .sn-colors,#mod-sticky-editor .sn-actions { display:flex; gap:8px; flex-wrap:wrap; }
+#mod-sticky-editor .sn-colors button { width:34px; height:34px; border:2px solid; }
+#mod-sticky-editor .sn-colors button[aria-pressed=true] { outline:2px solid currentColor; outline-offset:2px; }
+#mod-sticky-editor .sn-actions { justify-content:flex-end; }
+#mod-sticky-editor .sn-actions button { padding:9px 14px; border:1px solid var(--border-neutral-normal,#cbd5df); }
+#mod-sticky-editor .sn-actions button[type=submit] { background:var(--action-primary-normal,#0067c2); color:white; }
+@keyframes sn-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+@media(max-width:999px) { #mod-sticky-notes { position:relative; top:auto; right:auto; bottom:auto; width:auto; margin:16px; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:10px; } }
+@media(prefers-reduced-motion:reduce) { #mod-sticky-notes,#mod-sticky-notes *,#mod-sticky-editor { animation:none!important; transition:none!important; } }
+`;
+document.head.append(style);
