@@ -424,41 +424,23 @@ function openEditor(item?: Appointment) {
     field("title").focus();
 }
 
-const weekdays = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
-
-function getDayDate(day: Element): string {
-    for (const attr of ["data-date", "data-datum", "datetime"]) {
-        const value = day.getAttribute(attr) || day.querySelector("[" + attr + "]")?.getAttribute(attr) || "";
-        if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
-    }
-    const rect = day.getBoundingClientRect();
-    const headers = Array.from(document.querySelectorAll<HTMLElement>("sl-rooster-dag, sl-rooster-dag-header, span, div, h2, h3")).filter(el => {
-        const text = el.textContent?.trim() || "";
-        const box = el.getBoundingClientRect();
-        return /^(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\s*\d{1,2}$/i.test(text) &&
-            box.width > 0 && box.left < rect.right && box.right > rect.left;
-    });
-    const label = headers.sort((a,b) => Math.abs(a.getBoundingClientRect().left - rect.left) - Math.abs(b.getBoundingClientRect().left - rect.left))[0]?.textContent?.trim().toLowerCase() || "";
-    const match = label.match(/^(\w+)\s*(\d{1,2})$/);
-    if (!match) return "";
-    const weekday = weekdays.indexOf(match[1]);
-    const number = Number(match[2]);
-    const weekLabel = Array.from(document.querySelectorAll("span, div, h2, h3")).map(el => el.textContent?.trim() || "").find(t => /^week\s+\d{1,2}$/i.test(t));
+function getWeekDates(days: HTMLElement[]): string[] {
+    const labels = Array.from(document.querySelectorAll<HTMLElement>("span, div, h2, h3, button")).filter(visible);
+    const weekLabel = labels.map(el => el.textContent?.trim() || "").find(t => /^week\s+\d{1,2}$/i.test(t));
     const week = Number(weekLabel?.match(/\d+/)?.[0]);
+    if (!week || week > 53) return days.map(() => "");
     const now = new Date();
-    const candidates: Date[] = [];
-    for (let year = now.getFullYear() - 1; year <= now.getFullYear() + 1; year++) {
-        for (let month = 0; month < 12; month++) {
-            const date = new Date(year, month, number);
-            if (date.getMonth() !== month || (date.getDay() + 6) % 7 !== weekday) continue;
-            const thursday = new Date(Date.UTC(year, month, number));
-            thursday.setUTCDate(thursday.getUTCDate() + 4 - (thursday.getUTCDay() || 7));
-            const isoWeek = Math.ceil(((thursday.getTime() - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
-            if (!week || isoWeek === week) candidates.push(date);
-        }
-    }
+    const candidates = [now.getFullYear()-1, now.getFullYear(), now.getFullYear()+1].map(year => {
+        const monday = new Date(year, 0, 4, 12);
+        monday.setDate(monday.getDate() - (monday.getDay()+6)%7 + (week-1)*7);
+        return monday;
+    });
     candidates.sort((a,b) => Math.abs(a.getTime()-now.getTime()) - Math.abs(b.getTime()-now.getTime()));
-    return candidates.length ? dateKey(candidates[0]) : "";
+    return days.map((_, index) => {
+        const date = new Date(candidates[0]);
+        date.setDate(date.getDate()+index);
+        return dateKey(date);
+    });
 }
 
 function createToolbar(roster: HTMLElement) {
@@ -502,27 +484,13 @@ function minutes(time: string) {
 }
 
 function renderAppointments(roster: HTMLElement) {
-    const days = Array.from(document.querySelectorAll<HTMLElement>("sl-rooster-dag")).filter(visible);
-
-    const times = Array.from(
-        document.querySelectorAll<HTMLElement>(
-            "sl-rooster-tijden, sl-rooster-tijden *",
-        ),
-    )
-        .filter(visible)
-        .map((element) => ({
-            text: element.textContent?.trim() || "",
-            y: element.getBoundingClientRect().top,
-        }))
-        .filter((time) =>
-            /^\d{1,2}:\d{2}$/.test(time.text),
-        )
-        .sort((a, b) => minutes(a.text) - minutes(b.text))
-        .filter((time, index, all) => index === 0 || minutes(time.text) !== minutes(all[index - 1].text));
-
-    const dates = days.map(getDayDate);
-    const known = dates.findIndex(Boolean);
-    if (known >= 0) dates.forEach((value, index) => { if (!value) { const date = new Date(dates[known] + "T12:00:00"); date.setDate(date.getDate() + index - known); dates[index] = dateKey(date); } });
+    const groups = Array.from(roster.querySelectorAll<HTMLElement>("sl-rooster-dag")).filter(visible);
+    const viewport = roster.getBoundingClientRect();
+    const center = Math.max(0, Math.min(window.innerWidth, viewport.right) + Math.max(0, viewport.left)) / 2;
+    const parents = Array.from(new Set(groups.map(day => day.parentElement)));
+    parents.sort((a,b) => Math.abs((a!.getBoundingClientRect().left+a!.getBoundingClientRect().right)/2-center) - Math.abs((b!.getBoundingClientRect().left+b!.getBoundingClientRect().right)/2-center));
+    const days = groups.filter(day => day.parentElement === parents[0]).sort((a,b) => a.getBoundingClientRect().left-b.getBoundingClientRect().left);
+    const dates = getWeekDates(days);
     const items = readAppointments().filter(item => dates.includes(item.date)).sort((a, b) =>
         `${a.date} ${a.start}`.localeCompare(
             `${b.date} ${b.start}`,
@@ -531,13 +499,9 @@ function renderAppointments(roster: HTMLElement) {
 
     const next = JSON.stringify([
         items,
-        days.map(getDayDate),
+        dates,
         days.map((day) => day.clientWidth),
-        times.map((time) => [
-            time.text,
-            time.y -
-                (days[0]?.getBoundingClientRect().top || 0),
-        ]),
+        days.map(day => day.clientHeight),
     ]);
 
     const oldList = document.getElementById(
@@ -617,53 +581,18 @@ function renderAppointments(roster: HTMLElement) {
             (_, index) => dates[index] === item.date,
         );
 
-        const first = times[0];
-        const last = times[times.length - 1];
-
-        if (
-            day &&
-            first &&
-            last &&
-            minutes(last.text) > minutes(first.text) &&
-            minutes(item.start) >= minutes(first.text) &&
-            minutes(item.end) <= minutes(last.text) + 60
-        ) {
-            const host =
-                day.querySelector("sl-rooster-item")
-                    ?.parentElement || day;
-
-            const scale =
-                (last.y - first.y) /
-                (minutes(last.text) - minutes(first.text));
-
-            if (
-                scale > 0
-            ) {
-                if (getComputedStyle(host).position === "static") host.style.position = "relative";
+        if (day) {
+            const hours = Array.from(day.querySelectorAll<HTMLElement>(":scope > .uur"));
+            const scale = hours.length > 1 ? (hours[1].offsetTop-hours[0].offsetTop)/60 : day.clientHeight/1440;
+            if (scale > 0) {
+                if (getComputedStyle(day).position === "static") day.style.position = "relative";
                 card.style.position = "absolute";
                 card.style.left = "0px";
                 card.style.right = "auto";
-                const sample = host.querySelector<HTMLElement>("sl-rooster-item:not(.mod-local-appointment)");
-                card.style.width = (sample?.getBoundingClientRect().width || Math.max(0, host.clientWidth - 12)) + "px";
-
-                card.style.top =
-                    first.y -
-                    host.getBoundingClientRect().top +
-                    host.scrollTop +
-                    (minutes(item.start) -
-                        minutes(first.text)) *
-                        scale +
-                    "px";
-
-                card.style.height =
-                    Math.max(
-                        24,
-                        (minutes(item.end) -
-                            minutes(item.start)) *
-                            scale,
-                    ) + "px";
-
-                host.append(card);
+                card.style.width = Math.max(0, day.clientWidth-15)+"px";
+                card.style.top = minutes(item.start)*scale+"px";
+                card.style.height = Math.max(20,(minutes(item.end)-minutes(item.start))*scale-4)+"px";
+                day.append(card);
                 continue;
             }
         }
