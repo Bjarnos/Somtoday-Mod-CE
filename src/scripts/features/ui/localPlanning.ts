@@ -461,6 +461,7 @@ function createToolbar(roster: HTMLElement) {
         toolbar.append(add);
     }
 
+    if (toolbar.isConnected && roster === previousRoster && toolbar.parentElement && !toolbar.parentElement.closest("dialog")) return;
     const native = findNativePlanning();
     const anchor = native?.closest("hmy-button") || native;
     if (anchor && anchor.parentElement) {
@@ -669,7 +670,14 @@ function openDetails(item: Appointment) {
     const header = document.createElement("header");
     const title = document.createElement("strong");
     title.textContent = item.title;
-    header.append(title, createButton("×", () => panel.close()));
+    const icon = document.createElement("span");
+    icon.className = "lp-detail-icon";
+    icon.textContent = "🗓️";
+    icon.setAttribute("aria-hidden", "true");
+    const close = createButton("×", () => panel.close());
+    close.className = "lp-detail-close";
+    close.setAttribute("aria-label", "Sluiten");
+    header.append(icon, title, close);
     const body = document.createElement("section");
     const fields = document.createElement("div");
     fields.className = "lp-detail-fields";
@@ -733,6 +741,7 @@ export function localPlanning() {
     const roster = findRoster();
 
     if (!roster) {
+        if (previousRoster?.isConnected && document.getElementById("mod-local-planning-toolbar")?.isConnected) return;
         clearPlanning();
         return;
     }
@@ -1049,6 +1058,21 @@ function installStyles() {
         #lp-details header strong { font-weight: 700; }
         .lp-detail-fields > div > span { font-weight: 600; }
         .lp-detail-fields p { font-weight: 400; }
+        #lp-details { width: min(600px, 100vw); font-family: inherit; font-size: 16px; line-height: 1.5; }
+        #lp-details header { justify-content: flex-start; gap: 12px; padding: 16px; min-height: 64px; box-sizing: border-box; }
+        #lp-details header strong { font-size: 20px; font-weight: 700; flex: 1; overflow-wrap: anywhere; }
+        #lp-details .lp-detail-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: var(--bg-neutral-subtle, #e8ebee); font-size: 20px; }
+        #lp-details .lp-detail-close { border: 0; padding: 0 4px; font-size: 34px; font-weight: 800; line-height: 1; color: #a4b0bb; }
+        #lp-details section { padding: 16px; }
+        .lp-detail-fields { gap: 16px; }
+        .lp-detail-fields > div { padding: 16px; min-width: 0; }
+        .lp-detail-fields > div:not(:last-child) > span { font-weight: 500; color: var(--fg-on-neutral-weak, #526078); }
+        .lp-detail-fields > div:not(:last-child) p { font-weight: 700; color: inherit; margin-top: 3px; }
+        .lp-detail-fields > div:last-child > span { font-weight: 600; }
+        .lp-detail-fields > div:last-child p { margin-top: 8px; }
+        #lp-details footer { padding: 16px; gap: 12px; }
+        #lp-details footer button { font-weight: 500; padding: 9px 12px; transition: background .15s ease; }
+        #lp-details footer button:hover { background: var(--bg-neutral-subtle, #f1f3f5); }
         .lp-card-date {
             opacity: .7;
             margin-bottom: 4px;
