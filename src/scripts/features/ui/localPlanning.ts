@@ -438,7 +438,7 @@ function getDayDate(day: Element): string {
         return /^(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\s*\d{1,2}$/i.test(text) &&
             box.width > 0 && box.left < rect.right && box.right > rect.left;
     });
-    const label = headers[0]?.textContent?.trim().toLowerCase() || "";
+    const label = headers.sort((a,b) => Math.abs(a.getBoundingClientRect().left - rect.left) - Math.abs(b.getBoundingClientRect().left - rect.left))[0]?.textContent?.trim().toLowerCase() || "";
     const match = label.match(/^(\w+)\s*(\d{1,2})$/);
     if (!match) return "";
     const weekday = weekdays.indexOf(match[1]);
@@ -502,11 +502,7 @@ function minutes(time: string) {
 }
 
 function renderAppointments(roster: HTMLElement) {
-    const days = Array.from(
-        roster.querySelectorAll<HTMLElement>(
-            "sl-rooster-dag",
-        ),
-    ).filter(visible);
+    const days = Array.from(document.querySelectorAll<HTMLElement>("sl-rooster-dag")).filter(visible);
 
     const times = Array.from(
         document.querySelectorAll<HTMLElement>(
@@ -525,6 +521,8 @@ function renderAppointments(roster: HTMLElement) {
         .filter((time, index, all) => index === 0 || minutes(time.text) !== minutes(all[index - 1].text));
 
     const dates = days.map(getDayDate);
+    const known = dates.findIndex(Boolean);
+    if (known >= 0) dates.forEach((value, index) => { if (!value) { const date = new Date(dates[known] + "T12:00:00"); date.setDate(date.getDate() + index - known); dates[index] = dateKey(date); } });
     const items = readAppointments().filter(item => dates.includes(item.date)).sort((a, b) =>
         `${a.date} ${a.start}`.localeCompare(
             `${b.date} ${b.start}`,
@@ -610,13 +608,13 @@ function renderAppointments(roster: HTMLElement) {
         card.replaceChildren(top, bottom);
         card.style.setProperty("--lp-color", /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : "#49a873");
         card.title = item.description || item.title;
-        card.addEventListener("click", event => { event.stopPropagation(); openEditor(item); });
+        card.addEventListener("click", event => { event.stopPropagation(); openDetails(item); });
         card.addEventListener("keydown", event => {
             if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); openEditor(item); }
         });
 
         const day = days.find(
-            (element) => getDayDate(element) === item.date,
+            (element, index) => dates[index] === item.date,
         );
 
         const first = times[0];
@@ -682,6 +680,37 @@ function renderAppointments(roster: HTMLElement) {
     }
 }
 
+function openDetails(item: Appointment) {
+    if (document.getElementById("lp-details")) return;
+    const panel = document.createElement("dialog");
+    panel.id = "lp-details";
+    const header = document.createElement("header");
+    const title = document.createElement("strong");
+    title.textContent = item.title;
+    header.append(title, createButton("×", () => panel.close()));
+    const body = document.createElement("section");
+    const fields = document.createElement("div");
+    fields.className = "lp-detail-fields";
+    for (const [label, value] of [["Tijd", item.start + " - " + item.end], ["Locatie", item.location || "—"], ["Omschrijving", item.description || "—"]]) {
+        const field = document.createElement("div");
+        const name = document.createElement("span");
+        const content = document.createElement("p");
+        name.textContent = label;
+        content.textContent = value;
+        field.append(name, content);
+        fields.append(field);
+    }
+    body.append(fields);
+    const footer = document.createElement("footer");
+    footer.append(createButton("Verwijderen", () => {
+        if (confirm("Deze afspraak verwijderen?") && saveAppointments(readAppointments().filter(a => a.id !== item.id))) panel.close();
+    }), createButton("Bewerken", () => { panel.close(); openEditor(item); }));
+    panel.append(header, body, footer);
+    panel.addEventListener("close", () => { panel.remove(); signature = ""; scheduleUpdate(); });
+    document.body.append(panel);
+    panel.showModal();
+}
+
 function clearPlanning() {
     document
         .querySelectorAll(
@@ -712,7 +741,7 @@ function scheduleUpdate() {
 
 export function localPlanning() {
     installStyles();
-    if (dialog?.open && enabled()) return;
+    if (enabled() && (dialog?.open || document.querySelector("sl-zelfplannen-afspraak-formulier") || document.getElementById("lp-details"))) return;
     if (!enabled()) {
         clearPlanning();
         return;
@@ -1013,6 +1042,21 @@ function installStyles() {
         sl-rooster-item.lp-native .titel { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
         sl-rooster-item.lp-native .lp-native-pill { flex-shrink: 0; background: var(--lp-color); color: #fff; border-radius: 20px; padding: 2px 8px; }
         sl-rooster-item.lp-native .onderregel { display: flex; }
+        #lp-details { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(520px, 100vw); height: 100dvh; max-height: none; max-width: none; border: 0; padding: 0; background: var(--bg-neutral-none, white); color: var(--fg-on-primary-weak, #34404b); box-shadow: -4px 0 20px #0002; }
+        #lp-details[open] { display: flex; flex-direction: column; animation: lp-slide .2s ease-out; }
+        @keyframes lp-slide { from { transform: translateX(100%); } to { transform: none; } }
+        #lp-details::backdrop { background: #0008; }
+        #lp-details header, #lp-details footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border-bottom: 1px solid #cbd5df; }
+        #lp-details header strong { font-size: 18px; }
+        #lp-details section { flex: 1; overflow: auto; padding: 14px; }
+        .lp-detail-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .lp-detail-fields > div { border: 1px solid #cbd5df; border-radius: 6px; padding: 14px; }
+        .lp-detail-fields > div:last-child { grid-column: 1 / -1; background: var(--bg-neutral-subtle, #f1f3f5); }
+        .lp-detail-fields p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+        #lp-details footer { border-top: 1px solid #cbd5df; border-bottom: 0; }
+        #lp-details button { border: 1px solid #cbd5df; border-radius: 6px; padding: 10px; color: #0067c2; background: transparent; cursor: pointer; font: inherit; }
+        #lp-details footer button { flex: 1; }
+        #lp-details footer button:first-child { color: #d32f00; }
         .lp-card-date {
             opacity: .7;
             margin-bottom: 4px;
