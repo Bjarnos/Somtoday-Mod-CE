@@ -198,6 +198,21 @@ window.logo = (
     color +
     '" /><path d="M289.8 179.2c1.3 0 2.9.3 4.6.9 2.2.7 4 1.7 5 2.7v.2c.8.6 1.3 1.5 1.4 2.6 0 .9-.2 1.7-.6 2.3l-6.8 10.8a60.2 60.2 0 0 1-27.5 19.8c-8.5 3.2-17 4.7-24.7 4.5l-13.2-.1a1.6 1.6 0 0 1-1.7-1.5v-3.3a1.6 1.6 0 0 1 1.7-1.5h.1c7.9.3 16.3-1 24.7-4.2a56 56 0 0 0 34.3-31.4v-.3c.5-1 1.4-1.5 2.3-1.5z" fill="#000000" stroke="none" /><g class="glasses"><path d="M171.4 150.8v-9h137.2v9z" fill="#000000" stroke="none" /><path d="M175.7 155.5v-6h57.5v6z" fill="#000000" stroke="none" /><path d="M179.8 160v-9h48.9v9z" fill="#000000" stroke="none" /><path d="M184 164.5v-9h44.7v9z" fill="#000000" stroke="none" /><path d="M188.6 168.6v-7h31.7v7z" fill="#000000" stroke="none" /><path d="M245.9 155.5v-6h57.4v6z" fill="#000000" stroke="none" /><path d="M250 160v-9h48.8v9z" fill="#000000" stroke="none" /><path d="M254 164.5v-9h41v9z" fill="#000000" stroke="none" /><path d="M258.8 168.6v-7h31.6v7z" fill="#000000" stroke="none" /><path d="M184.5 155.1v-4.3h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M188.8 159.2V155h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M193.3 163.5v-4.3h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M193.3 155.1v-4.3h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M197.6 159.2V155h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M202.1 163.5v-4.3h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M254.8 155.1v-4.3h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M259.1 159.2V155h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M263.6 163.5v-4.3h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M263.6 155.1v-4.3h4.5v4.3z" fill="#ffffff" stroke="none" /><path d="M268 159.2V155h4.4v4.3z" fill="#ffffff" stroke="none" /><path d="M272.4 163.5v-4.3h4.5v4.3z" fill="#ffffff" stroke="none" /></g></g></g></svg>';
 
+// Keep resource URLs available when an extension update disconnects this script.
+let extensionResourceRoot = "";
+function extensionResourceUrl(file: string): string {
+    try {
+        if (typeof chrome !== "undefined" && chrome.runtime?.id) {
+            extensionResourceRoot = chrome.runtime.getURL("");
+            return chrome.runtime.getURL(file);
+        }
+    } catch (error) {
+        if (!String(error).includes("Extension context invalidated")) throw error;
+    }
+    return extensionResourceRoot ? extensionResourceRoot + file.replace(/^\/+/, "") : "";
+}
+extensionResourceUrl("");
+
 // Get image or font file URI
 window.getResource = (file: string): string => {
     // Browser extension uses extension storage to load files, while the
@@ -209,7 +224,7 @@ window.getResource = (file: string): string => {
 
     // Browser extension uses extension storage to load files
     if (fileMap == null) {
-        return chrome.runtime.getURL(file);
+        return extensionResourceUrl(file);
     }
     // The userscript contains a JSON fileMap, eg { "image/example.png": "data:image/png;base64,..." }
     else {
@@ -224,6 +239,7 @@ window.getResourceAsText = (file: string): string => {
     const cache = window.getResourceAsTextCache;
     if (cache[file] == null) {
         const resource = window.getResource ? window.getResource(file) : "";
+        if (!resource) return "";
         // Base64 URI
         if (resource.startsWith("data:")) {
             const base64 = resource.split(",")[1];
@@ -243,6 +259,7 @@ window.getResourceAsText = (file: string): string => {
 // Get file contents as base64 URI
 window.getResourceAsBase64 = async (file: string): Promise<string> => {
     const resource = window.getResource ? window.getResource(file) : "";
+    if (!resource) return "";
     // Base64 URI
     if (resource.startsWith("data:")) {
         return resource;
@@ -269,7 +286,7 @@ window.getAudioUrl = (file: string): string => {
         (window as any).isExtension ??
         (window as any).platform !== "Userscript"
     ) {
-        return chrome.runtime.getURL(`sounds/${file}.opus`);
+        return extensionResourceUrl(`sounds/${file}.opus`);
     } else {
         // TODO: Replace with our own Somtoday Mod CE server
         return `https://geweldige-geluidseffecten.netlify.app/${file}.opus`;
