@@ -352,8 +352,8 @@ const css = `
 #mod-christmas-option .mod-christmas-preview .mod-christmas-ribbon {
     position:absolute;
     top:12px;
-    right:-34px;
-    width:120px;
+    right:-40px;
+    width:148px;
     padding:4px 0;
     transform:rotate(45deg);
     background:linear-gradient(90deg,#a83940,#76383a);
@@ -405,7 +405,7 @@ function installOption() {
         }
         const ribbon = document.createElement("span");
         ribbon.className = "mod-christmas-ribbon";
-        ribbon.textContent = "Tijdelijk";
+        ribbon.textContent = "Tot 1 januari";
         if (image) {
             const preview = document.createElement("div");
             preview.className = "mod-christmas-preview";
