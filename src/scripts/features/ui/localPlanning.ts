@@ -1,140 +1,1092 @@
-import { get } from "../../save_version_management";
 
-type Appointment = { id: string; title: string; date: string; start: string; end: string; location: string; description: string; color: string };
-const key = "mod-local-appointments";
-const palette = ["#df6262","#e99845","#d9bd45","#49a873","#39aaa9","#528de0","#986bd7","#d779ad"];
+import { get, storageReady } from "../../save_version_management";
+
+type Appointment = {
+    id: string;
+    title: string;
+    date: string;
+    start: string;
+    end: string;
+    location: string;
+    description: string;
+    color: string;
+};
+
+const storageKey = "mod-local-appointments";
+
+const palette = [
+    "#df6262",
+    "#e99845",
+    "#d9bd45",
+    "#49a873",
+    "#39aaa9",
+    "#528de0",
+    "#986bd7",
+    "#d779ad",
+];
+
 let dialog: HTMLDialogElement | null = null;
+let observer: MutationObserver | null = null;
+let scheduled = false;
 let signature = "";
-function read(): Appointment[] {
-    try { const data = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(data) ? data.filter(a => a && typeof a.id === "string" && typeof a.date === "string") : []; } catch { return []; }
+let previousRoster: Element | null = null;
+
+function enabled() {
+    const value = get("localPlanningEnabled");
+
+    return (
+        value === true ||
+        value === "true" ||
+        value === 1 ||
+        value === "1"
+    );
 }
+
+function readAppointments(): Appointment[] {
+    try {
+        const items = JSON.parse(
+            localStorage.getItem(storageKey) || "[]",
+        );
+
+        return Array.isArray(items)
+            ? items.filter(
+                  (item) =>
+                      item &&
+                      typeof item.id === "string" &&
+                      typeof item.date === "string",
+              )
+            : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveAppointments(items: Appointment[]) {
+    try {
+        localStorage.setItem(
+            storageKey,
+            JSON.stringify(items),
+        );
+
+        signature = "";
+        scheduleUpdate();
+
+        return true;
+    } catch {
+        alert("De afspraak kon niet worden opgeslagen.");
+        return false;
+    }
+}
+
 function dateKey(date: Date) {
-    return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+    ].join("-");
 }
-function button(label: string, action: () => void) {
-    const b = document.createElement("button");
-    b.type = "button"; b.textContent = label; b.addEventListener("click", action); return b;
+
+function createButton(
+    text: string,
+    action: () => void,
+) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = text;
+    button.addEventListener("click", action);
+
+    return button;
 }
-function persist(items: Appointment[]) {
-    try { localStorage.setItem(key, JSON.stringify(items)); signature = ""; localPlanning(); return true; }
-    catch { alert("De afspraak kon niet worden opgeslagen."); return false; }
-}
-function openEditor(item?: Appointment) {
-    if (dialog) return;
-    const d = document.createElement("dialog"); dialog = d; d.id = "mod-local-planning-dialog";
-    d.innerHTML = '<header><h2>Afspraak inplannen</h2></header><form><div class="lp-fields"><label>Titel <span class="lp-required">*</span><input name="title" placeholder="Vul een titel in" required maxlength="120"></label><label>Datum<input name="date" type="date" required></label><div class="lp-times"></div><label>Locatie<input name="location" placeholder="Waar vindt dit plaats?" maxlength="120"></label><label>Kleur</label><div class="mod-planning-choices"></div><label>Omschrijving<textarea name="description" placeholder="Wat is belangrijk om te weten?" rows="5"></textarea></label><p class="lp-error" role="alert"></p></div><footer></footer></form>';
-    const form = d.querySelector("form")!;
-    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-    field("title").value = item?.title || ""; field("date").value = item?.date || dateKey(new Date()); field("location").value = item?.location || ""; field("description").value = item?.description || "";
-    const times = form.querySelector(".lp-times")!;
-    for (const [name,label,value] of [["start","Begintijd",item?.start || "08:00"],["end","Eindtijd",item?.end || "09:00"]]) {
-        const group = document.createElement("div"); const caption = document.createElement("label"); caption.textContent = label; group.append(caption);
-        const row = document.createElement("div"); row.className = "lp-time-row";
-        for (const [part,count] of [["hour",24],["minute",60]] as const) {
-            if (part === "minute") row.append(":");
-            const select = document.createElement("select"); select.name = name + part; select.setAttribute("aria-label",label+" "+(part==="hour"?"uur":"minuut"));
-            for (let i=0;i<count;i++) { const v=String(i).padStart(2,"0"); select.add(new Option(v,v)); }
-            select.value=value.split(":")[part==="hour"?0:1]; row.append(select);
-        }
-        group.append(row); times.append(group);
+
+function visible(element: Element) {
+    if (
+        element.closest(
+            '[hidden], [aria-hidden="true"], [inert]',
+        )
+    ) {
+        return false;
     }
-    let color = item?.color || "";
-    const choices = form.querySelector(".mod-planning-choices")!;
-    const custom = document.createElement("input"); custom.type="color"; custom.value=color || "#528de0";
-    function select(value: string) { color=value; if(value) custom.value=value; choices.querySelectorAll<HTMLButtonElement>("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.color===color))); }
-    for (const value of ["",...palette]) {
-        const b=button(value?"":"↺",()=>select(value)); b.className="mod-planning-swatch"; b.dataset.color=value; b.title=value || "Standaardkleur"; b.setAttribute("aria-label",b.title); if(value)b.style.backgroundColor=value; choices.append(b);
-    }
-    const customLabel=document.createElement("label"); customLabel.className="mod-planning-custom"; customLabel.append(custom,"+ Eigen kleur"); custom.addEventListener("input",()=>select(custom.value)); choices.append(customLabel); select(color);
-    const close=button("×",()=>d.close()); close.setAttribute("aria-label","Sluiten"); d.querySelector("header")!.append(close);
-    const footer=form.querySelector("footer")!;
-    if(item) footer.append(button("Verwijderen",()=>{if(confirm("Deze afspraak verwijderen?")&&persist(read().filter(a=>a.id!==item.id)))d.close();}));
-    const submit=button("Opslaan",()=>{}); submit.type="submit"; submit.disabled=!field("title").value.trim();
-    field("title").addEventListener("input",()=>{submit.disabled=!field("title").value.trim();});
-    footer.append(button("Annuleren",()=>d.close()),submit);
-    form.addEventListener("submit",event=>{
-        event.preventDefault();
-        const time=(name:string)=>field(name+"hour").value+":"+field(name+"minute").value;
-        const start=time("start"),end=time("end");
-        if(end<=start){form.querySelector(".lp-error")!.textContent="De eindtijd moet na de begintijd liggen.";return;}
-        const appointment={id:item?.id||crypto.randomUUID(),title:field("title").value.trim(),date:field("date").value,start,end,location:field("location").value.trim(),description:field("description").value.trim(),color};
-        if(!appointment.title)return;
-        if(persist([...read().filter(a=>a.id!==appointment.id),appointment]))d.close();
-    });
-    d.addEventListener("close",()=>{d.remove();dialog=null;}); document.body.append(d); d.showModal(); field("title").focus();
+
+    const style = getComputedStyle(element);
+
+    return (
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        element.getClientRects().length > 0
+    );
 }
-function dayDate(day: Element): string {
-    for(const attr of ["data-date","data-datum","datetime"]) {
-        const value=day.getAttribute(attr)||day.querySelector("["+attr+"]")?.getAttribute(attr)||"";
-        if(/^\d{4}-\d{2}-\d{2}/.test(value))return value.slice(0,10);
-    }
-    const label=day.querySelector(".datum")?.textContent?.toLowerCase()||"";
-    const months=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
-    const match=label.match(/\b(\d{1,2})\s+([a-z]+)(?:\s+(\d{4}))?/);
-    if(!match)return "";
-    const month=months.findIndex(m=>m===match[2]||m.slice(0,3)===match[2]); if(month<0)return "";
-    const now=new Date(); let year=match[3]?Number(match[3]):now.getFullYear();
-    if(!match[3]&&month-now.getMonth()>6)year--; if(!match[3]&&now.getMonth()-month>6)year++;
-    return dateKey(new Date(year,month,Number(match[1])));
-}
-function clear() { document.querySelectorAll(".mod-local-appointment,#mod-local-planning-add,#mod-local-planning-list").forEach(e=>e.remove()); signature=""; }
-export function localPlanning() {
-    const roster=document.querySelector("sl-rooster-weken");
-    const enabled=get("localPlanningEnabled");
-    const native=Array.from(document.querySelectorAll("button,hmy-button")).some(b=>b.id!=="mod-local-planning-add"&&!b.closest("#mod-local-planning-dialog")&&/^(zelf plannen|afspraak aanmaken|afspraak inplannen)$/i.test((b.getAttribute("label")||b.textContent||"").trim()));
-    if(!roster||(enabled!==true&&enabled!=="true")||native){clear();dialog?.close();return;}
-    if(!document.getElementById("mod-local-planning-add")){
-        const add=button("+ Afspraak aanmaken",()=>openEditor());add.id="mod-local-planning-add";add.className="mod-button";
-        const reload=document.getElementById("mod-roster-reload"); if(reload)reload.before(add);else roster.before(add);
-    }
-    const days=Array.from(roster.querySelectorAll<HTMLElement>("sl-rooster-week:not([aria-hidden=true]) sl-rooster-dag")).filter(d=>d.getClientRects().length);
-    const times=Array.from(roster.querySelectorAll<HTMLElement>("sl-rooster-tijden span")).map(s=>({text:s.textContent?.trim()||"",y:s.getBoundingClientRect().top})).filter(s=>/^\d{1,2}:\d{2}$/.test(s.text));
-    const minute=(s:string)=>{const [h,m]=s.split(":").map(Number);return h*60+m;};
-    const items=read();
-    const next=JSON.stringify([items,days.map(dayDate),times.map(t=>[t.text,t.y-(days[0]?.getBoundingClientRect().top||0)]),days.map(d=>d.clientWidth)]);
-    if(signature===next&&document.getElementById("mod-local-planning-list"))return;
-    signature=next;
-    document.querySelectorAll(".mod-local-appointment,#mod-local-planning-list").forEach(e=>e.remove());
-    const list=document.createElement("div");list.id="mod-local-planning-list";list.hidden=true;roster.after(list);
-    for(const item of items){
-        const day=days.find(d=>dayDate(d)===item.date);
-        const first=times[0],last=times[times.length-1];
-        const card=button(item.title,()=>openEditor(item));card.className="mod-local-appointment";card.style.setProperty("--lp-color",/^#[0-9a-f]{6}$/i.test(item.color)?item.color:"#49a873");
-        const detail=document.createElement("span");detail.textContent=item.start+" – "+item.end+(item.location?" · "+item.location:"");card.append(detail);card.title=item.description||item.title;
-        if(day&&first&&last&&minute(last.text)>minute(first.text)&&minute(item.start)>=minute(first.text)&&minute(item.end)<=minute(last.text)){
-            const host=day.querySelector<HTMLElement>("sl-rooster-item")?.parentElement||day;
-            const scale=(last.y-first.y)/(minute(last.text)-minute(first.text));
-            if(scale>0&&getComputedStyle(host).position!=="static"){
-                card.style.position="absolute";card.style.top=(first.y-host.getBoundingClientRect().top+host.scrollTop+(minute(item.start)-minute(first.text))*scale)+"px";card.style.height=Math.max(24,(minute(item.end)-minute(item.start))*scale)+"px";host.append(card);continue;
+
+function findRoster(): HTMLElement | null {
+    const selectors = [
+        "sl-rooster-weken",
+        "sl-rooster-week",
+        "sl-rooster",
+    ];
+
+    for (const selector of selectors) {
+        const elements =
+            document.querySelectorAll<HTMLElement>(
+                selector,
+            );
+
+        for (const element of elements) {
+            if (visible(element)) {
+                return element;
             }
         }
-        const label=document.createElement("span");label.textContent=item.date+" · ";card.prepend(label);list.append(card);list.hidden=false;
+    }
+
+    const day = document.querySelector<HTMLElement>(
+        "sl-rooster-dag",
+    );
+
+    if (day && visible(day)) {
+        return (
+            day.closest<HTMLElement>(
+                "sl-rooster-weken, sl-rooster-week, sl-rooster",
+            ) || day.parentElement
+        );
+    }
+
+    return null;
+}
+
+function hasNativePlanning() {
+    const buttons = document.querySelectorAll(
+        'button, hmy-button, [role="button"], a',
+    );
+
+    for (const button of buttons) {
+        if (
+            button.closest(
+                '#mod-local-planning-dialog, #mod-local-planning-toolbar, #mod-local-planning-list, [id*="mod-settings"]',
+            ) ||
+            !visible(button)
+        ) {
+            continue;
+        }
+
+        const label = [
+            button.textContent,
+            button.getAttribute("label"),
+            button.getAttribute("aria-label"),
+            button.getAttribute("title"),
+        ]
+            .filter(Boolean)
+            .map((text) =>
+                text!
+                    .replace(/\s+/g, " ")
+                    .replace(/^\+\s*/, "")
+                    .trim()
+                    .toLowerCase(),
+            );
+
+        if (
+            label.some((text) =>
+                [
+                    "afspraak aanmaken",
+                    "afspraak inplannen",
+                    "afspraak toevoegen",
+                    "nieuwe afspraak",
+                ].includes(text),
+            )
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function openEditor(item?: Appointment) {
+    if (dialog?.isConnected) {
+        return;
+    }
+
+    const element = document.createElement("dialog");
+
+    dialog = element;
+    element.id = "mod-local-planning-dialog";
+
+    element.innerHTML = `
+        <header class="lp-header">
+            <h2>${item ? "Afspraak bewerken" : "Afspraak inplannen"}</h2>
+            <button type="button" class="lp-close" aria-label="Sluiten">×</button>
+        </header>
+
+        <form>
+            <div class="lp-fields">
+                <label>
+                    Titel <span class="lp-required">*</span>
+                    <input
+                        name="title"
+                        placeholder="Vul een titel in"
+                        maxlength="120"
+                        required
+                    >
+                </label>
+
+                <label>
+                    Datum
+                    <input name="date" type="date" required>
+                </label>
+
+                <div class="lp-time-fields">
+                    <label>
+                        Begintijd
+                        <input name="start" type="time" required>
+                    </label>
+
+                    <label>
+                        Eindtijd
+                        <input name="end" type="time" required>
+                    </label>
+                </div>
+
+                <label>
+                    Locatie
+                    <input
+                        name="location"
+                        placeholder="Waar vindt dit plaats?"
+                        maxlength="120"
+                    >
+                </label>
+
+                <div>
+                    <label>Kleur</label>
+                    <div class="lp-colors"></div>
+                </div>
+
+                <label>
+                    Omschrijving
+                    <textarea
+                        name="description"
+                        placeholder="Wat is belangrijk om te weten?"
+                        rows="5"
+                    ></textarea>
+                </label>
+
+                <p class="lp-error" role="alert"></p>
+            </div>
+
+            <footer class="lp-footer"></footer>
+        </form>
+    `;
+
+    const form = element.querySelector("form")!;
+
+    const field = (name: string) =>
+        form.elements.namedItem(name) as
+            | HTMLInputElement
+            | HTMLTextAreaElement;
+
+    field("title").value = item?.title || "";
+    field("date").value =
+        item?.date || dateKey(new Date());
+    field("start").value = item?.start || "08:00";
+    field("end").value = item?.end || "09:00";
+    field("location").value = item?.location || "";
+    field("description").value =
+        item?.description || "";
+
+    let color = item?.color || "";
+
+    const colors = element.querySelector(".lp-colors")!;
+
+    const custom = document.createElement("input");
+
+    custom.type = "color";
+    custom.value = color || "#528de0";
+
+    function selectColor(value: string) {
+        color = value;
+
+        if (value) {
+            custom.value = value;
+        }
+
+        colors
+            .querySelectorAll<HTMLButtonElement>(
+                ".lp-swatch",
+            )
+            .forEach((button) => {
+                button.setAttribute(
+                    "aria-pressed",
+                    String(button.dataset.color === color),
+                );
+            });
+    }
+
+    for (const value of ["", ...palette]) {
+        const swatch = createButton(
+            value ? "" : "↺",
+            () => selectColor(value),
+        );
+
+        swatch.className = "lp-swatch";
+        swatch.dataset.color = value;
+        swatch.title = value || "Standaardkleur";
+
+        swatch.setAttribute(
+            "aria-label",
+            swatch.title,
+        );
+
+        if (value) {
+            swatch.style.backgroundColor = value;
+        }
+
+        colors.append(swatch);
+    }
+
+    const customLabel = document.createElement("label");
+
+    customLabel.className = "lp-custom-color";
+    customLabel.append(custom, "Eigen kleur");
+
+    custom.addEventListener("input", () => {
+        selectColor(custom.value);
+    });
+
+    colors.append(customLabel);
+
+    selectColor(color);
+
+    element
+        .querySelector(".lp-close")
+        ?.addEventListener("click", () => {
+            element.close();
+        });
+
+    const footer = element.querySelector(".lp-footer")!;
+
+    if (item) {
+        const remove = createButton(
+            "Verwijderen",
+            () => {
+                if (
+                    confirm("Deze afspraak verwijderen?") &&
+                    saveAppointments(
+                        readAppointments().filter(
+                            (appointment) =>
+                                appointment.id !== item.id,
+                        ),
+                    )
+                ) {
+                    element.close();
+                }
+            },
+        );
+
+        remove.className = "lp-delete";
+        footer.append(remove);
+    }
+
+    footer.append(
+        createButton("Annuleren", () => element.close()),
+    );
+
+    const submit = document.createElement("button");
+
+    submit.type = "submit";
+    submit.textContent = "Opslaan";
+    submit.className = "lp-primary";
+    submit.disabled = !field("title").value.trim();
+
+    field("title").addEventListener("input", () => {
+        submit.disabled = !field("title").value.trim();
+    });
+
+    footer.append(submit);
+
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const title = field("title").value.trim();
+        const start = field("start").value;
+        const end = field("end").value;
+        const date = field("date").value;
+
+        const error = element.querySelector(".lp-error")!;
+
+        error.textContent = "";
+
+        if (!title || !date || !start || !end) {
+            error.textContent =
+                "Vul alle verplichte velden in.";
+            return;
+        }
+
+        if (end <= start) {
+            error.textContent =
+                "De eindtijd moet na de begintijd liggen.";
+            return;
+        }
+
+        const appointment: Appointment = {
+            id: item?.id || crypto.randomUUID(),
+            title,
+            date,
+            start,
+            end,
+            location: field("location").value.trim(),
+            description:
+                field("description").value.trim(),
+            color,
+        };
+
+        const items = readAppointments().filter(
+            (existing) =>
+                existing.id !== appointment.id,
+        );
+
+        items.push(appointment);
+
+        if (saveAppointments(items)) {
+            element.close();
+        }
+    });
+
+    element.addEventListener("close", () => {
+        element.remove();
+
+        if (dialog === element) {
+            dialog = null;
+        }
+    });
+
+    document.body.append(element);
+
+    element.showModal();
+    field("title").focus();
+}
+
+function getDayDate(day: Element): string {
+    for (const attribute of [
+        "data-date",
+        "data-datum",
+        "datetime",
+    ]) {
+        const value =
+            day.getAttribute(attribute) ||
+            day
+                .querySelector(`[${attribute}]`)
+                ?.getAttribute(attribute) ||
+            "";
+
+        if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
+            return value.slice(0, 10);
+        }
+    }
+
+    const label =
+        day
+            .querySelector(
+                ".datum, .date, .dag-datum, time",
+            )
+            ?.textContent?.toLowerCase() || "";
+
+    const months = [
+        "januari",
+        "februari",
+        "maart",
+        "april",
+        "mei",
+        "juni",
+        "juli",
+        "augustus",
+        "september",
+        "oktober",
+        "november",
+        "december",
+    ];
+
+    const match = label.match(
+        /\b(\d{1,2})\s+([a-z]+)(?:\s+(\d{4}))?/,
+    );
+
+    if (!match) {
+        return "";
+    }
+
+    const month = months.findIndex(
+        (value) =>
+            value === match[2] ||
+            value.slice(0, 3) === match[2],
+    );
+
+    if (month < 0) {
+        return "";
+    }
+
+    const now = new Date();
+
+    let year = match[3]
+        ? Number(match[3])
+        : now.getFullYear();
+
+    if (!match[3]) {
+        if (month - now.getMonth() > 6) {
+            year--;
+        }
+
+        if (now.getMonth() - month > 6) {
+            year++;
+        }
+    }
+
+    return dateKey(
+        new Date(year, month, Number(match[1])),
+    );
+}
+
+function createToolbar(roster: HTMLElement) {
+    let toolbar = document.getElementById(
+        "mod-local-planning-toolbar",
+    );
+
+    if (!toolbar) {
+        toolbar = document.createElement("div");
+        toolbar.id = "mod-local-planning-toolbar";
+
+        const add = createButton(
+            "+ Afspraak aanmaken",
+            () => openEditor(),
+        );
+
+        add.id = "mod-local-planning-add";
+        toolbar.append(add);
+    }
+
+    if (
+        !toolbar.isConnected ||
+        toolbar.nextElementSibling !== roster
+    ) {
+        roster.before(toolbar);
     }
 }
-window.addEventListener("somtoday-mod-local-planning-changed",localPlanning);
-window.addEventListener("resize",()=>{signature="";localPlanning();});
-const style=document.createElement("style");style.textContent=`
-#mod-local-planning-add { margin:0 8px; cursor:pointer; }
-#mod-local-planning-dialog { width:600px; max-width:calc(100vw - 24px); max-height:calc(100vh - 24px); padding:0; border:1px solid var(--border-neutral-normal,#cbd5df); border-radius:8px; color:var(--fg-on-neutral-none,#34404b); background:var(--bg-neutral-none,#fff); margin:auto; }
-#mod-local-planning-dialog::backdrop { background:#0006; }
-#mod-local-planning-dialog header,#mod-local-planning-dialog footer { display:flex; align-items:center; gap:12px; padding:16px; }
-#mod-local-planning-dialog header { justify-content:space-between; border-bottom:1px solid var(--border-neutral-normal,#cbd5df); }
-#mod-local-planning-dialog h2 { margin:0; font-size:20px; }
-#mod-local-planning-dialog form { display:flex; flex-direction:column; max-height:calc(100vh - 110px); }
-#mod-local-planning-dialog .lp-fields { padding:16px; overflow:auto; display:flex; flex-direction:column; gap:16px; }
-#mod-local-planning-dialog label { display:block; font-weight:500; }
-#mod-local-planning-dialog input:not([type=color]),#mod-local-planning-dialog select,#mod-local-planning-dialog textarea { display:block; width:100%; box-sizing:border-box; margin-top:8px; padding:10px 12px; border:1px solid var(--border-neutral-normal,#cbd5df); border-radius:6px; background:transparent; color:inherit; font:inherit; }
-#mod-local-planning-dialog .lp-times,#mod-local-planning-dialog .lp-time-row { display:flex; gap:8px; align-items:center; }
-#mod-local-planning-dialog .lp-times>div { flex:1; min-width:0; }
-#mod-local-planning-dialog .lp-time-row select { flex:1; min-width:0; }
-#mod-local-planning-dialog footer { border-top:1px solid var(--border-neutral-normal,#cbd5df); }
-#mod-local-planning-dialog footer button { flex:1; padding:10px; border:1px solid var(--border-neutral-normal,#cbd5df); border-radius:6px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
-#mod-local-planning-dialog footer button[type=submit] { background:var(--action-primary-normal,#0067c2); color:white; }
-#mod-local-planning-dialog footer button:disabled { opacity:.45; cursor:default; }
-#mod-local-planning-dialog header button { border:0; background:transparent; color:inherit; font-size:28px; cursor:pointer; }
-#mod-local-planning-dialog .lp-error,#mod-local-planning-dialog .lp-required { color:#c43c36; }
-#mod-local-planning-dialog .lp-error:empty { display:none; }
-.mod-local-appointment { box-sizing:border-box; left:3px; right:3px; z-index:3; overflow:hidden; text-align:left; padding:5px 8px; border:1px solid var(--lp-color); border-left:4px solid var(--lp-color); border-radius:5px; background:color-mix(in srgb,var(--lp-color) 20%,var(--bg-neutral-none,#fff)); color:var(--fg-on-neutral-none,#34404b); font:inherit; cursor:pointer; }
-.mod-local-appointment span { display:block; font-size:12px; }
-#mod-local-planning-list:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; padding:8px; }
-`;document.head.append(style);
+
+function minutes(time: string) {
+    const [hour, minute] = time.split(":").map(Number);
+
+    return hour * 60 + minute;
+}
+
+function renderAppointments(roster: HTMLElement) {
+    const days = Array.from(
+        roster.querySelectorAll<HTMLElement>(
+            "sl-rooster-dag",
+        ),
+    ).filter(visible);
+
+    const times = Array.from(
+        document.querySelectorAll<HTMLElement>(
+            "sl-rooster-tijden span",
+        ),
+    )
+        .filter(visible)
+        .map((element) => ({
+            text: element.textContent?.trim() || "",
+            y: element.getBoundingClientRect().top,
+        }))
+        .filter((time) =>
+            /^\d{1,2}:\d{2}$/.test(time.text),
+        )
+        .sort(
+            (a, b) => minutes(a.text) - minutes(b.text),
+        );
+
+    const items = readAppointments().sort((a, b) =>
+        `${a.date} ${a.start}`.localeCompare(
+            `${b.date} ${b.start}`,
+        ),
+    );
+
+    const next = JSON.stringify([
+        items,
+        days.map(getDayDate),
+        days.map((day) => day.clientWidth),
+        times.map((time) => [
+            time.text,
+            time.y -
+                (days[0]?.getBoundingClientRect().top || 0),
+        ]),
+    ]);
+
+    const oldList = document.getElementById(
+        "mod-local-planning-list",
+    );
+
+    const renderedCount = document.querySelectorAll(
+        ".mod-local-appointment",
+    ).length;
+
+    if (
+        signature === next &&
+        oldList &&
+        renderedCount === items.length
+    ) {
+        return;
+    }
+
+    signature = next;
+
+    document
+        .querySelectorAll(
+            ".mod-local-appointment, #mod-local-planning-list",
+        )
+        .forEach((element) => element.remove());
+
+    const list = document.createElement("div");
+
+    list.id = "mod-local-planning-list";
+    list.hidden = true;
+
+    const heading = document.createElement("h3");
+
+    heading.textContent = "Eigen afspraken";
+    list.append(heading);
+
+    roster.after(list);
+
+    for (const item of items) {
+        const card = createButton(
+            item.title,
+            () => openEditor(item),
+        );
+
+        card.className = "mod-local-appointment";
+
+        card.style.setProperty(
+            "--lp-color",
+            /^#[0-9a-f]{6}$/i.test(item.color)
+                ? item.color
+                : "#49a873",
+        );
+
+        card.title = item.description || item.title;
+
+        const detail = document.createElement("span");
+
+        detail.textContent =
+            `${item.start} – ${item.end}` +
+            (item.location ? ` · ${item.location}` : "");
+
+        card.append(detail);
+
+        const day = days.find(
+            (element) => getDayDate(element) === item.date,
+        );
+
+        const first = times[0];
+        const last = times[times.length - 1];
+
+        if (
+            day &&
+            first &&
+            last &&
+            minutes(last.text) > minutes(first.text) &&
+            minutes(item.start) >= minutes(first.text) &&
+            minutes(item.end) <= minutes(last.text)
+        ) {
+            const host =
+                day.querySelector("sl-rooster-item")
+                    ?.parentElement || day;
+
+            const scale =
+                (last.y - first.y) /
+                (minutes(last.text) - minutes(first.text));
+
+            if (
+                scale > 0 &&
+                getComputedStyle(host).position !== "static"
+            ) {
+                card.style.position = "absolute";
+
+                card.style.top =
+                    first.y -
+                    host.getBoundingClientRect().top +
+                    host.scrollTop +
+                    (minutes(item.start) -
+                        minutes(first.text)) *
+                        scale +
+                    "px";
+
+                card.style.height =
+                    Math.max(
+                        24,
+                        (minutes(item.end) -
+                            minutes(item.start)) *
+                            scale,
+                    ) + "px";
+
+                host.append(card);
+                continue;
+            }
+        }
+
+        const date = document.createElement("span");
+
+        date.className = "lp-card-date";
+        date.textContent = item.date;
+
+        card.prepend(date);
+        list.append(card);
+
+        list.hidden = false;
+    }
+}
+
+function clearPlanning() {
+    document
+        .querySelectorAll(
+            "#mod-local-planning-toolbar, #mod-local-planning-add, #mod-local-planning-list, .mod-local-appointment",
+        )
+        .forEach((element) => element.remove());
+
+    signature = "";
+    previousRoster = null;
+
+    if (dialog?.open) {
+        dialog.close();
+    }
+}
+
+function scheduleUpdate() {
+    if (scheduled) {
+        return;
+    }
+
+    scheduled = true;
+
+    requestAnimationFrame(() => {
+        scheduled = false;
+        localPlanning();
+    });
+}
+
+export function localPlanning() {
+    if (!enabled()) {
+        clearPlanning();
+        return;
+    }
+
+    const roster = findRoster();
+
+    if (!roster || hasNativePlanning()) {
+        clearPlanning();
+        return;
+    }
+
+    if (previousRoster !== roster) {
+        signature = "";
+        previousRoster = roster;
+    }
+
+    createToolbar(roster);
+    renderAppointments(roster);
+}
+
+function installStyles() {
+    if (document.getElementById("mod-local-planning-css")) {
+        return;
+    }
+
+    const style = document.createElement("style");
+
+    style.id = "mod-local-planning-css";
+
+    style.textContent = `
+        #mod-local-planning-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 8px 0;
+            flex-shrink: 0;
+        }
+
+        #mod-local-planning-add {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px;
+            border: 1px solid var(--border-neutral-normal, #cbd5df);
+            border-radius: 6px;
+            background: var(--bg-neutral-none, #fff);
+            color: var(--fg-on-neutral-none, #34404b);
+            font: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background .15s, opacity .15s;
+        }
+
+        #mod-local-planning-add:hover {
+            background: var(--bg-neutral-subtle, #edf2f7);
+        }
+
+        #mod-local-planning-dialog {
+            width: 600px;
+            max-width: calc(100vw - 24px);
+            max-height: calc(100vh - 24px);
+            margin: auto;
+            padding: 0;
+            border: 1px solid var(--border-neutral-normal, #cbd5df);
+            border-radius: 8px;
+            background: var(--bg-neutral-none, #fff);
+            color: var(--fg-on-neutral-none, #34404b);
+            box-shadow: 0 12px 40px #0003;
+        }
+
+        #mod-local-planning-dialog::backdrop {
+            background: #0006;
+        }
+
+        #mod-local-planning-dialog .lp-header,
+        #mod-local-planning-dialog .lp-footer {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+        }
+
+        #mod-local-planning-dialog .lp-header {
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-neutral-normal, #cbd5df);
+        }
+
+        #mod-local-planning-dialog h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        #mod-local-planning-dialog .lp-close {
+            border: 0;
+            background: transparent;
+            color: inherit;
+            font-size: 28px;
+            cursor: pointer;
+        }
+
+        #mod-local-planning-dialog form {
+            display: flex;
+            flex-direction: column;
+            max-height: calc(100vh - 110px);
+        }
+
+        #mod-local-planning-dialog .lp-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 20px;
+            overflow: auto;
+        }
+
+        #mod-local-planning-dialog label {
+            display: block;
+            font-weight: 500;
+        }
+
+        #mod-local-planning-dialog input:not([type=color]),
+        #mod-local-planning-dialog textarea {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            margin-top: 7px;
+            padding: 11px 12px;
+            border: 1px solid var(--border-neutral-normal, #cbd5df);
+            border-radius: 6px;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+        }
+
+        #mod-local-planning-dialog textarea {
+            resize: vertical;
+        }
+
+        #mod-local-planning-dialog .lp-time-fields {
+            display: flex;
+            gap: 16px;
+        }
+
+        #mod-local-planning-dialog .lp-time-fields > label {
+            flex: 1;
+            min-width: 0;
+        }
+
+        #mod-local-planning-dialog .lp-colors {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        #mod-local-planning-dialog .lp-swatch {
+            width: 27px;
+            height: 27px;
+            border: 1px solid #8885;
+            border-radius: 50%;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            transition: transform .15s;
+        }
+
+        #mod-local-planning-dialog .lp-swatch:hover {
+            transform: scale(1.1);
+        }
+
+        #mod-local-planning-dialog .lp-swatch[aria-pressed=true] {
+            outline: 2px solid currentColor;
+            outline-offset: 3px;
+        }
+
+        #mod-local-planning-dialog .lp-custom-color {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        #mod-local-planning-dialog input[type=color] {
+            width: 30px;
+            height: 30px;
+            padding: 2px;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        #mod-local-planning-dialog .lp-footer {
+            justify-content: flex-end;
+            border-top: 1px solid var(--border-neutral-normal, #cbd5df);
+        }
+
+        #mod-local-planning-dialog .lp-footer button {
+            padding: 10px 18px;
+            border: 1px solid var(--border-neutral-normal, #cbd5df);
+            border-radius: 6px;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        #mod-local-planning-dialog .lp-footer .lp-primary {
+            background: var(--action-primary-normal, #0067c2);
+            border-color: transparent;
+            color: white;
+        }
+
+        #mod-local-planning-dialog .lp-footer .lp-delete {
+            margin-right: auto;
+            color: #d34b4b;
+        }
+
+        #mod-local-planning-dialog button:disabled {
+            opacity: .45;
+            cursor: default;
+        }
+
+        #mod-local-planning-dialog .lp-required,
+        #mod-local-planning-dialog .lp-error {
+            color: #d34b4b;
+        }
+
+        #mod-local-planning-dialog .lp-error:empty {
+            display: none;
+        }
+
+        .mod-local-appointment {
+            box-sizing: border-box;
+            left: 3px;
+            right: 3px;
+            z-index: 3;
+            overflow: hidden;
+            padding: 6px 9px;
+            border: 1px solid var(--lp-color);
+            border-left: 4px solid var(--lp-color);
+            border-radius: 5px;
+            background: color-mix(
+                in srgb,
+                var(--lp-color) 20%,
+                var(--bg-neutral-none, #fff)
+            );
+            color: var(--fg-on-neutral-none, #34404b);
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .mod-local-appointment span {
+            display: block;
+            font-size: 12px;
+        }
+
+        #mod-local-planning-list:not([hidden]) {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 0;
+        }
+
+        #mod-local-planning-list h3 {
+            width: 100%;
+            margin: 0;
+            font-size: 15px;
+        }
+
+        .lp-card-date {
+            opacity: .7;
+            margin-bottom: 4px;
+        }
+    `;
+
+    document.head.append(style);
+}
+
+function initialize() {
+    installStyles();
+
+    if (!observer && document.body) {
+        observer = new MutationObserver(() => {
+            scheduleUpdate();
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+        });
+    }
+
+    scheduleUpdate();
+}
+
+window.addEventListener(
+    "somtoday-mod-local-planning-changed",
+    scheduleUpdate,
+);
+
+window.addEventListener("resize", () => {
+    signature = "";
+    scheduleUpdate();
+});
+
+window.addEventListener("popstate", scheduleUpdate);
+window.addEventListener("hashchange", scheduleUpdate);
+
+void storageReady.then(() => {
+    if (document.readyState === "loading") {
+        document.addEventListener(
+            "DOMContentLoaded",
+            initialize,
+            { once: true },
+        );
+    } else {
+        initialize();
+    }
+});
