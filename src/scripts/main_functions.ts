@@ -71,16 +71,16 @@ function christmasBookmark() {
         const style = document.createElement("style");
         style.id = "mod-christmas-bookmark-style";
         style.textContent = `
-            #mod-christmas-bookmark { display:flex;align-items:center;width:fit-content;max-width:100%;margin:8px 0 14px;border-radius:8px;background:linear-gradient(120deg,#19563c,#287a50);color:white;box-shadow:0 2px 6px #0002;overflow:hidden; }
-            #mod-christmas-bookmark button { border:0;background:#b6323d;color:white;font:inherit;font-size:25px;padding:8px 12px;cursor:pointer;align-self:stretch;transition:background .2s;flex-shrink:0; }
+            #mod-christmas-bookmark { display:flex;align-items:center;width:fit-content;max-width:100%;margin:4px 0 8px;border-radius:6px;background:linear-gradient(120deg,#19563c,#287a50);color:white;box-shadow:0 2px 6px #0002;overflow:hidden; }
+            #mod-christmas-bookmark button { border:0;background:#b6323d;color:white;font:inherit;font-size:17px;width:32px;height:32px;padding:0;display:grid;place-items:center;cursor:pointer;align-self:stretch;transition:background .2s;flex-shrink:0; }
             #mod-christmas-bookmark button:hover { background:#982733; }
             #mod-christmas-bookmark button:focus-visible { outline:2px solid #ffdc8a;outline-offset:-3px; }
             #mod-christmas-bookmark .christmas-slide { display:grid;grid-template-columns:0fr;opacity:0;transition:grid-template-columns .35s ease,opacity .25s ease;min-width:0; }
             #mod-christmas-bookmark.expanded .christmas-slide { grid-template-columns:1fr;opacity:1; }
             #mod-christmas-bookmark .christmas-inner { overflow:hidden;min-width:0;white-space:nowrap; }
-            #mod-christmas-bookmark .christmas-content { padding:8px 14px; }
-            #mod-christmas-bookmark .christmas-label { font-size:12px;color:#ffe1a0;font-weight:600; }
-            #mod-christmas-bookmark .christmas-value { font-size:15px;font-weight:700;font-variant-numeric:tabular-nums; }
+            #mod-christmas-bookmark .christmas-content { padding:2px 9px;line-height:14px; }
+            #mod-christmas-bookmark .christmas-label { font-size:10px;color:#ffe1a0;font-weight:600; }
+            #mod-christmas-bookmark .christmas-value { font-size:12px;font-weight:700;font-variant-numeric:tabular-nums; }
             @media(prefers-reduced-motion:reduce) { #mod-christmas-bookmark * { transition:none!important; } }
         `;
         document.head.append(style);
