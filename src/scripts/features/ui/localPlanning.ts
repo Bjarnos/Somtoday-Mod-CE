@@ -413,6 +413,8 @@ function openEditor(item?: Appointment) {
 
         if (dialog === element) {
             dialog = null;
+            signature = "";
+            scheduleUpdate();
         }
     });
 
@@ -422,83 +424,41 @@ function openEditor(item?: Appointment) {
     field("title").focus();
 }
 
+const weekdays = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
+
 function getDayDate(day: Element): string {
-    for (const attribute of [
-        "data-date",
-        "data-datum",
-        "datetime",
-    ]) {
-        const value =
-            day.getAttribute(attribute) ||
-            day
-                .querySelector(`[${attribute}]`)
-                ?.getAttribute(attribute) ||
-            "";
-
-        if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
-            return value.slice(0, 10);
-        }
+    for (const attr of ["data-date", "data-datum", "datetime"]) {
+        const value = day.getAttribute(attr) || day.querySelector("[" + attr + "]")?.getAttribute(attr) || "";
+        if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
     }
-
-    const label =
-        day
-            .querySelector(
-                ".datum, .date, .dag-datum, time",
-            )
-            ?.textContent?.toLowerCase() || "";
-
-    const months = [
-        "januari",
-        "februari",
-        "maart",
-        "april",
-        "mei",
-        "juni",
-        "juli",
-        "augustus",
-        "september",
-        "oktober",
-        "november",
-        "december",
-    ];
-
-    const match = label.match(
-        /\b(\d{1,2})\s+([a-z]+)(?:\s+(\d{4}))?/,
-    );
-
-    if (!match) {
-        return "";
-    }
-
-    const month = months.findIndex(
-        (value) =>
-            value === match[2] ||
-            value.slice(0, 3) === match[2],
-    );
-
-    if (month < 0) {
-        return "";
-    }
-
+    const rect = day.getBoundingClientRect();
+    const headers = Array.from(document.querySelectorAll<HTMLElement>("sl-rooster-dag, sl-rooster-dag-header, span, div, h2, h3")).filter(el => {
+        const text = el.textContent?.trim() || "";
+        const box = el.getBoundingClientRect();
+        return /^(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\s*\d{1,2}$/i.test(text) &&
+            box.width > 0 && box.left < rect.right && box.right > rect.left;
+    });
+    const label = headers[0]?.textContent?.trim().toLowerCase() || "";
+    const match = label.match(/^(\w+)\s*(\d{1,2})$/);
+    if (!match) return "";
+    const weekday = weekdays.indexOf(match[1]);
+    const number = Number(match[2]);
+    const weekLabel = Array.from(document.querySelectorAll("span, div, h2, h3")).map(el => el.textContent?.trim() || "").find(t => /^week\s+\d{1,2}$/i.test(t));
+    const week = Number(weekLabel?.match(/\d+/)?.[0]);
     const now = new Date();
-
-    let year = match[3]
-        ? Number(match[3])
-        : now.getFullYear();
-
-    if (!match[3]) {
-        if (month - now.getMonth() > 6) {
-            year--;
-        }
-
-        if (now.getMonth() - month > 6) {
-            year++;
+    const candidates: Date[] = [];
+    for (let year = now.getFullYear() - 1; year <= now.getFullYear() + 1; year++) {
+        for (let month = 0; month < 12; month++) {
+            const date = new Date(year, month, number);
+            if (date.getMonth() !== month || (date.getDay() + 6) % 7 !== weekday) continue;
+            const thursday = new Date(Date.UTC(year, month, number));
+            thursday.setUTCDate(thursday.getUTCDate() + 4 - (thursday.getUTCDay() || 7));
+            const isoWeek = Math.ceil(((thursday.getTime() - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+            if (!week || isoWeek === week) candidates.push(date);
         }
     }
-
-    return dateKey(
-        new Date(year, month, Number(match[1])),
-    );
+    candidates.sort((a,b) => Math.abs(a.getTime()-now.getTime()) - Math.abs(b.getTime()-now.getTime()));
+    return candidates.length ? dateKey(candidates[0]) : "";
 }
 
 function createToolbar(roster: HTMLElement) {
@@ -550,7 +510,7 @@ function renderAppointments(roster: HTMLElement) {
 
     const times = Array.from(
         document.querySelectorAll<HTMLElement>(
-            "sl-rooster-tijden span",
+            "sl-rooster-tijden, sl-rooster-tijden *",
         ),
     )
         .filter(visible)
@@ -561,11 +521,11 @@ function renderAppointments(roster: HTMLElement) {
         .filter((time) =>
             /^\d{1,2}:\d{2}$/.test(time.text),
         )
-        .sort(
-            (a, b) => minutes(a.text) - minutes(b.text),
-        );
+        .sort((a, b) => minutes(a.text) - minutes(b.text))
+        .filter((time, index, all) => index === 0 || minutes(time.text) !== minutes(all[index - 1].text));
 
-    const items = readAppointments().sort((a, b) =>
+    const dates = days.map(getDayDate);
+    const items = readAppointments().filter(item => dates.includes(item.date)).sort((a, b) =>
         `${a.date} ${a.start}`.localeCompare(
             `${b.date} ${b.start}`,
         ),
@@ -619,10 +579,13 @@ function renderAppointments(roster: HTMLElement) {
     roster.after(list);
 
     for (const item of items) {
-        const card = createButton(
-            item.title,
-            () => openEditor(item),
-        );
+        const card = createButton("", () => openEditor(item));
+        const title = document.createElement("strong");
+        title.textContent = item.title;
+        const pill = document.createElement("span");
+        pill.className = "lp-time-pill";
+        pill.textContent = item.start;
+        card.append(title, pill);
 
         card.className = "mod-local-appointment";
 
@@ -638,8 +601,7 @@ function renderAppointments(roster: HTMLElement) {
         const detail = document.createElement("span");
 
         detail.textContent =
-            `${item.start} – ${item.end}` +
-            (item.location ? ` · ${item.location}` : "");
+            item.location || `${item.start} – ${item.end}`;
 
         card.append(detail);
 
@@ -656,7 +618,7 @@ function renderAppointments(roster: HTMLElement) {
             last &&
             minutes(last.text) > minutes(first.text) &&
             minutes(item.start) >= minutes(first.text) &&
-            minutes(item.end) <= minutes(last.text)
+            minutes(item.end) <= minutes(last.text) + 60
         ) {
             const host =
                 day.querySelector("sl-rooster-item")
@@ -667,9 +629,9 @@ function renderAppointments(roster: HTMLElement) {
                 (minutes(last.text) - minutes(first.text));
 
             if (
-                scale > 0 &&
-                getComputedStyle(host).position !== "static"
+                scale > 0
             ) {
+                if (getComputedStyle(host).position === "static") host.style.position = "relative";
                 card.style.position = "absolute";
 
                 card.style.top =
@@ -736,6 +698,7 @@ function scheduleUpdate() {
 
 export function localPlanning() {
     installStyles();
+    if (dialog?.open && enabled()) return;
     if (!enabled()) {
         clearPlanning();
         return;
@@ -1021,6 +984,16 @@ function installStyles() {
             font-size: 15px;
         }
 
+        #mod-local-planning-dialog[open] { animation: lp-enter 180ms ease-out; }
+        #mod-local-planning-dialog[open]::backdrop { animation: lp-fade 180ms ease-out; }
+        @keyframes lp-enter { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+        @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
+        .mod-local-appointment { border: 0; border-left: 4px solid var(--lp-color); border-radius: 6px; padding: 5px 10px; right: 12px; transition: filter 150ms ease; }
+        .mod-local-appointment:hover { filter: brightness(.96); }
+        .mod-local-appointment strong { font-weight: 600; }
+        .mod-local-appointment .lp-time-pill { float: right; border-radius: 20px; padding: 2px 8px; background: var(--lp-color); color: #fff; font-weight: 600; }
+        #mod-local-planning-dialog input[type=color] { display: block !important; visibility: visible !important; opacity: 1 !important; appearance: auto !important; position: static !important; clip-path: none !important; }
+        @media (prefers-reduced-motion: reduce) { #mod-local-planning-dialog[open], #mod-local-planning-dialog[open]::backdrop { animation: none; } }
         .lp-card-date {
             opacity: .7;
             margin-bottom: 4px;
