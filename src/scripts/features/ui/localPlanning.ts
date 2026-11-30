@@ -150,52 +150,13 @@ function findRoster(): HTMLElement | null {
     return null;
 }
 
-function hasNativePlanning() {
-    const buttons = document.querySelectorAll(
-        'button, hmy-button, [role="button"], a',
-    );
-
-    for (const button of buttons) {
-        if (
-            button.closest(
-                '#mod-local-planning-dialog, #mod-local-planning-toolbar, #mod-local-planning-list, [id*="mod-settings"], #mod-setting-panel, sl-account-modal, .mod-local-appointment',
-            ) ||
-            !visible(button)
-        ) {
-            continue;
-        }
-
-        const label = [
-            button.textContent,
-            button.getAttribute("label"),
-            button.getAttribute("aria-label"),
-            button.getAttribute("title"),
-        ]
-            .filter(Boolean)
-            .map((text) =>
-                text!
-                    .replace(/\s+/g, " ")
-                    .replace(/^\+\s*/, "")
-                    .trim()
-                    .toLowerCase(),
-            );
-
-        if (
-            label.some((text) =>
-                [
-                    "zelf plannen",
-                    "afspraak aanmaken",
-                    "afspraak inplannen",
-                    "afspraak toevoegen",
-                    "nieuwe afspraak",
-                ].includes(text),
-            )
-        ) {
-            return true;
-        }
-    }
-
-    return false;
+function findNativePlanning(): HTMLElement | undefined {
+    return Array.from(document.querySelectorAll<HTMLElement>("hmy-button, button, [role='button']")).find((button) => {
+        if (button.closest("#mod-local-planning-toolbar, #mod-local-planning-dialog, #mod-setting-panel, sl-account-modal") || !visible(button)) return false;
+        return [button.getAttribute("label"), button.textContent, button.getAttribute("aria-label")].some((label) =>
+            /^(?:\+\s*)?(afspraak inplannen|afspraak aanmaken|zelf plannen)$/i.test((label || "").trim())
+        );
+    });
 }
 
 function openEditor(item?: Appointment) {
@@ -550,7 +511,7 @@ function createToolbar(roster: HTMLElement) {
         toolbar.id = "mod-local-planning-toolbar";
 
         const add = createButton(
-            "+ Afspraak aanmaken",
+            "+ Afspraak inplannen",
             () => openEditor(),
         );
 
@@ -558,7 +519,15 @@ function createToolbar(roster: HTMLElement) {
         toolbar.append(add);
     }
 
-    const reload = document.getElementById("mod-roster-reload");
+    const native = findNativePlanning();
+    const anchor = native?.closest("hmy-button") || native;
+    if (anchor && anchor.parentElement) {
+        toolbar.classList.add("lp-inline");
+        if (toolbar.previousElementSibling !== anchor) anchor.after(toolbar);
+        return;
+    }
+    toolbar.classList.remove("lp-inline");
+    const reload = document.getElementById("mod-rooster-reload");
     if (reload && visible(reload)) {
         if (toolbar.nextElementSibling !== reload) reload.before(toolbar);
     } else if (!toolbar.isConnected || toolbar.nextElementSibling !== roster) {
@@ -774,7 +743,7 @@ export function localPlanning() {
 
     const roster = findRoster();
 
-    if (!roster || hasNativePlanning()) {
+    if (!roster) {
         clearPlanning();
         return;
     }
@@ -809,6 +778,14 @@ function installStyles() {
             z-index: 4;
         }
 
+        #mod-local-planning-toolbar.lp-inline {
+            display: inline-flex;
+            padding: 0;
+            margin-inline-start: 8px;
+            flex: 0 0 auto;
+            white-space: nowrap;
+        }
+
         #mod-local-planning-add {
             display: inline-flex;
             align-items: center;
@@ -816,16 +793,17 @@ function installStyles() {
             padding: 10px 16px;
             border: 1px solid var(--border-neutral-normal, #cbd5df);
             border-radius: 6px;
-            background: var(--bg-neutral-none, #fff);
-            color: var(--fg-on-primary-weak, #34404b);
+            background: #e2f1fc;
+            color: #005eb8;
             font: inherit;
-            font-weight: 500;
+            font-weight: 600;
+            white-space: nowrap;
             cursor: pointer;
             transition: background .15s, opacity .15s;
         }
 
         #mod-local-planning-add:hover {
-            background: var(--bg-neutral-subtle, #edf2f7);
+            background: #cce6fa;
         }
 
         #mod-local-planning-dialog {
