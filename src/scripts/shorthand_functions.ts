@@ -207,9 +207,12 @@ function extensionResourceUrl(file: string): string {
             return chrome.runtime.getURL(file);
         }
     } catch (error) {
-        if (!String(error).includes("Extension context invalidated")) throw error;
+        if (!String(error).includes("Extension context invalidated"))
+            throw error;
     }
-    return extensionResourceRoot ? extensionResourceRoot + file.replace(/^\/+/, "") : "";
+    return extensionResourceRoot
+        ? extensionResourceRoot + file.replace(/^\/+/, "")
+        : "";
 }
 extensionResourceUrl("");
 

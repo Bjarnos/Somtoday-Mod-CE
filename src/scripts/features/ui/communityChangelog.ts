@@ -22,9 +22,11 @@ type Release = {
 const releases: Record<string, Release> = changelog;
 
 const icons: Record<string, string> = {
-    christmasCountdown: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2h8"/>',
+    christmasCountdown:
+        '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2h8"/>',
     sticky: '<path d="M4 3h16a1 1 0 0 1 1 1v11l-6 6H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M15 21v-6h6M7 8h10M7 12h6"/>',
-    christmas: '<path d="m12 2-5 7h3l-6 7h5l-6 5h18l-6-5h5l-6-7h3L12 2ZM12 21v2"/>',
+    christmas:
+        '<path d="m12 2-5 7h3l-6 7h5l-6 5h18l-6-5h5l-6-7h3L12 2ZM12 21v2"/>',
     gear: '<path d="M10 3h4l.6 2.5 2 .9 2.2-1.3 2.1 3.5-1.9 1.8v2.2l1.9 1.8-2.1 3.5-2.2-1.3-2 .9L14 20h-4l-.6-2.5-2-.9-2.2 1.3-2.1-3.5L5 12.6v-2.2L3.1 8.6l2.1-3.5 2.2 1.3 2-.9L10 3Z"/><circle cx="12" cy="11.5" r="3"/>',
     reload: '<path d="M17 11V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h7M6 2v4m7-4v4M2 9h15M6 13h3m-3 4h3"/><path d="M21 15a5 5 0 1 0 .3 5M21 11v4h-4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>',
@@ -163,7 +165,8 @@ export function showChangelog(manual = false) {
             const body = document.createElement("div");
             const strong = document.createElement("strong");
             strong.textContent = entry.title;
-            if (entry.icon === "christmasCountdown") row.classList.add("cl-christmas-countdown");
+            if (entry.icon === "christmasCountdown")
+                row.classList.add("cl-christmas-countdown");
             if (entry.icon === "christmas") row.classList.add("cl-christmas");
             if (entry.icon === "snowflake") {
                 row.classList.add("cl-winter");
@@ -238,7 +241,9 @@ export function showChangelog(manual = false) {
     } else {
         locked = false;
     }
-    dialog.querySelector<HTMLElement>("#mod-ce-changelog-title")?.focus({ preventScroll: true });
+    dialog
+        .querySelector<HTMLElement>("#mod-ce-changelog-title")
+        ?.focus({ preventScroll: true });
     dialog.scrollTop = 0;
     shown = true;
     set(seenKey, version);

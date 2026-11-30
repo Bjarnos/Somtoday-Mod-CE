@@ -241,9 +241,13 @@ export function easterEggs() {
             if (p == partykeys.length) {
                 const partyEnabled = toggleConfetti();
                 try {
-                    const sound = new Audio(partyEnabled
-                        ? window.getAudioUrl("tada")
-                        : window.getAudioUrl("sadtrombone.swf").replace(/\.opus$/, ".mp3"));
+                    const sound = new Audio(
+                        partyEnabled
+                            ? window.getAudioUrl("tada")
+                            : window
+                                  .getAudioUrl("sadtrombone.swf")
+                                  .replace(/\.opus$/, ".mp3"),
+                    );
                     sound.volume = 0.5;
                     sound.play().catch(console.warn);
                 } catch (e) {

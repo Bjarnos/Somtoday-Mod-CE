@@ -1094,7 +1094,9 @@ input[type="color"] {
     background: transparent;
     color: var(--text-moderate);
     cursor: pointer;
-    transition: background .18s ease, color .18s ease;
+    transition:
+        background 0.18s ease,
+        color 0.18s ease;
 }
 
 #mod-setting-panel .mod-settings-navigation button:hover {
@@ -1176,7 +1178,11 @@ input[type="color"] {
     flex-shrink: 0;
     padding: 8px 10px;
     border-left: 3px solid transparent;
-    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+    transition:
+        background 0.18s ease,
+        color 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.18s ease;
 }
 #mod-setting-panel .mod-settings-navigation button:hover {
     transform: translateX(2px);
@@ -1379,7 +1385,9 @@ html.night #mod-setting-button i svg {
     color: #d6b4ff;
 }
 
-sl-account-modal .content.mod-settings-scroll-host [inert]:not(:has(#mod-setting-panel)) {
+sl-account-modal
+    .content.mod-settings-scroll-host
+    [inert]:not(:has(#mod-setting-panel)) {
     visibility: hidden;
 }
 
