@@ -49,6 +49,69 @@ import { errorPage } from "./minigame";
 import { platform, version } from "./save_version_management";
 import { cn, execute, id, n, tn, tryRemove } from "./shorthand_functions";
 
+let christmasTimer: number | undefined;
+
+function christmasBookmark() {
+    const root = document.querySelector("sl-root");
+    const heading = root && Array.from(root.querySelectorAll<HTMLElement>("*")).find(el => el.children.length === 0 && el.textContent?.trim() === "Nieuwsberichten" && el.getClientRects().length > 0);
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(now);
+    const part = (type: string) => Number(parts.find(p => p.type === type)?.value);
+    const month = part("month");
+    const day = part("day");
+    const existing = document.getElementById("mod-christmas-bookmark");
+    if (!heading || (month !== 12 && !(month === 11 && day >= 25)) || (month === 12 && day > 26)) {
+        existing?.remove();
+        if (christmasTimer !== undefined) window.clearInterval(christmasTimer);
+        christmasTimer = undefined;
+        return;
+    }
+    if (existing) return;
+    if (!document.getElementById("mod-christmas-bookmark-style")) {
+        const style = document.createElement("style");
+        style.id = "mod-christmas-bookmark-style";
+        style.textContent = `
+            #mod-christmas-bookmark { display:flex;align-items:center;width:fit-content;max-width:100%;margin:4px 0 8px;border-radius:6px;background:linear-gradient(120deg,#19563c,#287a50);color:white;box-shadow:0 2px 6px #0002;overflow:hidden; }
+            #mod-christmas-bookmark button { border:0;background:#b6323d;color:white;font:inherit;font-size:17px;width:32px;height:32px;padding:0;display:grid;place-items:center;cursor:pointer;align-self:stretch;transition:background .2s;flex-shrink:0; }
+            #mod-christmas-bookmark button:hover { background:#982733; }
+            #mod-christmas-bookmark button:focus-visible { outline:2px solid #ffdc8a;outline-offset:-3px; }
+            #mod-christmas-bookmark .christmas-slide { display:grid;grid-template-columns:0fr;opacity:0;transition:grid-template-columns .35s ease,opacity .25s ease;min-width:0; }
+            #mod-christmas-bookmark.expanded .christmas-slide { grid-template-columns:1fr;opacity:1; }
+            #mod-christmas-bookmark .christmas-inner { overflow:hidden;min-width:0;white-space:nowrap; }
+            #mod-christmas-bookmark .christmas-content { padding:2px 9px;line-height:14px; }
+            #mod-christmas-bookmark .christmas-label { font-size:10px;color:#ffe1a0;font-weight:600; }
+            #mod-christmas-bookmark .christmas-value { font-size:12px;font-weight:700;font-variant-numeric:tabular-nums; }
+            @media(prefers-reduced-motion:reduce) { #mod-christmas-bookmark * { transition:none!important; } }
+        `;
+        document.head.append(style);
+    }
+    const bookmark = document.createElement("div");
+    bookmark.id = "mod-christmas-bookmark";
+    bookmark.innerHTML = '<button type="button" aria-label="Kerstcountdown" aria-expanded="false" aria-controls="mod-christmas-slide">🎄</button><div class="christmas-slide" id="mod-christmas-slide" aria-hidden="true"><div class="christmas-inner"><div class="christmas-content"><div class="christmas-label">Aftellen tot kerst</div><div class="christmas-value"></div></div></div></div>';
+    const button = bookmark.querySelector("button")!;
+    const slide = bookmark.querySelector(".christmas-slide")!;
+    const value = bookmark.querySelector(".christmas-value")!;
+    button.addEventListener("click", () => {
+        const open = bookmark.classList.toggle("expanded");
+        button.setAttribute("aria-expanded", String(open));
+        slide.setAttribute("aria-hidden", String(!open));
+    });
+    let anchor: Element = heading;
+    while (anchor.parentElement && anchor.parentElement !== root && !anchor.parentElement.textContent?.includes("Volgende les") && !anchor.parentElement.textContent?.includes("Laatste cijfer")) anchor = anchor.parentElement;
+    const schoolBar = document.getElementById("mod-school-day-countdown");
+    (schoolBar || anchor).before(bookmark);
+    const target = Date.UTC(part("year"), 11, 24, 23);
+    const tick = () => {
+        const remaining = Math.max(0, Math.ceil((target - Date.now()) / 1000));
+        const pad = (n: number) => String(n).padStart(2, "0");
+        const text = remaining === 0 ? "Fijne kerst! 🎁" : Math.floor(remaining / 86400) + "d · " + pad(Math.floor(remaining / 3600) % 24) + "u · " + pad(Math.floor(remaining / 60) % 60) + "m · " + pad(remaining % 60) + "s";
+        if (value.textContent !== text) value.textContent = text;
+    };
+    tick();
+    if (christmasTimer !== undefined) window.clearInterval(christmasTimer);
+    christmasTimer = window.setInterval(tick, 1000);
+}
+
 export function modInit() {
     // Make sure to have only one instance of Somtoday Mod CE active at a time
     if (id("somtoday-mod-ce-active")) {
@@ -171,6 +234,7 @@ export function modInit() {
             subjectGradesPage,
             somtodayRecap,
             schoolDayCountdown,
+            christmasBookmark,
             stickyNotes,
             rosterSimplify,
             planningColors,
