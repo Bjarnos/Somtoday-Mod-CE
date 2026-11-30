@@ -192,7 +192,7 @@ export function absenceStatistics() {
         const label = document.createElement("span");
         label.textContent = category.short;
         const value = document.createElement("strong");
-        value.textContent = count + "x";
+        value.textContent = `${count}x`;
         row.append(dot, label, value);
         legend.append(row);
         function highlight(active: boolean) {

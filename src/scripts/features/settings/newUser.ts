@@ -45,16 +45,21 @@ export function checkNewUser() {
                 @media(prefers-reduced-motion:reduce) {#mod-welcome,#mod-welcome > div,#mod-welcome button,#mod-welcome-logo {animation:none;transition:none;}}
             </style>`,
         );
-        const logoUrl = typeof chrome !== "undefined" && chrome.runtime?.getURL
-            ? chrome.runtime.getURL("icon128.png")
-            : "";
+        const logoUrl =
+            typeof chrome !== "undefined" && chrome.runtime?.getURL
+                ? chrome.runtime.getURL("icon128.png")
+                : "";
         id("somtoday-mod").insertAdjacentHTML(
             "afterbegin",
             '<div id="mod-welcome"><div role="dialog" aria-modal="true" aria-labelledby="mod-welcome-title">' +
-                (logoUrl ? '<img id="mod-welcome-logo" src="' + logoUrl + '" alt="Somtoday Mod CE" tabindex="0" role="button" aria-label="Draai het logo">' : window.logo("mod-welcome-logo", null, "#087bd1")) +
+                (logoUrl
+                    ? `<img id="mod-welcome-logo" src="${logoUrl}" alt="Somtoday Mod CE" tabindex="0" role="button" aria-label="Draai het logo">`
+                    : window.logo("mod-welcome-logo", null, "#087bd1")) +
                 '<h2 id="mod-welcome-title">Welkom bij Somtoday Mod CE!</h2><p>Bedankt voor het installeren van Somtoday Mod Community Edition.</p><p>Maak Somtoday helemaal van jou. Pas je voorkeuren aan of ga direct aan de slag.</p>' +
                 '<label for="errordata"><input type="checkbox" id="errordata">Anonieme foutmeldingen delen (optioneel)</label>' +
-                (hasSettingsHash ? "" : '<button type="button" id="mod-welcome-open-settings">' + window.getIcon("gear", null, "#fff") + 'Naar Mod-instellingen</button>') +
+                (hasSettingsHash
+                    ? ""
+                    : `<button type="button" id="mod-welcome-open-settings">${window.getIcon("gear", null, "#fff")}Naar Mod-instellingen</button>`) +
                 '<button type="button" id="mod-welcome-close">Doorgaan naar Somtoday<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>',
         );
         let closing = false;
@@ -92,10 +97,17 @@ export function checkNewUser() {
         const logo = id("mod-welcome-logo");
         let spin: Animation | null = null;
         const animateLogo = () => {
-            if (spin?.playState === "running" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            if (
+                spin?.playState === "running" ||
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            )
+                return;
             spin = logo.animate(
-                [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
-                { duration: 700, easing: "cubic-bezier(.45,0,.2,1)" }
+                [
+                    { transform: "rotate(0deg)" },
+                    { transform: "rotate(360deg)" },
+                ],
+                { duration: 700, easing: "cubic-bezier(.45,0,.2,1)" },
             );
         };
         logo.addEventListener("click", animateLogo);

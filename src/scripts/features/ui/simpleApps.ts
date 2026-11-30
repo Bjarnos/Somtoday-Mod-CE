@@ -665,8 +665,8 @@ function bindAppDrag(tile: HTMLElement, app: App) {
         const preview = tile.cloneNode(true) as HTMLElement;
         const rect = tile.getBoundingClientRect();
         preview.classList.add("mod-app-drag-preview");
-        preview.style.width = rect.width + "px";
-        preview.style.height = rect.height + "px";
+        preview.style.width = `${rect.width}px`;
+        preview.style.height = `${rect.height}px`;
         preview.style.background = getComputedStyle(tile).backgroundColor;
         preview.style.color = getComputedStyle(tile).color;
         preview.querySelector(".mod-app-menu")?.remove();
@@ -717,7 +717,7 @@ function bindAppDrop(
             )
             .forEach((item) => {
                 before.set(
-                    item.dataset.appId || "folder:" + item.dataset.folderId,
+                    item.dataset.appId || `folder:${item.dataset.folderId}`,
                     item.getBoundingClientRect(),
                 );
             });
@@ -732,7 +732,7 @@ function bindAppDrop(
             )
             .forEach((item) => {
                 const previous = before.get(
-                    item.dataset.appId || "folder:" + item.dataset.folderId,
+                    item.dataset.appId || `folder:${item.dataset.folderId}`,
                 );
                 if (!previous) return;
                 const next = item.getBoundingClientRect();
@@ -877,7 +877,7 @@ function updateGrid() {
             folderMenu(selectedFolder),
         );
         heading.style.setProperty("--mod-folder-color", selectedFolder.color);
-        bindAppDrop(heading.querySelector<HTMLElement>("button")!, (app) => {
+        bindAppDrop(heading.querySelector("button") as HTMLElement, (app) => {
             delete app.folderId;
         });
         grid.append(heading);
@@ -1069,7 +1069,13 @@ const appsSessionKey = "mod-apps-open";
 
 function restoreAppsPage() {
     const tab = document.getElementById("mod-simple-apps-launcher");
-    if (!active && tab && tab.getBoundingClientRect().width > 0 && document.getElementById("mod-app-page") && sessionStorage.getItem(appsSessionKey) === "true") {
+    if (
+        !active &&
+        tab &&
+        tab.getBoundingClientRect().width > 0 &&
+        document.getElementById("mod-app-page") &&
+        sessionStorage.getItem(appsSessionKey) === "true"
+    ) {
         showApps(tab);
     }
 }

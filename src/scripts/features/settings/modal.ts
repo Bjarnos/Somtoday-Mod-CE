@@ -581,7 +581,11 @@ export function openSettings() {
                     false,
                 ) +
                 '<div class="br"></div><label for="rosterAutoScrollTime">Scroll naar tijdstip</label><input title="Scroll naar tijdstip" class="mod-custom-setting" id="rosterAutoScrollTime" type="time" value="' +
-                (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(get("rosterAutoScrollTime"))) ? get("rosterAutoScrollTime") : "08:00") +
+                (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(
+                    String(get("rosterAutoScrollTime")),
+                )
+                    ? get("rosterAutoScrollTime")
+                    : "08:00") +
                 '">',
             "{{grades_settings}}":
                 addSetting(
@@ -634,7 +638,13 @@ export function openSettings() {
                     "checkbox",
                     true,
                 ) +
-                addSetting("Zelf plannen", "Maak lokale afspraken als je school Zelf plannen niet aanbiedt.", "localPlanningEnabled", "checkbox", false),
+                addSetting(
+                    "Zelf plannen",
+                    "Maak lokale afspraken als je school Zelf plannen niet aanbiedt.",
+                    "localPlanningEnabled",
+                    "checkbox",
+                    false,
+                ),
             "{{home_settings}}":
                 addSetting(
                     "Schooldag-countdown",
@@ -643,31 +653,34 @@ export function openSettings() {
                     "checkbox",
                     true,
                 ) +
-                addSetting("Sticky Notes", "Toon maximaal vijf persoonlijke notities op de startpagina.", "stickyNotesEnabled", "checkbox", true),
-            "{{study_settings}}":
                 addSetting(
-                    "Taken toevoegen",
-                    "Laat een knop zien om taken toe te voegen aan de studiewijzer.",
-                    "bools16",
+                    "Sticky Notes",
+                    "Toon maximaal vijf persoonlijke notities op de startpagina.",
+                    "stickyNotesEnabled",
                     "checkbox",
                     true,
                 ),
-            "{{absence_settings}}":
-                addSetting(
-                    "Uitgebreide afwezigheid",
-                    "Toon alle afwezigheidscategorieën en interactieve statistieken.",
-                    "absenceStatisticsEnabled",
-                    "checkbox",
-                    true,
-                ),
-            "{{apps_settings}}":
-                addSetting(
-                    "Apps",
-                    "Toon de Apps-pagina in de bovenste menubalk.",
-                    "appsEnabled",
-                    "checkbox",
-                    true,
-                ),
+            "{{study_settings}}": addSetting(
+                "Taken toevoegen",
+                "Laat een knop zien om taken toe te voegen aan de studiewijzer.",
+                "bools16",
+                "checkbox",
+                true,
+            ),
+            "{{absence_settings}}": addSetting(
+                "Uitgebreide afwezigheid",
+                "Toon alle afwezigheidscategorieën en interactieve statistieken.",
+                "absenceStatisticsEnabled",
+                "checkbox",
+                true,
+            ),
+            "{{apps_settings}}": addSetting(
+                "Apps",
+                "Toon de Apps-pagina in de bovenste menubalk.",
+                "appsEnabled",
+                "checkbox",
+                true,
+            ),
             "{{extra_settings}}":
                 addSetting(
                     "Deel debug-data",
@@ -1358,12 +1371,34 @@ export function openSettings() {
 
         const panel = document.getElementById("mod-setting-panel");
         if (panel) {
-            const headings = Array.from(panel.querySelectorAll<HTMLElement>("h3.category"));
-            const groups: Record<string, string> = { color: "Uiterlijk", background: "Uiterlijk", themes: "Uiterlijk", layout: "Uiterlijk", menu: "Navigatie", apps: "Navigatie", general: "Profiel en personalisatie", home: "Startpagina", roster: "Rooster", grades: "Cijfers", study: "Studiewijzer en afwezigheid", absence: "Studiewijzer en afwezigheid", extra: "Overige instellingen", browser: "Browser en autologin", autologin: "Browser en autologin", about: "Over de mod" };
+            const headings = Array.from(
+                panel.querySelectorAll<HTMLElement>("h3.category"),
+            );
+            const groups: Record<string, string> = {
+                color: "Uiterlijk",
+                background: "Uiterlijk",
+                themes: "Uiterlijk",
+                layout: "Uiterlijk",
+                menu: "Navigatie",
+                apps: "Navigatie",
+                general: "Profiel en personalisatie",
+                home: "Startpagina",
+                roster: "Rooster",
+                grades: "Cijfers",
+                study: "Studiewijzer en afwezigheid",
+                absence: "Studiewijzer en afwezigheid",
+                extra: "Overige instellingen",
+                browser: "Browser en autologin",
+                autologin: "Browser en autologin",
+                about: "Over de mod",
+            };
             const grouped = new Map<string, HTMLElement>();
             const navigation = document.createElement("nav");
             navigation.className = "mod-settings-navigation";
-            navigation.setAttribute("aria-label", "Mod-instellingen categorieën");
+            navigation.setAttribute(
+                "aria-label",
+                "Mod-instellingen categorieën",
+            );
             const layout = document.createElement("div");
             layout.className = "mod-settings-layout";
             const content = document.createElement("div");
@@ -1374,17 +1409,29 @@ export function openSettings() {
                 sections.forEach((section, i) => {
                     section.hidden = i !== index;
                     buttons[i].classList.toggle("active", i === index);
-                    buttons[i].setAttribute("aria-pressed", String(i === index));
+                    buttons[i].setAttribute(
+                        "aria-pressed",
+                        String(i === index),
+                    );
                 });
                 content.scrollTop = 0;
                 const section = sections[index];
-                if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                    section.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
+                if (
+                    !window.matchMedia("(prefers-reduced-motion: reduce)")
+                        .matches
+                ) {
+                    section.animate([{ opacity: 0 }, { opacity: 1 }], {
+                        duration: 180,
+                        easing: "ease-out",
+                    });
                 }
             };
             headings.forEach((heading) => {
                 const section = heading.nextElementSibling as HTMLElement;
-                const name = groups[heading.dataset.category || ""] || heading.textContent || "";
+                const name =
+                    groups[heading.dataset.category || ""] ||
+                    heading.textContent ||
+                    "";
                 const existing = grouped.get(name);
                 heading.classList.remove("category", "collapsed");
                 heading.classList.add("mod-settings-section-title");
@@ -1414,12 +1461,20 @@ export function openSettings() {
             layout.append(navigation, content);
             panel.querySelector("#mod-actions")?.after(layout);
             select(0);
-            const host = panel.closest<HTMLElement>("sl-account-modal .content");
+            const host = panel.closest<HTMLElement>(
+                "sl-account-modal .content",
+            );
             const resize = () => {
                 if (!layout.isConnected) return;
                 const top = layout.getBoundingClientRect().top;
-                const bottom = Math.min(window.innerHeight, host?.getBoundingClientRect().bottom || window.innerHeight);
-                layout.style.setProperty("--mod-settings-height", Math.max(120, bottom - top - 16) + "px");
+                const bottom = Math.min(
+                    window.innerHeight,
+                    host?.getBoundingClientRect().bottom || window.innerHeight,
+                );
+                layout.style.setProperty(
+                    "--mod-settings-height",
+                    `${Math.max(120, bottom - top - 16)}px`,
+                );
             };
             const observer = new ResizeObserver(resize);
             if (host) observer.observe(host);
@@ -1433,11 +1488,16 @@ export function openSettings() {
             const preventScrollLeak = (event: Event) => {
                 const target = event.target;
                 if (!(target instanceof Element) || !panel.isConnected) return;
-                if (content.contains(target) || navigation.contains(target)) return;
+                if (content.contains(target) || navigation.contains(target))
+                    return;
                 event.preventDefault();
             };
-            modal?.addEventListener("wheel", preventScrollLeak, { passive: false });
-            modal?.addEventListener("touchmove", preventScrollLeak, { passive: false });
+            modal?.addEventListener("wheel", preventScrollLeak, {
+                passive: false,
+            });
+            modal?.addEventListener("touchmove", preventScrollLeak, {
+                passive: false,
+            });
             window.addEventListener("resize", resize, { passive: true });
             const cleanup = new MutationObserver(() => {
                 if (!panel.isConnected) {
@@ -1445,7 +1505,8 @@ export function openSettings() {
                     cleanup.disconnect();
                     modal?.removeEventListener("wheel", preventScrollLeak);
                     modal?.removeEventListener("touchmove", preventScrollLeak);
-                    if (!host?.querySelector("#mod-setting-panel")) host?.classList.remove("mod-settings-scroll-host");
+                    if (!host?.querySelector("#mod-setting-panel"))
+                        host?.classList.remove("mod-settings-scroll-host");
                     window.removeEventListener("resize", resize);
                 }
             });
@@ -1804,7 +1865,9 @@ async function save() {
     for (const element of cn("mod-custom-setting")) {
         if (element.id === "localPlanningEnabled") {
             set(element.id, element.checked);
-            window.dispatchEvent(new Event("somtoday-mod-local-planning-changed"));
+            window.dispatchEvent(
+                new Event("somtoday-mod-local-planning-changed"),
+            );
         } else if (element.id === "rosterAutoScrollEnabled") {
             set(element.id, element.checked);
         } else if (element.id === "rosterAutoScrollTime") {
@@ -1821,10 +1884,14 @@ async function save() {
             );
         } else if (element.id === "stickyNotesEnabled") {
             set("stickyNotesEnabled", element.checked);
-            window.dispatchEvent(new Event("somtoday-mod-sticky-notes-setting-changed"));
+            window.dispatchEvent(
+                new Event("somtoday-mod-sticky-notes-setting-changed"),
+            );
         } else if (element.id === "schoolDayCountdownEnabled") {
             set("schoolDayCountdownEnabled", element.checked);
-            window.dispatchEvent(new Event("somtoday-mod-countdown-setting-changed"));
+            window.dispatchEvent(
+                new Event("somtoday-mod-countdown-setting-changed"),
+            );
         } else if (element.id === "gradePrivacyFeatureEnabled") {
             set("gradePrivacyFeatureEnabled", element.checked);
             window.dispatchEvent(

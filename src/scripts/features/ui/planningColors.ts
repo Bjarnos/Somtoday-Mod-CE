@@ -287,7 +287,7 @@ export function planningColors() {
             current.start +
             " tot " +
             current.end +
-            (current.location ? ", Locatie: " + current.location : "");
+            (current.location ? `, Locatie: ${current.location}` : "");
         const matches = items.filter(
             (item) =>
                 ownItem(item) &&

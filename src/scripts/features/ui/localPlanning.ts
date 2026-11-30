@@ -1,4 +1,3 @@
-
 import { get, storageReady } from "../../save_version_management";
 
 type Appointment = {
@@ -34,19 +33,12 @@ let previousRoster: Element | null = null;
 function enabled() {
     const value = get("localPlanningEnabled");
 
-    return (
-        value === true ||
-        value === "true" ||
-        value === 1 ||
-        value === "1"
-    );
+    return value === true || value === "true" || value === 1 || value === "1";
 }
 
 function readAppointments(): Appointment[] {
     try {
-        const items = JSON.parse(
-            localStorage.getItem(storageKey) || "[]",
-        );
+        const items = JSON.parse(localStorage.getItem(storageKey) || "[]");
 
         return Array.isArray(items)
             ? items.filter(
@@ -63,10 +55,7 @@ function readAppointments(): Appointment[] {
 
 function saveAppointments(items: Appointment[]) {
     try {
-        localStorage.setItem(
-            storageKey,
-            JSON.stringify(items),
-        );
+        localStorage.setItem(storageKey, JSON.stringify(items));
 
         signature = "";
         scheduleUpdate();
@@ -86,10 +75,7 @@ function dateKey(date: Date) {
     ].join("-");
 }
 
-function createButton(
-    text: string,
-    action: () => void,
-) {
+function createButton(text: string, action: () => void) {
     const button = document.createElement("button");
 
     button.type = "button";
@@ -100,11 +86,7 @@ function createButton(
 }
 
 function visible(element: Element) {
-    if (
-        element.closest(
-            '[hidden], [aria-hidden="true"], [inert]',
-        )
-    ) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
         return false;
     }
 
@@ -118,26 +100,28 @@ function visible(element: Element) {
 }
 
 function findRoster(): HTMLElement | null {
-    const selectors = [
-        "sl-rooster-weken",
-        "sl-rooster-week",
-        "sl-rooster",
-    ];
+    const selectors = ["sl-rooster-weken", "sl-rooster-week", "sl-rooster"];
 
     for (const selector of selectors) {
-        const elements =
-            document.querySelectorAll<HTMLElement>(
-                selector,
-            );
+        const elements = document.querySelectorAll<HTMLElement>(selector);
 
         for (const element of elements) {
-            if (visible(element) || Array.from(element.querySelectorAll("sl-rooster-dag, sl-rooster-tijden")).some(visible)) {
+            if (
+                visible(element) ||
+                Array.from(
+                    element.querySelectorAll(
+                        "sl-rooster-dag, sl-rooster-tijden",
+                    ),
+                ).some(visible)
+            ) {
                 return element;
             }
         }
     }
 
-    const day = Array.from(document.querySelectorAll<HTMLElement>("sl-rooster-dag")).find(visible);
+    const day = Array.from(
+        document.querySelectorAll<HTMLElement>("sl-rooster-dag"),
+    ).find(visible);
 
     if (day && visible(day)) {
         return (
@@ -151,10 +135,26 @@ function findRoster(): HTMLElement | null {
 }
 
 function findNativePlanning(): HTMLElement | undefined {
-    return Array.from(document.querySelectorAll<HTMLElement>("hmy-button, button, [role='button']")).find((button) => {
-        if (button.closest("#mod-local-planning-toolbar, #mod-local-planning-dialog, #mod-setting-panel, sl-account-modal") || !visible(button)) return false;
-        return [button.getAttribute("label"), button.textContent, button.getAttribute("aria-label")].some((label) =>
-            /^(?:\+\s*)?(afspraak inplannen|afspraak aanmaken|zelf plannen)$/i.test((label || "").trim())
+    return Array.from(
+        document.querySelectorAll<HTMLElement>(
+            "hmy-button, button, [role='button']",
+        ),
+    ).find((button) => {
+        if (
+            button.closest(
+                "#mod-local-planning-toolbar, #mod-local-planning-dialog, #mod-setting-panel, sl-account-modal",
+            ) ||
+            !visible(button)
+        )
+            return false;
+        return [
+            button.getAttribute("label"),
+            button.textContent,
+            button.getAttribute("aria-label"),
+        ].some((label) =>
+            /^(?:\+\s*)?(afspraak inplannen|afspraak aanmaken|zelf plannen)$/i.test(
+                (label || "").trim(),
+            ),
         );
     });
 }
@@ -162,21 +162,38 @@ function findNativePlanning(): HTMLElement | undefined {
 function closeAnimated(element: HTMLDialogElement, after?: () => void) {
     if (!element.open || element.classList.contains("lp-closing")) return;
     element.classList.add("lp-closing");
-    window.setTimeout(() => {
-        element.close();
-        after?.();
-    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
+    window.setTimeout(
+        () => {
+            element.close();
+            after?.();
+        },
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180,
+    );
 }
 
 function bindDismiss(element: HTMLDialogElement) {
     let outside = false;
     const isOutside = (event: MouseEvent) => {
         const rect = element.getBoundingClientRect();
-        return event.target === element && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom);
+        return (
+            event.target === element &&
+            (event.clientX < rect.left ||
+                event.clientX > rect.right ||
+                event.clientY < rect.top ||
+                event.clientY > rect.bottom)
+        );
     };
-    element.addEventListener("pointerdown", event => { outside = isOutside(event); });
-    element.addEventListener("click", event => { if (outside && isOutside(event)) closeAnimated(element); outside = false; });
-    element.addEventListener("cancel", event => { event.preventDefault(); closeAnimated(element); });
+    element.addEventListener("pointerdown", (event) => {
+        outside = isOutside(event);
+    });
+    element.addEventListener("click", (event) => {
+        if (outside && isOutside(event)) closeAnimated(element);
+        outside = false;
+    });
+    element.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        closeAnimated(element);
+    });
 }
 
 function openEditor(item?: Appointment) {
@@ -254,25 +271,21 @@ function openEditor(item?: Appointment) {
         </form>
     `;
 
-    const form = element.querySelector("form")!;
+    const form = element.querySelector("form") as HTMLFormElement;
 
     const field = (name: string) =>
-        form.elements.namedItem(name) as
-            | HTMLInputElement
-            | HTMLTextAreaElement;
+        form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
 
     field("title").value = item?.title || "";
-    field("date").value =
-        item?.date || dateKey(new Date());
+    field("date").value = item?.date || dateKey(new Date());
     field("start").value = item?.start || "08:00";
     field("end").value = item?.end || "09:00";
     field("location").value = item?.location || "";
-    field("description").value =
-        item?.description || "";
+    field("description").value = item?.description || "";
 
     let color = item?.color || "";
 
-    const colors = element.querySelector(".lp-colors")!;
+    const colors = element.querySelector(".lp-colors") as HTMLElement;
 
     const custom = document.createElement("input");
 
@@ -287,9 +300,7 @@ function openEditor(item?: Appointment) {
         }
 
         colors
-            .querySelectorAll<HTMLButtonElement>(
-                ".lp-swatch",
-            )
+            .querySelectorAll<HTMLButtonElement>(".lp-swatch")
             .forEach((button) => {
                 button.setAttribute(
                     "aria-pressed",
@@ -299,19 +310,13 @@ function openEditor(item?: Appointment) {
     }
 
     for (const value of ["", ...palette]) {
-        const swatch = createButton(
-            value ? "" : "↺",
-            () => selectColor(value),
-        );
+        const swatch = createButton(value ? "" : "↺", () => selectColor(value));
 
         swatch.className = "lp-swatch";
         swatch.dataset.color = value;
         swatch.title = value || "Standaardkleur";
 
-        swatch.setAttribute(
-            "aria-label",
-            swatch.title,
-        );
+        swatch.setAttribute("aria-label", swatch.title);
 
         if (value) {
             swatch.style.backgroundColor = value;
@@ -333,39 +338,31 @@ function openEditor(item?: Appointment) {
 
     selectColor(color);
 
-    element
-        .querySelector(".lp-close")
-        ?.addEventListener("click", () => {
-            closeAnimated(element);
-        });
+    element.querySelector(".lp-close")?.addEventListener("click", () => {
+        closeAnimated(element);
+    });
 
-    const footer = element.querySelector(".lp-footer")!;
+    const footer = element.querySelector(".lp-footer") as HTMLElement;
 
     if (item) {
-        const remove = createButton(
-            "Verwijderen",
-            () => {
-                if (
-                    confirm("Deze afspraak verwijderen?") &&
-                    saveAppointments(
-                        readAppointments().filter(
-                            (appointment) =>
-                                appointment.id !== item.id,
-                        ),
-                    )
-                ) {
-                    closeAnimated(element);
-                }
-            },
-        );
+        const remove = createButton("Verwijderen", () => {
+            if (
+                confirm("Deze afspraak verwijderen?") &&
+                saveAppointments(
+                    readAppointments().filter(
+                        (appointment) => appointment.id !== item.id,
+                    ),
+                )
+            ) {
+                closeAnimated(element);
+            }
+        });
 
         remove.className = "lp-delete";
         footer.append(remove);
     }
 
-    footer.append(
-        createButton("Annuleren", () => closeAnimated(element)),
-    );
+    footer.append(createButton("Annuleren", () => closeAnimated(element)));
 
     const submit = document.createElement("button");
 
@@ -388,19 +385,17 @@ function openEditor(item?: Appointment) {
         const end = field("end").value;
         const date = field("date").value;
 
-        const error = element.querySelector(".lp-error")!;
+        const error = element.querySelector(".lp-error") as HTMLElement;
 
         error.textContent = "";
 
         if (!title || !date || !start || !end) {
-            error.textContent =
-                "Vul alle verplichte velden in.";
+            error.textContent = "Vul alle verplichte velden in.";
             return;
         }
 
         if (end <= start) {
-            error.textContent =
-                "De eindtijd moet na de begintijd liggen.";
+            error.textContent = "De eindtijd moet na de begintijd liggen.";
             return;
         }
 
@@ -411,14 +406,12 @@ function openEditor(item?: Appointment) {
             start,
             end,
             location: field("location").value.trim(),
-            description:
-                field("description").value.trim(),
+            description: field("description").value.trim(),
             color,
         };
 
         const items = readAppointments().filter(
-            (existing) =>
-                existing.id !== appointment.id,
+            (existing) => existing.id !== appointment.id,
         );
 
         items.push(appointment);
@@ -446,60 +439,94 @@ function openEditor(item?: Appointment) {
 }
 
 function getWeekDates(days: HTMLElement[]): string[] {
-    const labels = Array.from(document.querySelectorAll<HTMLElement>("span, div, h2, h3, button")).filter(visible);
-    const weekLabel = labels.map(el => el.textContent?.trim() || "").find(t => /^week\s+\d{1,2}$/i.test(t));
+    const labels = Array.from(
+        document.querySelectorAll<HTMLElement>("span, div, h2, h3, button"),
+    ).filter(visible);
+    const weekLabel = labels
+        .map((el) => el.textContent?.trim() || "")
+        .find((t) => /^week\s+\d{1,2}$/i.test(t));
     const week = Number(weekLabel?.match(/\d+/)?.[0]);
     if (!week || week > 53) return days.map(() => "");
     const now = new Date();
-    const candidates = [now.getFullYear()-1, now.getFullYear(), now.getFullYear()+1].map(year => {
+    const candidates = [
+        now.getFullYear() - 1,
+        now.getFullYear(),
+        now.getFullYear() + 1,
+    ].map((year) => {
         const monday = new Date(year, 0, 4, 12);
-        monday.setDate(monday.getDate() - (monday.getDay()+6)%7 + (week-1)*7);
+        monday.setDate(
+            monday.getDate() - ((monday.getDay() + 6) % 7) + (week - 1) * 7,
+        );
         return monday;
     });
-    candidates.sort((a,b) => Math.abs(a.getTime()-now.getTime()) - Math.abs(b.getTime()-now.getTime()));
+    candidates.sort(
+        (a, b) =>
+            Math.abs(a.getTime() - now.getTime()) -
+            Math.abs(b.getTime() - now.getTime()),
+    );
     return days.map((_, index) => {
         const date = new Date(candidates[0]);
-        date.setDate(date.getDate()+index);
+        date.setDate(date.getDate() + index);
         return dateKey(date);
     });
 }
 
 function createToolbar(roster: HTMLElement) {
-    let toolbar = document.getElementById(
-        "mod-local-planning-toolbar",
-    );
+    let toolbar = document.getElementById("mod-local-planning-toolbar");
 
     if (!toolbar) {
         toolbar = document.createElement("div");
         toolbar.id = "mod-local-planning-toolbar";
 
-        const add = createButton(
-            "+ Afspraak inplannen",
-            () => openEditor(),
-        );
+        const add = createButton("+ Afspraak inplannen", () => openEditor());
 
         add.id = "mod-local-planning-add";
         const plus = document.createElement("span");
         plus.className = "lp-add-icon";
         plus.setAttribute("aria-hidden", "true");
-        add.replaceChildren(plus, document.createTextNode("Afspraak inplannen"));
+        add.replaceChildren(
+            plus,
+            document.createTextNode("Afspraak inplannen"),
+        );
         toolbar.append(add);
     }
 
-    if (toolbar.isConnected && toolbar.parentElement && !toolbar.parentElement.closest("dialog, [role=dialog], [aria-modal=true]")) return;
+    if (
+        toolbar.isConnected &&
+        toolbar.parentElement &&
+        !toolbar.parentElement.closest(
+            "dialog, [role=dialog], [aria-modal=true]",
+        )
+    )
+        return;
     const native = findNativePlanning();
     const anchor = native?.closest("hmy-button") || native;
-    if (anchor && anchor.parentElement) {
+    if (anchor?.parentElement) {
         toolbar.classList.add("lp-inline");
-        const add = toolbar.querySelector<HTMLElement>("#mod-local-planning-add");
-        const nativeButton = anchor.querySelector<HTMLElement>("button") || anchor;
+        const add = toolbar.querySelector<HTMLElement>(
+            "#mod-local-planning-add",
+        );
+        const nativeButton =
+            anchor.querySelector<HTMLElement>("button") || anchor;
         if (add) {
             const style = getComputedStyle(nativeButton);
-            for (const property of ["font-family", "font-size", "font-weight", "line-height", "border-radius", "padding-inline-start", "padding-inline-end", "box-shadow"]) {
-                add.style.setProperty(property, style.getPropertyValue(property));
+            for (const property of [
+                "font-family",
+                "font-size",
+                "font-weight",
+                "line-height",
+                "border-radius",
+                "padding-inline-start",
+                "padding-inline-end",
+                "box-shadow",
+            ]) {
+                add.style.setProperty(
+                    property,
+                    style.getPropertyValue(property),
+                );
             }
             const height = nativeButton.getBoundingClientRect().height;
-            if (height > 0) add.style.height = height + "px";
+            if (height > 0) add.style.height = `${height}px`;
         }
         if (toolbar.previousElementSibling !== anchor) anchor.after(toolbar);
         return;
@@ -530,31 +557,51 @@ function restoreLayout() {
 }
 
 function layoutOverlaps(day: HTMLElement) {
-    const cards = Array.from(day.querySelectorAll<HTMLElement>(":scope > sl-rooster-item, :scope > .mod-local-appointment"))
+    const cards = Array.from(
+        day.querySelectorAll<HTMLElement>(
+            ":scope > sl-rooster-item, :scope > .mod-local-appointment",
+        ),
+    )
         .filter(visible)
-        .map(card => ({ card, start: card.offsetTop, end: card.offsetTop + card.offsetHeight, lane: 0 }))
-        .filter(item => item.end > item.start)
+        .map((card) => ({
+            card,
+            start: card.offsetTop,
+            end: card.offsetTop + card.offsetHeight,
+            lane: 0,
+        }))
+        .filter((item) => item.end > item.start)
         .sort((a, b) => a.start - b.start || b.end - a.end);
     let group: typeof cards = [];
     let end = -1;
     function placeGroup() {
-        if (!group.some(item => item.card.classList.contains("mod-local-appointment"))) return;
+        if (
+            !group.some((item) =>
+                item.card.classList.contains("mod-local-appointment"),
+            )
+        )
+            return;
         const lanes: number[] = [];
         for (const item of group) {
-            let lane = lanes.findIndex(value => value <= item.start + 1);
+            let lane = lanes.findIndex((value) => value <= item.start + 1);
             if (lane === -1) lane = lanes.length;
             lanes[lane] = item.end;
             item.lane = lane;
         }
         const width = Math.max(0, day.clientWidth - 15);
         const gap = lanes.length > 1 ? 4 : 0;
-        const column = Math.max(0, (width - gap * (lanes.length - 1)) / lanes.length);
+        const column = Math.max(
+            0,
+            (width - gap * (lanes.length - 1)) / lanes.length,
+        );
         for (const { card, lane } of group) {
             if (!card.classList.contains("mod-local-appointment")) {
-                originalLayout.set(card, { left: card.style.left, width: card.style.width });
+                originalLayout.set(card, {
+                    left: card.style.left,
+                    width: card.style.width,
+                });
             }
-            card.style.left = lane * (column + gap) + "px";
-            card.style.width = column + "px";
+            card.style.left = `${lane * (column + gap)}px`;
+            card.style.width = `${column}px`;
         }
     }
     for (const item of cards) {
@@ -570,40 +617,72 @@ function layoutOverlaps(day: HTMLElement) {
 }
 
 function renderAppointments(roster: HTMLElement) {
-    const groups = Array.from(roster.querySelectorAll<HTMLElement>("sl-rooster-dag")).filter(visible);
+    const groups = Array.from(
+        roster.querySelectorAll<HTMLElement>("sl-rooster-dag"),
+    ).filter(visible);
     const viewport = roster.getBoundingClientRect();
-    const center = Math.max(0, Math.min(window.innerWidth, viewport.right) + Math.max(0, viewport.left)) / 2;
-    const parents = Array.from(new Set(groups.map(day => day.parentElement)));
-    parents.sort((a,b) => Math.abs((a!.getBoundingClientRect().left+a!.getBoundingClientRect().right)/2-center) - Math.abs((b!.getBoundingClientRect().left+b!.getBoundingClientRect().right)/2-center));
-    const days = groups.filter(day => day.parentElement === parents[0]).sort((a,b) => a.getBoundingClientRect().left-b.getBoundingClientRect().left);
-    const dates = getWeekDates(days);
-    const items = readAppointments().filter(item => dates.includes(item.date)).sort((a, b) =>
-        `${a.date} ${a.start}`.localeCompare(
-            `${b.date} ${b.start}`,
-        ),
+    const center =
+        Math.max(
+            0,
+            Math.min(window.innerWidth, viewport.right) +
+                Math.max(0, viewport.left),
+        ) / 2;
+    const parents = Array.from(
+        new Set(groups.map((day) => day.parentElement)),
+    ).filter((p): p is HTMLElement => p !== null);
+    parents.sort(
+        (a, b) =>
+            Math.abs(
+                (a.getBoundingClientRect().left +
+                    a.getBoundingClientRect().right) /
+                    2 -
+                    center,
+            ) -
+            Math.abs(
+                (b.getBoundingClientRect().left +
+                    b.getBoundingClientRect().right) /
+                    2 -
+                    center,
+            ),
     );
+    const days = groups
+        .filter((day) => day.parentElement === parents[0])
+        .sort(
+            (a, b) =>
+                a.getBoundingClientRect().left - b.getBoundingClientRect().left,
+        );
+    const dates = getWeekDates(days);
+    const items = readAppointments()
+        .filter((item) => dates.includes(item.date))
+        .sort((a, b) =>
+            `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`),
+        );
 
     const next = JSON.stringify([
         items,
         dates,
         days.map((day) => day.clientWidth),
-        days.map(day => day.clientHeight),
-        days.map(day => Array.from(day.querySelectorAll<HTMLElement>('sl-rooster-item:not(.mod-local-appointment)')).map(card => [card.offsetTop, card.offsetHeight, card.textContent])),
+        days.map((day) => day.clientHeight),
+        days.map((day) =>
+            Array.from(
+                day.querySelectorAll<HTMLElement>(
+                    "sl-rooster-item:not(.mod-local-appointment)",
+                ),
+            ).map((card) => [
+                card.offsetTop,
+                card.offsetHeight,
+                card.textContent,
+            ]),
+        ),
     ]);
 
-    const oldList = document.getElementById(
-        "mod-local-planning-list",
-    );
+    const oldList = document.getElementById("mod-local-planning-list");
 
     const renderedCount = document.querySelectorAll(
         ".mod-local-appointment",
     ).length;
 
-    if (
-        signature === next &&
-        oldList &&
-        renderedCount === items.length
-    ) {
+    if (signature === next && oldList && renderedCount === items.length) {
         return;
     }
 
@@ -611,10 +690,10 @@ function renderAppointments(roster: HTMLElement) {
     restoreLayout();
 
     document
-        .querySelectorAll(
-            ".mod-local-appointment, #mod-local-planning-list",
-        )
-        .forEach((element) => element.remove());
+        .querySelectorAll(".mod-local-appointment, #mod-local-planning-list")
+        .forEach((element) => {
+            element.remove();
+        });
 
     const list = document.createElement("div");
 
@@ -629,28 +708,47 @@ function renderAppointments(roster: HTMLElement) {
     roster.after(list);
 
     for (const item of items) {
-        const template = roster.querySelector<HTMLElement>("sl-rooster-item.les:not(.mod-local-appointment)") || document.querySelector<HTMLElement>("sl-rooster-item.les:not(.mod-local-appointment)");
-        const card = template ? template.cloneNode(true) as HTMLElement : createButton("", () => {});
-        card.className = template ? "les mod-local-appointment lp-native" : "mod-local-appointment";
+        const template =
+            roster.querySelector<HTMLElement>(
+                "sl-rooster-item.les:not(.mod-local-appointment)",
+            ) ||
+            document.querySelector<HTMLElement>(
+                "sl-rooster-item.les:not(.mod-local-appointment)",
+            );
+        const card = template
+            ? (template.cloneNode(true) as HTMLElement)
+            : createButton("", () => {});
+        card.className = template
+            ? "les mod-local-appointment lp-native"
+            : "mod-local-appointment";
         card.removeAttribute("data-gtm");
         card.removeAttribute("id");
         card.removeAttribute("style");
         card.tabIndex = 0;
         card.setAttribute("role", "button");
-        card.setAttribute("aria-label", item.title + ", " + item.start + " tot " + item.end + (item.location ? ", Locatie: " + item.location : ""));
+        card.setAttribute(
+            "aria-label",
+            `${item.title}, ${item.start} tot ${item.end}${item.location ? `, Locatie: ${item.location}` : ""}`,
+        );
         card.setAttribute("aria-hidden", "false");
-        const top = card.querySelector(".bovenregel") || document.createElement("div");
-        const bottom = card.querySelector(".onderregel") || document.createElement("div");
-        const title = top.querySelector(".titel") || document.createElement("span");
-        const pill = top.querySelector("hmy-pill") || document.createElement("span");
-        const location = bottom.querySelector(".locatie") || document.createElement("span");
+        const top =
+            card.querySelector(".bovenregel") || document.createElement("div");
+        const bottom =
+            card.querySelector(".onderregel") || document.createElement("div");
+        const title =
+            top.querySelector(".titel") || document.createElement("span");
+        const pill =
+            top.querySelector("hmy-pill") || document.createElement("span");
+        const location =
+            bottom.querySelector(".locatie") || document.createElement("span");
         top.className = "bovenregel";
         bottom.className = "onderregel";
         title.className = "titel";
         title.textContent = item.title;
         location.className = "locatie";
         location.textContent = item.location;
-        const pillText = pill.querySelector("span") || document.createElement("span");
+        const pillText =
+            pill.querySelector("span") || document.createElement("span");
         pillText.textContent = item.start;
         pill.replaceChildren(pillText);
         pill.setAttribute("color", "positive");
@@ -658,38 +756,62 @@ function renderAppointments(roster: HTMLElement) {
         top.replaceChildren(title, pill);
         bottom.replaceChildren(location);
         card.replaceChildren(top, bottom);
-        card.style.setProperty("--lp-color", /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : "#49a873");
+        card.style.setProperty(
+            "--lp-color",
+            /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : "#49a873",
+        );
         if (template) {
             for (const selector of [".titel", ".locatie", "hmy-pill"]) {
                 const source = template.querySelector(selector);
                 const target = card.querySelector<HTMLElement>(selector);
                 if (source && target) {
                     const style = getComputedStyle(source);
-                    for (const property of ["font-family", "font-size", "font-weight", "line-height"]) target.style.setProperty(property, style.getPropertyValue(property), "important");
+                    for (const property of [
+                        "font-family",
+                        "font-size",
+                        "font-weight",
+                        "line-height",
+                    ])
+                        target.style.setProperty(
+                            property,
+                            style.getPropertyValue(property),
+                            "important",
+                        );
                 }
             }
         }
         card.title = item.description || item.title;
-        card.addEventListener("click", event => { event.stopPropagation(); openDetails(item); });
-        card.addEventListener("keydown", event => {
-            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); openEditor(item); }
+        card.addEventListener("click", (event) => {
+            event.stopPropagation();
+            openDetails(item);
+        });
+        card.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.stopPropagation();
+                openEditor(item);
+            }
         });
 
-        const day = days.find(
-            (_, index) => dates[index] === item.date,
-        );
+        const day = days.find((_, index) => dates[index] === item.date);
 
         if (day) {
-            const hours = Array.from(day.querySelectorAll<HTMLElement>(":scope > .uur"));
-            const scale = hours.length > 1 ? (hours[1].offsetTop-hours[0].offsetTop)/60 : day.clientHeight/1440;
+            const hours = Array.from(
+                day.querySelectorAll<HTMLElement>(":scope > .uur"),
+            );
+            const scale =
+                hours.length > 1
+                    ? (hours[1].offsetTop - hours[0].offsetTop) / 60
+                    : day.clientHeight / 1440;
             if (scale > 0) {
-                if (getComputedStyle(day).position === "static") day.style.position = "relative";
+                if (getComputedStyle(day).position === "static")
+                    day.style.position = "relative";
                 card.style.position = "absolute";
                 card.style.left = "0px";
                 card.style.right = "auto";
-                card.style.width = Math.max(0, day.clientWidth-15)+"px";
-                card.style.top = minutes(item.start)*scale+"px";
-                card.style.height = Math.max(20,(minutes(item.end)-minutes(item.start))*scale-4)+"px";
+                card.style.width = `${Math.max(0, day.clientWidth - 15)}px`;
+                card.style.top = `${minutes(item.start) * scale}px`;
+                card.style.height = `${Math.max(20, (minutes(item.end) - minutes(item.start)) * scale - 4)}px`;
                 day.append(card);
                 continue;
             }
@@ -726,7 +848,11 @@ function openDetails(item: Appointment) {
     const body = document.createElement("section");
     const fields = document.createElement("div");
     fields.className = "lp-detail-fields";
-    for (const [label, value] of [["Tijd", item.start + " - " + item.end], ["Locatie", item.location || "—"], ["Omschrijving", item.description || "—"]]) {
+    for (const [label, value] of [
+        ["Tijd", `${item.start} - ${item.end}`],
+        ["Locatie", item.location || "—"],
+        ["Omschrijving", item.description || "—"],
+    ]) {
         const field = document.createElement("div");
         const name = document.createElement("span");
         const content = document.createElement("p");
@@ -737,11 +863,26 @@ function openDetails(item: Appointment) {
     }
     body.append(fields);
     const footer = document.createElement("footer");
-    footer.append(createButton("Verwijderen", () => {
-        if (confirm("Deze afspraak verwijderen?") && saveAppointments(readAppointments().filter(a => a.id !== item.id))) closeAnimated(panel);
-    }), createButton("Bewerken", () => { closeAnimated(panel, () => openEditor(item)); }));
+    footer.append(
+        createButton("Verwijderen", () => {
+            if (
+                confirm("Deze afspraak verwijderen?") &&
+                saveAppointments(
+                    readAppointments().filter((a) => a.id !== item.id),
+                )
+            )
+                closeAnimated(panel);
+        }),
+        createButton("Bewerken", () => {
+            closeAnimated(panel, () => openEditor(item));
+        }),
+    );
     panel.append(header, body, footer);
-    panel.addEventListener("close", () => { panel.remove(); signature = ""; scheduleUpdate(); });
+    panel.addEventListener("close", () => {
+        panel.remove();
+        signature = "";
+        scheduleUpdate();
+    });
     document.body.append(panel);
     bindDismiss(panel);
     panel.showModal();
@@ -753,7 +894,9 @@ function clearPlanning() {
         .querySelectorAll(
             "#mod-local-planning-toolbar, #mod-local-planning-add, #mod-local-planning-list, .mod-local-appointment",
         )
-        .forEach((element) => element.remove());
+        .forEach((element) => {
+            element.remove();
+        });
 
     signature = "";
     previousRoster = null;
@@ -778,20 +921,35 @@ function scheduleUpdate() {
 
 export function localPlanning() {
     installStyles();
-    if (enabled() && (dialog?.open || document.querySelector("sl-zelfplannen-afspraak-formulier") || document.getElementById("lp-details"))) return;
+    if (
+        enabled() &&
+        (dialog?.open ||
+            document.querySelector("sl-zelfplannen-afspraak-formulier") ||
+            document.getElementById("lp-details"))
+    )
+        return;
     if (!enabled()) {
         clearPlanning();
         return;
     }
 
     const toolbar = document.getElementById("mod-local-planning-toolbar");
-    const overlay = Array.from(document.querySelectorAll("dialog[open], [role=dialog], [aria-modal=true], sl-zelfplannen-afspraak-formulier")).some(element => element.getClientRects().length > 0);
+    const overlay = Array.from(
+        document.querySelectorAll(
+            "dialog[open], [role=dialog], [aria-modal=true], sl-zelfplannen-afspraak-formulier",
+        ),
+    ).some((element) => element.getClientRects().length > 0);
     if (overlay && toolbar?.isConnected && previousRoster?.isConnected) return;
 
     const roster = findRoster();
 
     if (!roster) {
-        if (previousRoster?.isConnected && toolbar?.isConnected && (overlay || previousRoster.closest("[inert], [aria-hidden=true]"))) return;
+        if (
+            previousRoster?.isConnected &&
+            toolbar?.isConnected &&
+            (overlay || previousRoster.closest("[inert], [aria-hidden=true]"))
+        )
+            return;
         clearPlanning();
         return;
     }
@@ -1159,17 +1317,20 @@ function initialize() {
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ["hidden", "aria-hidden", "inert", "open", "aria-modal"],
+            attributeFilter: [
+                "hidden",
+                "aria-hidden",
+                "inert",
+                "open",
+                "aria-modal",
+            ],
         });
     }
 
     scheduleUpdate();
 }
 
-window.addEventListener(
-    "somtoday-mod-local-planning-changed",
-    scheduleUpdate,
-);
+window.addEventListener("somtoday-mod-local-planning-changed", scheduleUpdate);
 
 window.addEventListener("resize", () => {
     signature = "";
@@ -1187,11 +1348,9 @@ window.addEventListener("storage", (event) => {
 
 void storageReady.then(() => {
     if (document.readyState === "loading") {
-        document.addEventListener(
-            "DOMContentLoaded",
-            initialize,
-            { once: true },
-        );
+        document.addEventListener("DOMContentLoaded", initialize, {
+            once: true,
+        });
     } else {
         initialize();
     }
