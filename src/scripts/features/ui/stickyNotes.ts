@@ -14,8 +14,7 @@ type Note = { id: string; title: string; description: string; color: Color; pinn
 let notes: Note[] = [];
 let loaded = false;
 let anchor: HTMLElement | null = null;
-let previousPadding = "";
-let previousPriority = "";
+
 let editor: HTMLDialogElement | null = null;
 
 function load() {
@@ -146,23 +145,31 @@ function render() {
 }
 function remove() {
     document.getElementById("mod-sticky-notes")?.remove();
-    if (anchor) {
-        if (previousPadding) anchor.style.setProperty("padding-right", previousPadding, previousPriority);
-        else anchor.style.removeProperty("padding-right");
-        anchor = null;
-    }
+    anchor = null;
     editor?.close();
 }
 function position() {
     const panel = document.getElementById("mod-sticky-notes");
-    if (!panel) return;
+    if (!panel || !anchor?.isConnected) return;
     const header = document.querySelector("sl-header");
     const top = Math.max(0, Math.min(window.innerHeight - 80, header?.getBoundingClientRect().bottom || 0));
+    const viewport = document.documentElement.clientWidth;
+    const news = Array.from(anchor.querySelectorAll<HTMLElement>("*")).find(el => el.children.length === 0 && el.textContent?.trim() === "Nieuwsberichten");
+    const search = anchor.querySelector<HTMLElement>("input[type=search], input[placeholder*=Zoeken]");
+    const grade = anchor.querySelector("sl-laatsteresultaten");
+    const bounds = anchor.getBoundingClientRect();
+    const contentRight = Math.max(grade?.getBoundingClientRect().right || 0, search?.getBoundingClientRect().right || 0, news?.getBoundingClientRect().right || 0);
+    const right = contentRight > bounds.left && contentRight < viewport - 40 ? contentRight : bounds.right;
+    const available = viewport - right - 24;
+    const width = Math.min(420, Math.round(viewport * .222), Math.floor(available));
+    const inline = width < 240;
+    panel.classList.toggle("sn-inline", inline);
     panel.style.setProperty("--sn-top", top + "px");
-    if (anchor) {
-        if (window.innerWidth >= 1000) anchor.style.setProperty("padding-right", "var(--sn-width)", "important");
-        else if (previousPadding) anchor.style.setProperty("padding-right", previousPadding, previousPriority);
-        else anchor.style.removeProperty("padding-right");
+    panel.style.setProperty("--sn-width", Math.max(240, width) + "px");
+    if (inline) {
+        if (panel.previousElementSibling !== anchor) anchor.after(panel);
+    } else if (panel.parentElement !== document.body) {
+        document.body.append(panel);
     }
 }
 export function stickyNotes() {
@@ -173,14 +180,19 @@ export function stickyNotes() {
     if (enabled === false || enabled === "false" || !heading || document.documentElement.classList.contains("mod-apps-open")) { remove(); return; }
     load();
     let panel = document.getElementById("mod-sticky-notes");
+    if (panel && !anchor?.isConnected) { remove(); panel = null; }
     if (!panel) {
         let target = heading.parentElement;
         while (target?.parentElement && target.parentElement !== root && !target.parentElement.textContent?.includes("Volgende les") && !target.parentElement.textContent?.includes("Laatste cijfer")) target = target.parentElement;
         const dashboard = target?.parentElement;
         if (!dashboard) return;
         anchor = dashboard;
-        previousPadding = anchor.style.getPropertyValue("padding-right");
-        previousPriority = anchor.style.getPropertyPriority("padding-right");
+        const lesson = dashboard.querySelector("sl-volgendeles, sl-laatsteresultaten");
+        if (lesson) {
+            let candidate = lesson.parentElement;
+            while (candidate && candidate !== dashboard && !candidate.textContent?.includes("Nieuwsberichten")) candidate = candidate.parentElement;
+            if (candidate) anchor = candidate;
+        }
         panel = document.createElement("aside");
         panel.id = "mod-sticky-notes";
         panel.setAttribute("aria-label", "Sticky Notes");
@@ -204,14 +216,14 @@ style.textContent = `
 :root { --sn-width: clamp(270px,22vw,420px); }
 #mod-sticky-notes { position:fixed; top:var(--sn-top,80px); right:0; bottom:0; width:var(--sn-width); z-index:20; box-sizing:border-box; padding:16px; border-left:1px solid var(--border-neutral-normal,#d8dfe6); background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); display:flex; flex-direction:column; gap:14px; animation:sn-in .22s ease-out; }
 #mod-sticky-notes .sn-heading,#mod-sticky-notes .sn-heading span,#mod-sticky-notes .sn-card-header { display:flex; align-items:center; gap:10px; }
-#mod-sticky-notes .sn-heading { justify-content:space-between; font-size:18px; font-weight:700; }
+#mod-sticky-notes .sn-heading { justify-content:space-between; font-size:18px; font-weight:600; }
 #mod-sticky-notes button,#mod-sticky-editor button { font:inherit; cursor:pointer; border:0; border-radius:7px; color:inherit; background:transparent; }
-#mod-sticky-notes .sn-add { width:36px; height:36px; font-size:26px; line-height:1; background:var(--bg-primary-weakest,#e3f2fd); color:var(--fg-primary-normal,#0067c2); transition:transform .18s,filter .18s; }
+#mod-sticky-notes .sn-add { width:36px; height:36px; font-size:26px; font-weight:400; line-height:1; background:var(--bg-primary-weakest,#e3f2fd); color:var(--fg-primary-normal,#0067c2); transition:transform .18s,filter .18s; }
 #mod-sticky-notes .sn-add:hover { transform:scale(1.06); filter:brightness(.95); }
 #mod-sticky-notes .sn-add:disabled { opacity:.4; cursor:default; transform:none; }
 #mod-sticky-notes .sn-list { overflow:auto; min-height:0; display:flex; flex-direction:column; gap:14px; padding-bottom:12px; scrollbar-width:thin; overscroll-behavior:contain; }
 #mod-sticky-notes .sn-card { position:relative; flex-shrink:0; border-left:4px solid var(--sn-accent); border-radius:8px; background:var(--sn-color); color:#18232c; padding:12px 14px; animation:sn-in .2s ease-out; }
-#mod-sticky-notes .sn-card-header strong { flex:1; min-width:0; overflow-wrap:anywhere; font-size:16px; }
+#mod-sticky-notes .sn-card-header strong { flex:1; min-width:0; overflow-wrap:anywhere; font-size:17px; font-weight:600; }
 #mod-sticky-notes .sn-card p { margin:5px 0 0; font-size:14px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
 #mod-sticky-notes .sn-more { font-size:22px; line-height:1; padding:2px 6px; }
 #mod-sticky-notes .sn-more:hover { background:#0001; }
@@ -236,7 +248,7 @@ style.textContent = `
 #mod-sticky-editor .sn-actions button { padding:9px 14px; border:1px solid var(--border-neutral-normal,#cbd5df); }
 #mod-sticky-editor .sn-actions button[type=submit] { background:var(--action-primary-normal,#0067c2); color:white; }
 @keyframes sn-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
-@media(max-width:999px) { #mod-sticky-notes { position:relative; top:auto; right:auto; bottom:auto; width:auto; margin:16px; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:10px; } }
+#mod-sticky-notes.sn-inline { position:relative; top:auto; right:auto; bottom:auto; width:auto; max-width:760px; margin:16px auto; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:10px; }
 @media(prefers-reduced-motion:reduce) { #mod-sticky-notes,#mod-sticky-notes *,#mod-sticky-editor { animation:none!important; transition:none!important; } }
 `;
 document.head.append(style);
