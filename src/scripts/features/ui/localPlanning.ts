@@ -159,6 +159,26 @@ function findNativePlanning(): HTMLElement | undefined {
     });
 }
 
+function closeAnimated(element: HTMLDialogElement, after?: () => void) {
+    if (!element.open || element.classList.contains("lp-closing")) return;
+    element.classList.add("lp-closing");
+    window.setTimeout(() => {
+        element.close();
+        after?.();
+    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
+}
+
+function bindDismiss(element: HTMLDialogElement) {
+    let outside = false;
+    const isOutside = (event: MouseEvent) => {
+        const rect = element.getBoundingClientRect();
+        return event.target === element && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom);
+    };
+    element.addEventListener("pointerdown", event => { outside = isOutside(event); });
+    element.addEventListener("click", event => { if (outside && isOutside(event)) closeAnimated(element); outside = false; });
+    element.addEventListener("cancel", event => { event.preventDefault(); closeAnimated(element); });
+}
+
 function openEditor(item?: Appointment) {
     if (dialog?.isConnected) {
         return;
@@ -316,7 +336,7 @@ function openEditor(item?: Appointment) {
     element
         .querySelector(".lp-close")
         ?.addEventListener("click", () => {
-            element.close();
+            closeAnimated(element);
         });
 
     const footer = element.querySelector(".lp-footer")!;
@@ -334,7 +354,7 @@ function openEditor(item?: Appointment) {
                         ),
                     )
                 ) {
-                    element.close();
+                    closeAnimated(element);
                 }
             },
         );
@@ -344,7 +364,7 @@ function openEditor(item?: Appointment) {
     }
 
     footer.append(
-        createButton("Annuleren", () => element.close()),
+        createButton("Annuleren", () => closeAnimated(element)),
     );
 
     const submit = document.createElement("button");
@@ -404,7 +424,7 @@ function openEditor(item?: Appointment) {
         items.push(appointment);
 
         if (saveAppointments(items)) {
-            element.close();
+            closeAnimated(element);
         }
     });
 
@@ -420,6 +440,7 @@ function openEditor(item?: Appointment) {
 
     document.body.append(element);
 
+    bindDismiss(element);
     element.showModal();
     field("title").focus();
 }
@@ -638,6 +659,16 @@ function renderAppointments(roster: HTMLElement) {
         bottom.replaceChildren(location);
         card.replaceChildren(top, bottom);
         card.style.setProperty("--lp-color", /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : "#49a873");
+        if (template) {
+            for (const selector of [".titel", ".locatie", "hmy-pill"]) {
+                const source = template.querySelector(selector);
+                const target = card.querySelector<HTMLElement>(selector);
+                if (source && target) {
+                    const style = getComputedStyle(source);
+                    for (const property of ["font-family", "font-size", "font-weight", "line-height"]) target.style.setProperty(property, style.getPropertyValue(property), "important");
+                }
+            }
+        }
         card.title = item.description || item.title;
         card.addEventListener("click", event => { event.stopPropagation(); openDetails(item); });
         card.addEventListener("keydown", event => {
@@ -688,7 +719,7 @@ function openDetails(item: Appointment) {
     icon.className = "lp-detail-icon";
     icon.textContent = "🗓️";
     icon.setAttribute("aria-hidden", "true");
-    const close = createButton("×", () => panel.close());
+    const close = createButton("×", () => closeAnimated(panel));
     close.className = "lp-detail-close";
     close.setAttribute("aria-label", "Sluiten");
     header.append(icon, title, close);
@@ -707,11 +738,12 @@ function openDetails(item: Appointment) {
     body.append(fields);
     const footer = document.createElement("footer");
     footer.append(createButton("Verwijderen", () => {
-        if (confirm("Deze afspraak verwijderen?") && saveAppointments(readAppointments().filter(a => a.id !== item.id))) panel.close();
-    }), createButton("Bewerken", () => { panel.close(); openEditor(item); }));
+        if (confirm("Deze afspraak verwijderen?") && saveAppointments(readAppointments().filter(a => a.id !== item.id))) closeAnimated(panel);
+    }), createButton("Bewerken", () => { closeAnimated(panel, () => openEditor(item)); }));
     panel.append(header, body, footer);
     panel.addEventListener("close", () => { panel.remove(); signature = ""; scheduleUpdate(); });
     document.body.append(panel);
+    bindDismiss(panel);
     panel.showModal();
 }
 
@@ -1098,6 +1130,14 @@ function installStyles() {
         #lp-details footer { padding: 16px; gap: 12px; }
         #lp-details footer button { font-weight: 500; padding: 9px 12px; transition: background .15s ease; }
         #lp-details footer button:hover { background: var(--bg-neutral-subtle, #f1f3f5); }
+        #mod-local-planning-add { display: inline-flex !important; align-items: center !important; justify-content: center; gap: 10px !important; white-space: nowrap; }
+        #mod-local-planning-add .lp-add-icon { position: relative !important; inset: auto !important; margin: 0 !important; flex: 0 0 20px; }
+        #mod-local-planning-add .lp-add-icon::before { left: 0; }
+        #mod-local-planning-add .lp-add-icon::after { top: 0; }
+        #mod-local-planning-dialog.lp-closing { animation: lp-enter 180ms ease-in reverse both; }
+        #lp-details.lp-closing { animation: lp-slide 180ms ease-in reverse both; }
+        #mod-local-planning-dialog.lp-closing::backdrop, #lp-details.lp-closing::backdrop { animation: lp-fade 180ms ease-in reverse both; }
+        @media (prefers-reduced-motion: reduce) { #mod-local-planning-dialog.lp-closing, #lp-details.lp-closing, #mod-local-planning-dialog.lp-closing::backdrop, #lp-details.lp-closing::backdrop { animation: none; } }
         .lp-card-date {
             opacity: .7;
             margin-bottom: 4px;
