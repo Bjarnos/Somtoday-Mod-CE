@@ -131,15 +131,13 @@ function findRoster(): HTMLElement | null {
             );
 
         for (const element of elements) {
-            if (visible(element)) {
+            if (visible(element) || Array.from(element.querySelectorAll("sl-rooster-dag, sl-rooster-tijden")).some(visible)) {
                 return element;
             }
         }
     }
 
-    const day = document.querySelector<HTMLElement>(
-        "sl-rooster-dag",
-    );
+    const day = Array.from(document.querySelectorAll<HTMLElement>("sl-rooster-dag")).find(visible);
 
     if (day && visible(day)) {
         return (
@@ -160,7 +158,7 @@ function hasNativePlanning() {
     for (const button of buttons) {
         if (
             button.closest(
-                '#mod-local-planning-dialog, #mod-local-planning-toolbar, #mod-local-planning-list, [id*="mod-settings"]',
+                '#mod-local-planning-dialog, #mod-local-planning-toolbar, #mod-local-planning-list, [id*="mod-settings"], #mod-setting-panel, sl-account-modal, .mod-local-appointment',
             ) ||
             !visible(button)
         ) {
@@ -185,6 +183,7 @@ function hasNativePlanning() {
         if (
             label.some((text) =>
                 [
+                    "zelf plannen",
                     "afspraak aanmaken",
                     "afspraak inplannen",
                     "afspraak toevoegen",
@@ -559,10 +558,10 @@ function createToolbar(roster: HTMLElement) {
         toolbar.append(add);
     }
 
-    if (
-        !toolbar.isConnected ||
-        toolbar.nextElementSibling !== roster
-    ) {
+    const reload = document.getElementById("mod-roster-reload");
+    if (reload && visible(reload)) {
+        if (toolbar.nextElementSibling !== reload) reload.before(toolbar);
+    } else if (!toolbar.isConnected || toolbar.nextElementSibling !== roster) {
         roster.before(toolbar);
     }
 }
@@ -767,6 +766,7 @@ function scheduleUpdate() {
 }
 
 export function localPlanning() {
+    installStyles();
     if (!enabled()) {
         clearPlanning();
         return;
@@ -804,6 +804,9 @@ function installStyles() {
             align-items: center;
             padding: 8px 0;
             flex-shrink: 0;
+            min-height: 36px;
+            position: relative;
+            z-index: 4;
         }
 
         #mod-local-planning-add {
@@ -814,7 +817,7 @@ function installStyles() {
             border: 1px solid var(--border-neutral-normal, #cbd5df);
             border-radius: 6px;
             background: var(--bg-neutral-none, #fff);
-            color: var(--fg-on-neutral-none, #34404b);
+            color: var(--fg-on-primary-weak, #34404b);
             font: inherit;
             font-weight: 500;
             cursor: pointer;
@@ -1060,6 +1063,8 @@ function initialize() {
         observer.observe(document.body, {
             childList: true,
             subtree: true,
+            attributes: true,
+            attributeFilter: ["hidden", "aria-hidden", "inert"],
         });
     }
 
@@ -1078,6 +1083,12 @@ window.addEventListener("resize", () => {
 
 window.addEventListener("popstate", scheduleUpdate);
 window.addEventListener("hashchange", scheduleUpdate);
+window.addEventListener("storage", (event) => {
+    if (event.key === storageKey) {
+        signature = "";
+        scheduleUpdate();
+    }
+});
 
 void storageReady.then(() => {
     if (document.readyState === "loading") {
