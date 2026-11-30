@@ -641,7 +641,8 @@ export function openSettings() {
                     "schoolDayCountdownEnabled",
                     "checkbox",
                     true,
-                ),
+                ) +
+                addSetting("Sticky Notes", "Toon maximaal vijf persoonlijke notities op de startpagina.", "stickyNotesEnabled", "checkbox", true),
             "{{study_settings}}":
                 addSetting(
                     "Taken toevoegen",
@@ -1814,6 +1815,9 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-absence-setting-changed"),
             );
+        } else if (element.id === "stickyNotesEnabled") {
+            set("stickyNotesEnabled", element.checked);
+            window.dispatchEvent(new Event("somtoday-mod-sticky-notes-setting-changed"));
         } else if (element.id === "schoolDayCountdownEnabled") {
             set("schoolDayCountdownEnabled", element.checked);
             window.dispatchEvent(new Event("somtoday-mod-countdown-setting-changed"));
