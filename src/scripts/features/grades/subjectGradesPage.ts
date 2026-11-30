@@ -101,6 +101,7 @@ export function subjectGradesPage() {
                 (!examPage && id("mod-grades-graphs").dataset.exams == "true"));
         if (firstCondition || secondCondition) {
             if (secondCondition) {
+                tryRemove(id("mod-cijferanalyse"));
                 tryRemove(id("mod-grades-graphs"));
             }
             if (!subjectGradesPageContainsNumberGrades()) {
@@ -118,12 +119,7 @@ export function subjectGradesPage() {
                     '<div id="mod-grades-graphs" data-exams="' +
                     (examPage ? "true" : "false") +
                     '">' +
-                    "<h3>Mijn " +
-                    (examPage ? "examen" : "") +
-                    'cijfers</h3><div><canvas id="mod-chart-1"></canvas></div>' +
-                    "<h3>Mijn " +
-                    (examPage ? "examen" : "") +
-                    'gemiddelde</h3><div><canvas id="mod-chart-2"></canvas></div>' +
+                    '<h3>Mijn cijferontwikkeling</h3><div style="position:relative;height:280px;margin:12px 0 24px"><canvas id="mod-chart-1"></canvas></div>' +
                     "</div>",
             );
             setTimeout(() => {
