@@ -55,25 +55,26 @@ function openEditor(note?: Note) {
     const dialog = document.createElement("dialog");
     editor = dialog;
     dialog.id = "mod-sticky-editor";
-    dialog.innerHTML = '<form><h2></h2><label>Titel<input name="title" maxlength="80" required></label><label>Beschrijving<textarea name="description" maxlength="600" rows="4"></textarea></label><label>Pastelkleur</label><div class="sn-colors"></div><div class="sn-actions"></div></form>';
+    dialog.innerHTML = '<form><h2></h2><label>Titel<input name="title" maxlength="80" required></label><label>Beschrijving<textarea name="description" maxlength="600" rows="4"></textarea></label><label>Kleur</label><div class="sn-colors"></div><div class="sn-actions"></div></form>';
     const form = dialog.querySelector("form")!;
     form.querySelector("h2")!.textContent = note ? "Notitie bewerken" : "Notitie toevoegen";
     const title = form.querySelector<HTMLInputElement>("input")!;
     const description = form.querySelector<HTMLTextAreaElement>("textarea")!;
     title.value = note?.title || "";
     description.value = note?.description || "";
-    let color: Color = note?.color || "yellow";
+    let color: Color = note?.color === "orange" ? "yellow" : note?.color || "yellow";
     const palette = form.querySelector(".sn-colors")!;
     const labels = { yellow:"Geel", blue:"Blauw", purple:"Paars", green:"Groen", pink:"Roze", orange:"Oranje" };
     for (const key of Object.keys(colors) as Color[]) {
+        if (key === "orange") continue;
         const swatch = button(labels[key], "", () => {
             color = key;
             palette.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.color === color)));
         });
         swatch.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 4 4 10-10"/></svg>';
         swatch.dataset.color = key;
-        swatch.style.background = colors[key][0];
-        swatch.style.borderColor = colors[key][1];
+        swatch.style.background = colors[key][1];
+        swatch.style.borderColor = "transparent";
         swatch.setAttribute("aria-pressed", String(key === color));
         palette.append(swatch);
     }
@@ -125,29 +126,43 @@ function render() {
             event.dataTransfer.setData("text/plain", note.id);
             requestAnimationFrame(() => { if (draggedId === note.id) card.classList.add("sn-dragging"); });
         });
-        card.addEventListener("dragend", clearDrag);
+        card.addEventListener("dragend", () => {
+            if (draggedId !== note.id) return;
+            clearDrag();
+            render();
+        });
         card.addEventListener("dragover", event => {
             const source = notes.find(n => n.id === draggedId);
-            if (!source || source.id === note.id || Boolean(source.pinned) !== Boolean(note.pinned)) return;
+            if (!source || Boolean(source.pinned) !== Boolean(note.pinned)) return;
             event.preventDefault();
             if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-            list.querySelectorAll(".sn-drop-before,.sn-drop-after").forEach(el => el.classList.remove("sn-drop-before", "sn-drop-after"));
+            if (source.id === note.id) return;
+            const moving = Array.from(list.querySelectorAll<HTMLElement>(".sn-card")).find(el => el.dataset.id === source.id);
+            if (!moving) return;
             const rect = card.getBoundingClientRect();
-            card.classList.add(event.clientY < rect.top + rect.height / 2 ? "sn-drop-before" : "sn-drop-after");
-        });
-        card.addEventListener("dragleave", event => {
-            if (!(event.relatedTarget instanceof Node) || !card.contains(event.relatedTarget)) card.classList.remove("sn-drop-before", "sn-drop-after");
+            const after = event.clientY >= rect.top + rect.height / 2;
+            if (after ? card.nextElementSibling === moving : moving.nextElementSibling === card) return;
+            const cards = Array.from(list.querySelectorAll<HTMLElement>(".sn-card"));
+            const positions = cards.map(el => el.getBoundingClientRect().top);
+            if (after) card.after(moving);
+            else card.before(moving);
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                cards.forEach((el, i) => {
+                    if (el === moving) return;
+                    el.getAnimations().forEach(animation => animation.cancel());
+                    const delta = positions[i] - el.getBoundingClientRect().top;
+                    if (Math.abs(delta) > 1) el.animate([{ transform: "translateY(" + delta + "px)" }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)" });
+                });
+            }
         });
         card.addEventListener("drop", event => {
             const source = notes.find(n => n.id === draggedId);
-            if (!source || source.id === note.id || Boolean(source.pinned) !== Boolean(note.pinned)) return;
+            if (!source || Boolean(source.pinned) !== Boolean(note.pinned)) return;
             event.preventDefault();
-            const rect = card.getBoundingClientRect();
-            const after = event.clientY >= rect.top + rect.height / 2;
-            const ordered = [...notes].sort((a,b) => Number(b.pinned) - Number(a.pinned)).filter(n => n.id !== source.id);
-            ordered.splice(ordered.findIndex(n => n.id === note.id) + Number(after), 0, source);
+            const ordered = Array.from(list.querySelectorAll<HTMLElement>(".sn-card")).map(el => notes.find(n => n.id === el.dataset.id)).filter((n): n is Note => !!n);
             clearDrag();
-            save(ordered);
+            if (ordered.length === notes.length) save(ordered);
+            else render();
         });
         card.style.setProperty("--sn-color", colors[note.color][0]);
         card.style.setProperty("--sn-accent", colors[note.color][1]);
@@ -307,9 +322,7 @@ style.textContent = `
 #mod-sticky-editor .sn-actions button[type=submit] { background:var(--action-primary-normal,#0067c2); color:white; }
 #mod-sticky-notes .sn-card { cursor:grab; transition:opacity .18s ease, box-shadow .18s ease; }
 #mod-sticky-notes .sn-card:hover { box-shadow:0 2px 8px #0000000d; }
-#mod-sticky-notes .sn-card.sn-dragging { opacity:.35; cursor:grabbing; }
-#mod-sticky-notes .sn-drop-before { box-shadow:0 -3px 0 var(--action-primary-normal,#0067c2); }
-#mod-sticky-notes .sn-drop-after { box-shadow:0 3px 0 var(--action-primary-normal,#0067c2); }
+#mod-sticky-notes .sn-card.sn-dragging { opacity:.55; cursor:grabbing; transform:rotate(2deg) scale(.98); }
 #mod-sticky-notes .sn-count { text-align:center; font-size:12px; opacity:.65; margin-top:-4px; font-variant-numeric:tabular-nums; }
 #mod-sticky-editor .sn-colors { gap:12px; padding:4px 2px; }
 #mod-sticky-editor .sn-colors button { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; color:#263746; transition:transform .18s ease, box-shadow .18s ease; }
@@ -319,6 +332,13 @@ style.textContent = `
 #mod-sticky-editor .sn-colors button:hover { transform:translateY(-2px); box-shadow:0 3px 8px #0002; }
 #mod-sticky-editor .sn-actions button,#mod-sticky-notes .sn-more { transition:background .18s,transform .18s; }
 #mod-sticky-editor .sn-actions button:active,#mod-sticky-notes .sn-more:active { transform:scale(.96); }
+#mod-sticky-notes .sn-list { scrollbar-width:thin; scrollbar-color: #9aa8b366 transparent; }
+#mod-sticky-notes .sn-list::-webkit-scrollbar { width:5px; }
+#mod-sticky-notes .sn-list::-webkit-scrollbar-track { background:transparent; }
+#mod-sticky-notes .sn-list::-webkit-scrollbar-thumb { background:#9aa8b366; border-radius:10px; }
+#mod-sticky-editor .sn-colors button { border:0; color:#fff; }
+#mod-sticky-editor .sn-colors button[aria-pressed=true] { outline:none; box-shadow:0 0 0 3px var(--bg-elevated-none,#fff),0 0 0 5px #9aa8b388; }
+#mod-sticky-notes .sn-card { transition:opacity .18s ease, box-shadow .18s ease, transform .2s ease; }
 @keyframes sn-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
 #mod-sticky-notes.sn-inline { position:relative; top:auto; right:auto; bottom:auto; width:auto; max-width:760px; margin:16px auto; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:10px; }
 @media(prefers-reduced-motion:reduce) { #mod-sticky-notes,#mod-sticky-notes *,#mod-sticky-editor { animation:none!important; transition:none!important; } }
