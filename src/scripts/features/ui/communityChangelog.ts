@@ -22,6 +22,7 @@ type Release = {
 const releases: Record<string, Release> = changelog;
 
 const icons: Record<string, string> = {
+    christmas: '<path d="m12 2-5 7h3l-6 7h5l-6 5h18l-6-5h5l-6-7h3L12 2ZM12 21v2"/>',
     gear: '<path d="M10 3h4l.6 2.5 2 .9 2.2-1.3 2.1 3.5-1.9 1.8v2.2l1.9 1.8-2.1 3.5-2.2-1.3-2 .9L14 20h-4l-.6-2.5-2-.9-2.2 1.3-2.1-3.5L5 12.6v-2.2L3.1 8.6l2.1-3.5 2.2 1.3 2-.9L10 3Z"/><circle cx="12" cy="11.5" r="3"/>',
     reload: '<path d="M17 11V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h7M6 2v4m7-4v4M2 9h15M6 13h3m-3 4h3"/><path d="M21 15a5 5 0 1 0 .3 5M21 11v4h-4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>',
@@ -117,6 +118,10 @@ export function showChangelog(manual = false) {
             #mod-ce-changelog .cl-winter p { color:#e0effa; }
             #mod-ce-changelog .cl-winter-tag { display:inline-block; padding:2px 7px; border:1px solid #9edaff88; border-radius:5px; background:#b9e7ff; color:#18354d; font-size:10px; font-weight:600; line-height:1.4; }
             @keyframes cl-frost { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+            #mod-ce-changelog .cl-entry.cl-christmas { position:relative; isolation:isolate; overflow:hidden; border:2px solid #c6a65e; background:linear-gradient(120deg,#193d30,#285940,#793b3e,#193d30); background-size:300% 100%; color:#fff5df; animation:cl-row .35s both,cl-gold 8s ease-in-out infinite; animation-delay:calc(100ms + var(--cl-index) * 65ms),0s; }
+            #mod-ce-changelog .cl-christmas::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(circle at 15% 25%,#fff9 0 1px,transparent 2px),radial-gradient(circle at 75% 65%,#ffe2a0aa 0 1.5px,transparent 2.5px); background-size:57px 51px,83px 71px; animation:cl-snow 9s linear infinite; }
+            #mod-ce-changelog .cl-christmas .cl-icon { background:#f4dfaa; color:#28543a; }
+            #mod-ce-changelog .cl-christmas p { color:#fff1d8; }
             @keyframes cl-snow { from { background-position:0 0,0 0; } to { background-position:57px 102px,-83px 142px; } }
             @media(prefers-reduced-motion:reduce) { #mod-ce-changelog, #mod-ce-changelog *, #mod-ce-changelog::backdrop { animation:none !important; transition:none !important; } }
         </style>
@@ -152,6 +157,7 @@ export function showChangelog(manual = false) {
             const body = document.createElement("div");
             const strong = document.createElement("strong");
             strong.textContent = entry.title;
+            if (entry.icon === "christmas") row.classList.add("cl-christmas");
             if (entry.icon === "snowflake") {
                 row.classList.add("cl-winter");
                 const tag = document.createElement("span");

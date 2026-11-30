@@ -1,5 +1,5 @@
 {
-    "6.3.5": {
+    "6.4.5": {
         "title": "Nieuw in Somtoday Mod CE",
         "intro": "Bedankt dat je Somtoday Mod CE gebruikt!",
         "changes": [
@@ -23,6 +23,11 @@
                 "icon": "calendar",
                 "title": "Rooster herladen",
                 "description": "Gebruik de nieuwe herlaadknop bij je rooster om het opnieuw te laden zonder de hele pagina te vernieuwen."
+            },
+            {
+                "icon": "christmas",
+                "title": "Kerstthema",
+                "description": "Breng de kerstsfeer naar Somtoday met een geanimeerde kerstkamer, sneeuw en feestelijke kleuren. Beschikbaar tot 1 januari."
             }
         ]
     }
