@@ -458,6 +458,10 @@ function createToolbar(roster: HTMLElement) {
         );
 
         add.id = "mod-local-planning-add";
+        const plus = document.createElement("span");
+        plus.className = "lp-add-icon";
+        plus.setAttribute("aria-hidden", "true");
+        add.replaceChildren(plus, document.createTextNode("Afspraak inplannen"));
         toolbar.append(add);
     }
 
@@ -466,6 +470,16 @@ function createToolbar(roster: HTMLElement) {
     const anchor = native?.closest("hmy-button") || native;
     if (anchor && anchor.parentElement) {
         toolbar.classList.add("lp-inline");
+        const add = toolbar.querySelector<HTMLElement>("#mod-local-planning-add");
+        const nativeButton = anchor.querySelector<HTMLElement>("button") || anchor;
+        if (add) {
+            const style = getComputedStyle(nativeButton);
+            for (const property of ["font-family", "font-size", "font-weight", "line-height", "border-radius", "padding-inline-start", "padding-inline-end", "box-shadow"]) {
+                add.style.setProperty(property, style.getPropertyValue(property));
+            }
+            const height = nativeButton.getBoundingClientRect().height;
+            if (height > 0) add.style.height = height + "px";
+        }
         if (toolbar.previousElementSibling !== anchor) anchor.after(toolbar);
         return;
     }
@@ -779,7 +793,7 @@ function installStyles() {
         #mod-local-planning-toolbar.lp-inline {
             display: inline-flex;
             padding: 0;
-            margin-inline-start: 8px;
+            margin-inline-start: 0;
             flex: 0 0 auto;
             white-space: nowrap;
         }
@@ -788,8 +802,11 @@ function installStyles() {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 10px 16px;
-            border: 1px solid var(--border-neutral-normal, #cbd5df);
+            padding: 8px 12px;
+            gap: 8px;
+            box-sizing: border-box;
+            box-shadow: 0 2px 4px #0002;
+            border: 1px solid transparent;
             border-radius: 6px;
             background: #e2f1fc;
             color: #005eb8;
@@ -800,6 +817,10 @@ function installStyles() {
             transition: background .15s, opacity .15s;
         }
 
+        #mod-local-planning-add .lp-add-icon { position: relative; display: inline-block; width: 20px; height: 20px; flex-shrink: 0; }
+        #mod-local-planning-add .lp-add-icon::before, #mod-local-planning-add .lp-add-icon::after { content: ""; position: absolute; background: currentColor; border-radius: 1px; }
+        #mod-local-planning-add .lp-add-icon::before { width: 100%; height: 5px; top: 50%; transform: translateY(-50%); }
+        #mod-local-planning-add .lp-add-icon::after { height: 100%; width: 5px; left: 50%; transform: translateX(-50%); }
         #mod-local-planning-add:hover {
             background: #cce6fa;
         }
