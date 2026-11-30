@@ -483,6 +483,56 @@ function minutes(time: string) {
     return hour * 60 + minute;
 }
 
+const originalLayout = new Map<HTMLElement, { left: string; width: string }>();
+
+function restoreLayout() {
+    for (const [card, layout] of originalLayout) {
+        card.style.left = layout.left;
+        card.style.width = layout.width;
+    }
+    originalLayout.clear();
+}
+
+function layoutOverlaps(day: HTMLElement) {
+    const cards = Array.from(day.querySelectorAll<HTMLElement>(":scope > sl-rooster-item, :scope > .mod-local-appointment"))
+        .filter(visible)
+        .map(card => ({ card, start: card.offsetTop, end: card.offsetTop + card.offsetHeight, lane: 0 }))
+        .filter(item => item.end > item.start)
+        .sort((a, b) => a.start - b.start || b.end - a.end);
+    let group: typeof cards = [];
+    let end = -1;
+    function placeGroup() {
+        if (!group.some(item => item.card.classList.contains("mod-local-appointment"))) return;
+        const lanes: number[] = [];
+        for (const item of group) {
+            let lane = lanes.findIndex(value => value <= item.start + 1);
+            if (lane === -1) lane = lanes.length;
+            lanes[lane] = item.end;
+            item.lane = lane;
+        }
+        const width = Math.max(0, day.clientWidth - 15);
+        const gap = lanes.length > 1 ? 4 : 0;
+        const column = Math.max(0, (width - gap * (lanes.length - 1)) / lanes.length);
+        for (const { card, lane } of group) {
+            if (!card.classList.contains("mod-local-appointment")) {
+                originalLayout.set(card, { left: card.style.left, width: card.style.width });
+            }
+            card.style.left = lane * (column + gap) + "px";
+            card.style.width = column + "px";
+        }
+    }
+    for (const item of cards) {
+        if (item.start >= end - 1) {
+            placeGroup();
+            group = [];
+            end = -1;
+        }
+        group.push(item);
+        end = Math.max(end, item.end);
+    }
+    placeGroup();
+}
+
 function renderAppointments(roster: HTMLElement) {
     const groups = Array.from(roster.querySelectorAll<HTMLElement>("sl-rooster-dag")).filter(visible);
     const viewport = roster.getBoundingClientRect();
@@ -502,6 +552,7 @@ function renderAppointments(roster: HTMLElement) {
         dates,
         days.map((day) => day.clientWidth),
         days.map(day => day.clientHeight),
+        days.map(day => Array.from(day.querySelectorAll<HTMLElement>('sl-rooster-item:not(.mod-local-appointment)')).map(card => [card.offsetTop, card.offsetHeight, card.textContent])),
     ]);
 
     const oldList = document.getElementById(
@@ -521,6 +572,7 @@ function renderAppointments(roster: HTMLElement) {
     }
 
     signature = next;
+    restoreLayout();
 
     document
         .querySelectorAll(
@@ -607,6 +659,7 @@ function renderAppointments(roster: HTMLElement) {
 
         list.hidden = false;
     }
+    days.forEach(layoutOverlaps);
 }
 
 function openDetails(item: Appointment) {
@@ -641,6 +694,7 @@ function openDetails(item: Appointment) {
 }
 
 function clearPlanning() {
+    restoreLayout();
     document
         .querySelectorAll(
             "#mod-local-planning-toolbar, #mod-local-planning-add, #mod-local-planning-list, .mod-local-appointment",
@@ -966,9 +1020,9 @@ function installStyles() {
         .mod-local-appointment .lp-time-pill { float: right; border-radius: 20px; padding: 2px 8px; background: var(--lp-color); color: #fff; font-weight: 600; }
         #mod-local-planning-dialog input[type=color] { display: block !important; visibility: visible !important; opacity: 1 !important; appearance: auto !important; position: static !important; clip-path: none !important; }
         @media (prefers-reduced-motion: reduce) { #mod-local-planning-dialog[open], #mod-local-planning-dialog[open]::backdrop { animation: none; } }
-        sl-rooster-item.mod-local-appointment.lp-native { padding: revert-layer; border-radius: 6px; border-left: 4px solid var(--lp-color) !important; background: color-mix(in srgb, var(--lp-color) 18%, var(--bg-neutral-none, #fff)) !important; cursor: pointer; }
+        sl-rooster-item.mod-local-appointment.lp-native { padding: 5px 8px !important; box-sizing: border-box; border-radius: 6px; border-left: 4px solid var(--lp-color) !important; background: color-mix(in srgb, var(--lp-color) 18%, var(--bg-neutral-none, #fff)) !important; cursor: pointer; }
         sl-rooster-item.lp-native .bovenregel { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-        sl-rooster-item.lp-native .titel { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+        sl-rooster-item.lp-native .titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600; font-size: inherit; }
         sl-rooster-item.lp-native .lp-native-pill { flex-shrink: 0; background: var(--lp-color); color: #fff; border-radius: 20px; padding: 2px 8px; }
         sl-rooster-item.lp-native .onderregel { display: flex; }
         #lp-details { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(520px, 100vw); height: 100dvh; max-height: none; max-width: none; border: 0; padding: 0; background: var(--bg-neutral-none, white); color: var(--fg-on-primary-weak, #34404b); box-shadow: -4px 0 20px #0002; }
@@ -986,6 +1040,15 @@ function installStyles() {
         #lp-details button { border: 1px solid #cbd5df; border-radius: 6px; padding: 10px; color: #0067c2; background: transparent; cursor: pointer; font: inherit; }
         #lp-details footer button { flex: 1; }
         #lp-details footer button:first-child { color: #d32f00; }
+        sl-rooster-item.lp-native { font-family: inherit; font-size: inherit; line-height: 1.4; }
+        sl-rooster-item.lp-native .bovenregel { min-width: 0; }
+        sl-rooster-item.lp-native .onderregel { margin-top: 3px; overflow: hidden; }
+        sl-rooster-item.lp-native .locatie { font-size: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        sl-rooster-item.lp-native .lp-native-pill { font-size: 12px; font-weight: 600; line-height: 1.2; padding: 3px 8px; }
+        #lp-details { font: inherit; color: var(--fg-on-neutral-none, #18334c); }
+        #lp-details header strong { font-weight: 700; }
+        .lp-detail-fields > div > span { font-weight: 600; }
+        .lp-detail-fields p { font-weight: 400; }
         .lp-card-date {
             opacity: .7;
             margin-bottom: 4px;
