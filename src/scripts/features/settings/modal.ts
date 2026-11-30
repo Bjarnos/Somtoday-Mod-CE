@@ -633,7 +633,8 @@ export function openSettings() {
                     "bools15",
                     "checkbox",
                     true,
-                ),
+                ) +
+                addSetting("Zelf plannen", "Maak lokale afspraken als je school Zelf plannen niet aanbiedt.", "localPlanningEnabled", "checkbox", false),
             "{{home_settings}}":
                 addSetting(
                     "Schooldag-countdown",
@@ -1801,7 +1802,10 @@ async function save() {
         set("fontname", id("mod-font-select").value);
     }
     for (const element of cn("mod-custom-setting")) {
-        if (element.id === "rosterAutoScrollEnabled") {
+        if (element.id === "localPlanningEnabled") {
+            set(element.id, element.checked);
+            window.dispatchEvent(new Event("somtoday-mod-local-planning-changed"));
+        } else if (element.id === "rosterAutoScrollEnabled") {
             set(element.id, element.checked);
         } else if (element.id === "rosterAutoScrollTime") {
             set(element.id, element.value || "08:00");
