@@ -149,7 +149,12 @@ let privacyShortcutBound = false;
 
 function gradePrivacyFeatureActive(): boolean {
     const featureEnabled = get("gradePrivacyFeatureEnabled");
-    return featureEnabled === true || featureEnabled === "true" || featureEnabled == null || featureEnabled === "";
+    return (
+        featureEnabled === true ||
+        featureEnabled === "true" ||
+        featureEnabled == null ||
+        featureEnabled === ""
+    );
 }
 
 function gradePrivacyEnabled(): boolean {
@@ -266,6 +271,21 @@ function insertGradePrivacyButton() {
                 position: absolute;
                 top: 6px;
                 right: 8px;
+                margin: 0;
+            }
+            sl-resultaat-item:has(> .mod-grade-privacy-button) {
+                display: flex !important;
+                flex-direction: row !important;
+                flex-wrap: nowrap !important;
+                align-items: center !important;
+                gap: 4px;
+            }
+            sl-resultaat-item:has(> .mod-grade-privacy-button) > .root {
+                flex: 1 1 0% !important;
+                width: auto !important;
+                min-width: 0;
+            }
+            sl-resultaat-item > .mod-grade-privacy-button {
                 margin: 0;
             }
             .mod-grade-privacy-heading {

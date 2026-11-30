@@ -12,7 +12,12 @@ const seenKey = "communityChangelogSeenVersion";
 type Release = {
     title: string;
     intro: string;
-    changes: { icon: string; title: string; description: string; communitySuggestion?: boolean }[];
+    changes: {
+        icon: string;
+        title: string;
+        description: string;
+        communitySuggestion?: boolean;
+    }[];
 };
 const releases: Record<string, Release> = changelog;
 
@@ -161,7 +166,7 @@ export function showChangelog(manual = false) {
                 const tag = document.createElement("span");
                 tag.className = "cl-community-tag";
                 tag.innerHTML = icon("idea");
-                tag.append("Idee van een gebruiker");
+                tag.append("Idee van het ideeënbord");
                 body.append(tag);
             }
             body.append(strong, desc);
@@ -204,7 +209,10 @@ export function showChangelog(manual = false) {
         doneButton.disabled = true;
         doneButton.textContent = "Verder naar Somtoday (3)";
         countdown = setInterval(() => {
-            const remaining = Math.max(0, Math.ceil((unlockAt - performance.now()) / 1000));
+            const remaining = Math.max(
+                0,
+                Math.ceil((unlockAt - performance.now()) / 1000),
+            );
             if (remaining > 0) {
                 doneButton.textContent = `Verder naar Somtoday (${remaining})`;
                 return;
