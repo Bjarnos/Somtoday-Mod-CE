@@ -465,7 +465,7 @@ function createToolbar(roster: HTMLElement) {
         toolbar.append(add);
     }
 
-    if (toolbar.isConnected && roster === previousRoster && toolbar.parentElement && !toolbar.parentElement.closest("dialog")) return;
+    if (toolbar.isConnected && toolbar.parentElement && !toolbar.parentElement.closest("dialog, [role=dialog], [aria-modal=true]")) return;
     const native = findNativePlanning();
     const anchor = native?.closest("hmy-button") || native;
     if (anchor && anchor.parentElement) {
@@ -752,10 +752,14 @@ export function localPlanning() {
         return;
     }
 
+    const toolbar = document.getElementById("mod-local-planning-toolbar");
+    const overlay = Array.from(document.querySelectorAll("dialog[open], [role=dialog], [aria-modal=true], sl-zelfplannen-afspraak-formulier")).some(element => element.getClientRects().length > 0);
+    if (overlay && toolbar?.isConnected && previousRoster?.isConnected) return;
+
     const roster = findRoster();
 
     if (!roster) {
-        if (previousRoster?.isConnected && document.getElementById("mod-local-planning-toolbar")?.isConnected) return;
+        if (previousRoster?.isConnected && toolbar?.isConnected && (overlay || previousRoster.closest("[inert], [aria-hidden=true]"))) return;
         clearPlanning();
         return;
     }
@@ -1115,7 +1119,7 @@ function initialize() {
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ["hidden", "aria-hidden", "inert"],
+            attributeFilter: ["hidden", "aria-hidden", "inert", "open", "aria-modal"],
         });
     }
 
