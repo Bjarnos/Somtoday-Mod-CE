@@ -579,31 +579,41 @@ function renderAppointments(roster: HTMLElement) {
     roster.after(list);
 
     for (const item of items) {
-        const card = createButton("", () => openEditor(item));
-        const title = document.createElement("strong");
+        const template = roster.querySelector<HTMLElement>("sl-rooster-item.les:not(.mod-local-appointment)") || document.querySelector<HTMLElement>("sl-rooster-item.les:not(.mod-local-appointment)");
+        const card = template ? template.cloneNode(true) as HTMLElement : createButton("", () => {});
+        card.className = template ? "les mod-local-appointment lp-native" : "mod-local-appointment";
+        card.removeAttribute("data-gtm");
+        card.removeAttribute("id");
+        card.removeAttribute("style");
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", item.title + ", " + item.start + " tot " + item.end + (item.location ? ", Locatie: " + item.location : ""));
+        card.setAttribute("aria-hidden", "false");
+        const top = card.querySelector(".bovenregel") || document.createElement("div");
+        const bottom = card.querySelector(".onderregel") || document.createElement("div");
+        const title = top.querySelector(".titel") || document.createElement("span");
+        const pill = top.querySelector("hmy-pill") || document.createElement("span");
+        const location = bottom.querySelector(".locatie") || document.createElement("span");
+        top.className = "bovenregel";
+        bottom.className = "onderregel";
+        title.className = "titel";
         title.textContent = item.title;
-        const pill = document.createElement("span");
-        pill.className = "lp-time-pill";
-        pill.textContent = item.start;
-        card.append(title, pill);
-
-        card.className = "mod-local-appointment";
-
-        card.style.setProperty(
-            "--lp-color",
-            /^#[0-9a-f]{6}$/i.test(item.color)
-                ? item.color
-                : "#49a873",
-        );
-
+        location.className = "locatie";
+        location.textContent = item.location;
+        const pillText = pill.querySelector("span") || document.createElement("span");
+        pillText.textContent = item.start;
+        pill.replaceChildren(pillText);
+        pill.setAttribute("color", "positive");
+        pill.classList.add("lp-native-pill");
+        top.replaceChildren(title, pill);
+        bottom.replaceChildren(location);
+        card.replaceChildren(top, bottom);
+        card.style.setProperty("--lp-color", /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : "#49a873");
         card.title = item.description || item.title;
-
-        const detail = document.createElement("span");
-
-        detail.textContent =
-            item.location || `${item.start} – ${item.end}`;
-
-        card.append(detail);
+        card.addEventListener("click", event => { event.stopPropagation(); openEditor(item); });
+        card.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); openEditor(item); }
+        });
 
         const day = days.find(
             (element) => getDayDate(element) === item.date,
@@ -633,6 +643,10 @@ function renderAppointments(roster: HTMLElement) {
             ) {
                 if (getComputedStyle(host).position === "static") host.style.position = "relative";
                 card.style.position = "absolute";
+                card.style.left = "0px";
+                card.style.right = "auto";
+                const sample = host.querySelector<HTMLElement>("sl-rooster-item:not(.mod-local-appointment)");
+                card.style.width = (sample?.getBoundingClientRect().width || Math.max(0, host.clientWidth - 12)) + "px";
 
                 card.style.top =
                     first.y -
@@ -994,6 +1008,11 @@ function installStyles() {
         .mod-local-appointment .lp-time-pill { float: right; border-radius: 20px; padding: 2px 8px; background: var(--lp-color); color: #fff; font-weight: 600; }
         #mod-local-planning-dialog input[type=color] { display: block !important; visibility: visible !important; opacity: 1 !important; appearance: auto !important; position: static !important; clip-path: none !important; }
         @media (prefers-reduced-motion: reduce) { #mod-local-planning-dialog[open], #mod-local-planning-dialog[open]::backdrop { animation: none; } }
+        sl-rooster-item.mod-local-appointment.lp-native { padding: revert-layer; border-radius: 6px; border-left: 4px solid var(--lp-color) !important; background: color-mix(in srgb, var(--lp-color) 18%, var(--bg-neutral-none, #fff)) !important; cursor: pointer; }
+        sl-rooster-item.lp-native .bovenregel { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+        sl-rooster-item.lp-native .titel { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+        sl-rooster-item.lp-native .lp-native-pill { flex-shrink: 0; background: var(--lp-color); color: #fff; border-radius: 20px; padding: 2px 8px; }
+        sl-rooster-item.lp-native .onderregel { display: flex; }
         .lp-card-date {
             opacity: .7;
             margin-bottom: 4px;
