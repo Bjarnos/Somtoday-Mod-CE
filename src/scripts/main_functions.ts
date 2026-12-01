@@ -343,9 +343,25 @@ export function modInit() {
             subtree: false,
             childList: false,
         });
-        window.addEventListener("click", () => {
+        const navigationStyle = document.createElement("style");
+        navigationStyle.textContent = `:root.mod-theme-navigating #mod-christmas-room *, :root.mod-theme-navigating #mod-winter-snow span { animation-play-state:paused!important; } #mod-christmas-room, #mod-winter-snow { contain:strict; }`;
+        document.head.append(navigationStyle);
+        let navigationTimer: number | undefined;
+        window.addEventListener("click", (event) => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            if (!target.closest("sl-header, #mod-top-menu, sl-tab-item")) {
+                scheduleUpdate();
+                return;
+            }
+            document.documentElement.classList.add("mod-theme-navigating");
+            window.clearTimeout(navigationTimer);
+            navigationTimer = window.setTimeout(() => {
+                document.documentElement.classList.remove("mod-theme-navigating");
+                scheduleUpdate();
+            }, 650);
             scheduleUpdate();
-        });
+        }, true);
     }
 
     // Execute everything
