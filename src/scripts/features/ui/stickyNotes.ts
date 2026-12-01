@@ -369,11 +369,18 @@ function position() {
     const header = document.querySelector("sl-header");
     const top = Math.max(0, header?.getBoundingClientRect().bottom || 0);
     panel.style.setProperty("--sn-top", `${top}px`);
+    document
+        .getElementById("mod-sticky-toggle")
+        ?.style.setProperty("--sn-top", `${top}px`);
     anchor.classList.add("sn-dashboard");
     const bounds = anchor.getBoundingClientRect();
     const viewport = document.documentElement.clientWidth;
-    const shift = Math.min(Math.max(0, bounds.left - 64), Math.min(210, viewport * .111));
-    if (!anchor.classList.contains("sn-dashboard-open")) anchor.style.setProperty("--sn-shift", `${shift}px`);
+    const shift = Math.min(
+        Math.max(0, bounds.left - 64),
+        Math.min(210, viewport * 0.111),
+    );
+    if (!anchor.classList.contains("sn-dashboard-open"))
+        anchor.style.setProperty("--sn-shift", `${shift}px`);
 }
 export function stickyNotes() {
     if (window.top !== window) return;
@@ -438,7 +445,8 @@ export function stickyNotes() {
         const toggle = button("Sticky Notes", "", () => setExpanded(!expanded));
         toggle.id = "mod-sticky-toggle";
         toggle.setAttribute("aria-controls", panel.id);
-        toggle.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5c542" d="M3 3h18v13l-5 5H3z"/><path fill="#dca51d" d="M16 21v-5h5"/><path stroke="#b48b18" stroke-linecap="round" d="M7 8h10M7 12h7"/></svg>';
+        toggle.innerHTML =
+            '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5c542" d="M3 3h18v13l-5 5H3z"/><path fill="#dca51d" d="M16 21v-5h5"/><path stroke="#b48b18" stroke-linecap="round" d="M7 8h10M7 12h7"/></svg>';
         document.body.append(panel, toggle);
         position();
         setExpanded(expanded);
@@ -528,9 +536,9 @@ style.textContent = `
 style.textContent += `
 #mod-sticky-notes { width:min(var(--sn-width),calc(100vw - 56px)); transform:translateX(100%); visibility:hidden; pointer-events:none; animation:none; transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s; }
 #mod-sticky-notes.sn-open { transform:translateX(0); visibility:visible; pointer-events:auto; transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s; }
-#mod-sticky-toggle { position:fixed; right:0; top:96px; z-index:21; width:56px; height:56px; display:grid; place-items:center; padding:0; border:0; border-radius:10px 0 0 10px; background:color-mix(in srgb,#f5c542 18%,var(--bg-elevated-none,#fff)); box-shadow:0 0 0 1px var(--border-neutral-normal,#d0d9e3); cursor:pointer; transition:right .35s cubic-bezier(.2,.8,.2,1),background .2s; }
+#mod-sticky-toggle { position:fixed; right:0; top:var(--sn-top,80px); z-index:21; width:56px; height:56px; display:grid; place-items:center; padding:0; border:0; border-radius:10px 0 0 10px; background:var(--bg-elevated-none,#fff); box-shadow:0 0 0 1px var(--border-neutral-normal,#d0d9e3); cursor:pointer; transition:right .35s cubic-bezier(.2,.8,.2,1),background .2s; }
 #mod-sticky-toggle[aria-expanded=true] { right:min(var(--sn-width),calc(100vw - 56px)); }
-#mod-sticky-toggle:hover { background:color-mix(in srgb,#f5c542 30%,var(--bg-elevated-none,#fff)); }
+#mod-sticky-toggle:hover { background:color-mix(in srgb,#f5c542 12%,var(--bg-elevated-none,#fff)); }
 #mod-sticky-toggle svg { transition:transform .2s; }
 #mod-sticky-toggle:hover svg { transform:rotate(-8deg); }
 .sn-dashboard { box-sizing:border-box; transition:translate .35s cubic-bezier(.2,.8,.2,1); translate:0 0; }

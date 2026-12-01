@@ -143,7 +143,13 @@ export function easterEggs() {
                 return;
             }
 
-            if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+            if (
+                !e.repeat &&
+                !e.ctrlKey &&
+                !e.metaKey &&
+                !e.altKey &&
+                e.key.length === 1
+            ) {
                 spekkoekKeys = (spekkoekKeys + e.key.toLowerCase()).slice(-8);
                 if (spekkoekKeys === "spekkoek") {
                     spekkoekKeys = "";
@@ -338,7 +344,7 @@ function showSpekkoek() {
         <path d="M22 52 L120 10 Q205 12 275 33 L175 74Z" fill="url(#spekkoek-top)" stroke="#75431f" stroke-width="1.5"/>
         <path d="M30 52 L175 72 L267 34" fill="none" stroke="#f4d39b" stroke-opacity=".5" stroke-width="2"/>
         <path d="M22 150 L175 172 L275 131" fill="none" stroke="#4c2917" stroke-width="2"/>
-        ${Array.from({ length: 36 }, (_, i) => `<circle cx="${35 + (i * 37 % 125)}" cy="${60 + (i * 19 % 84) + (i * 37 % 125) * .14}" r=".8" fill="#4a2718" opacity=".22"/>`).join("")}
+        ${Array.from({ length: 36 }, (_, i) => `<circle cx="${35 + ((i * 37) % 125)}" cy="${60 + ((i * 19) % 84) + ((i * 37) % 125) * 0.14}" r=".8" fill="#4a2718" opacity=".22"/>`).join("")}
     </svg>`;
     for (let i = 0; i < 16; i++) {
         const crumb = document.createElement("span");
@@ -347,7 +353,7 @@ function showSpekkoek() {
         crumb.style.setProperty("--crumb-color", i % 2 ? "#91a84a" : "#dfc17a");
         crumb.style.setProperty("--crumb-x", `${-45 - Math.random() * 130}px`);
         crumb.style.setProperty("--crumb-y", `${-40 + Math.random() * 100}px`);
-        crumb.style.setProperty("--crumb-delay", `${i * .018}s`);
+        crumb.style.setProperty("--crumb-delay", `${i * 0.018}s`);
         flight.prepend(crumb);
     }
     overlay.append(flight);

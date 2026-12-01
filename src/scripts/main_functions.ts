@@ -284,7 +284,9 @@ export function modInit() {
             if (updateStyle) execute([updateCssVariables]);
             if (updateLogo) execute([modLogo]);
         } finally {
-            queueMicrotask(() => { busy = false; });
+            queueMicrotask(() => {
+                busy = false;
+            });
         }
         if (deferredUpdate) return;
         deferredUpdate = true;
@@ -312,7 +314,9 @@ export function modInit() {
                         easterEggs,
                     ]);
                 } finally {
-                    window.setTimeout(() => { busy = false; }, 0);
+                    window.setTimeout(() => {
+                        busy = false;
+                    }, 0);
                 }
             }, 0);
         });
@@ -332,10 +336,19 @@ export function modInit() {
         };
         const pageobserver = new MutationObserver((records) => {
             if (busy) return;
-            if (records.some(({ target }) =>
-                !(target instanceof Element ? target : target.parentElement)
-                    ?.closest("#mod-christmas-bookmark, #mod-christmas-room, #mod-winter-snow, #mod-sticky-notes")
-            )) scheduleUpdate();
+            if (
+                records.some(
+                    ({ target }) =>
+                        !(
+                            target instanceof Element
+                                ? target
+                                : target.parentElement
+                        )?.closest(
+                            "#mod-christmas-bookmark, #mod-christmas-room, #mod-winter-snow, #mod-sticky-notes",
+                        ),
+                )
+            )
+                scheduleUpdate();
         });
         pageobserver.observe(tn("html", 0), {
             attributes: false,
@@ -358,21 +371,27 @@ export function modInit() {
         navigationStyle.textContent = `:root.mod-theme-navigating #mod-christmas-room *, :root.mod-theme-navigating #mod-winter-snow span { animation-play-state:paused!important; } #mod-christmas-room, #mod-winter-snow { contain:strict; }`;
         document.head.append(navigationStyle);
         let navigationTimer: number | undefined;
-        window.addEventListener("click", (event) => {
-            const target = event.target;
-            if (!(target instanceof Element)) return;
-            if (!target.closest("sl-header, #mod-top-menu, sl-tab-item")) {
+        window.addEventListener(
+            "click",
+            (event) => {
+                const target = event.target;
+                if (!(target instanceof Element)) return;
+                if (!target.closest("sl-header, #mod-top-menu, sl-tab-item")) {
+                    scheduleUpdate();
+                    return;
+                }
+                document.documentElement.classList.add("mod-theme-navigating");
+                window.clearTimeout(navigationTimer);
+                navigationTimer = window.setTimeout(() => {
+                    document.documentElement.classList.remove(
+                        "mod-theme-navigating",
+                    );
+                    scheduleUpdate();
+                }, 650);
                 scheduleUpdate();
-                return;
-            }
-            document.documentElement.classList.add("mod-theme-navigating");
-            window.clearTimeout(navigationTimer);
-            navigationTimer = window.setTimeout(() => {
-                document.documentElement.classList.remove("mod-theme-navigating");
-                scheduleUpdate();
-            }, 650);
-            scheduleUpdate();
-        }, true);
+            },
+            true,
+        );
     }
 
     // Execute everything
