@@ -172,7 +172,7 @@ function bindGradePrivacyShortcut() {
             event.ctrlKey ||
             event.metaKey ||
             event.altKey ||
-            event.key.toLowerCase() !== "p"
+            (typeof event.key === "string" ? event.key.toLowerCase() : "") !== "p"
         ) {
             return;
         }
