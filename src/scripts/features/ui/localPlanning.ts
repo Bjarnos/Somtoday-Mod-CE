@@ -799,18 +799,33 @@ function renderAppointments(roster: HTMLElement) {
             const hours = Array.from(
                 day.querySelectorAll<HTMLElement>(":scope > .uur"),
             );
-            const scale =
-                hours.length > 1
-                    ? (hours[1].offsetTop - hours[0].offsetTop) / 60
-                    : day.clientHeight / 1440;
-            if (scale > 0) {
+            const anchors = Array.from(
+                day.querySelectorAll<HTMLElement>(":scope > sl-rooster-item:not(.mod-local-appointment)"),
+            ).filter(visible).flatMap((lesson) => {
+                const time = lesson.querySelector("hmy-pill")?.textContent?.match(/\b(\d{1,2}:\d{2})\b/);
+                return time ? [{ time: minutes(time[1]), top: lesson.offsetTop }] : [];
+            }).sort((a, b) => a.time - b.time);
+            const first = anchors[0];
+            const last = anchors[anchors.length - 1];
+            const scale = hours.length > 1
+                ? (hours[1].offsetTop - hours[0].offsetTop) / 60
+                : first && last && last.time > first.time
+                    ? (last.top - first.top) / (last.time - first.time)
+                    : day.clientHeight / (12 * 60);
+            const origins = anchors.map((anchor) => anchor.top - anchor.time * scale).sort((a, b) => a - b);
+            const origin = origins.length
+                ? origins[Math.floor(origins.length / 2)]
+                : (hours[0]?.offsetTop || 0) - 7 * 60 * scale;
+            const startTop = origin + minutes(item.start) * scale;
+            const endTop = origin + minutes(item.end) * scale;
+            if (scale > 0 && startTop >= -2 && startTop < day.clientHeight && endTop <= day.clientHeight + 4) {
                 if (getComputedStyle(day).position === "static")
                     day.style.position = "relative";
                 card.style.position = "absolute";
                 card.style.left = "0px";
                 card.style.right = "auto";
                 card.style.width = `${Math.max(0, day.clientWidth - 15)}px`;
-                card.style.top = `${minutes(item.start) * scale}px`;
+                card.style.top = `${Math.max(0, startTop)}px`;
                 card.style.height = `${Math.max(20, (minutes(item.end) - minutes(item.start)) * scale - 4)}px`;
                 day.append(card);
                 continue;
