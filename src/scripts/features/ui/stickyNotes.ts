@@ -361,7 +361,6 @@ function remove() {
     document.getElementById("mod-sticky-notes")?.remove();
     document.getElementById("mod-sticky-toggle")?.remove();
     anchor = null;
-    expanded = false;
     editor?.close();
 }
 function position() {
@@ -374,7 +373,7 @@ function position() {
     const bounds = anchor.getBoundingClientRect();
     const viewport = document.documentElement.clientWidth;
     const shift = Math.min(Math.max(0, bounds.left - 64), Math.min(210, viewport * .111));
-    if (!expanded) anchor.style.setProperty("--sn-shift", `${shift}px`);
+    if (!anchor.classList.contains("sn-dashboard-open")) anchor.style.setProperty("--sn-shift", `${shift}px`);
 }
 export function stickyNotes() {
     if (window.top !== window) return;
@@ -441,7 +440,8 @@ export function stickyNotes() {
         toggle.setAttribute("aria-controls", panel.id);
         toggle.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5c542" d="M3 3h18v13l-5 5H3z"/><path fill="#dca51d" d="M16 21v-5h5"/><path stroke="#b48b18" stroke-linecap="round" d="M7 8h10M7 12h7"/></svg>';
         document.body.append(panel, toggle);
-        setExpanded(false);
+        position();
+        setExpanded(expanded);
         render();
     }
     position();
