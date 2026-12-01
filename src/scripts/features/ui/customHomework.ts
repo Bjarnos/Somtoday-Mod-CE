@@ -889,6 +889,7 @@ function integrateDayTasks(day: HTMLElement) {
         const trigger = label.closest(".card.dagitems") || label.parentElement || label;
         trigger.addEventListener("click", () => {
             activeTaskDay = day;
+            syncNativeTaskPanel();
             queueMicrotask(syncNativeTaskPanel);
         }, true);
     }
@@ -907,8 +908,11 @@ function syncNativeTaskPanel() {
     const store = dayTaskCards.get(activeTaskDay);
     if (!store) return;
     const heading = document.querySelector<HTMLElement>(".dagtaken-titel");
-    const panel = heading?.closest(".container")?.querySelector<HTMLElement>("sl-rooster-huiswerk-dropdown-items .dagitems");
-    if (!panel) return;
+    const container = heading?.closest(".container");
+    if (!container) return;
+    const panel = container.querySelector<HTMLElement>("sl-rooster-huiswerk-dropdown-items .dagitems") || container;
+    const previous = container.querySelector<HTMLElement>(".mod-native-day-tasks");
+    if (previous && previous.parentElement !== panel) panel.append(previous);
     let list = panel.querySelector<HTMLElement>(".mod-native-day-tasks");
     const newList = !list && store.childElementCount > 0;
     if (newList) {
@@ -936,7 +940,18 @@ function syncNativeTaskPanel() {
         });
         list.append(copy);
     }
-    if (newList) panel.append(list);
+    if (newList) {
+        panel.append(list);
+        // Angular can measure the dropdown before the observer runs. Refresh its
+        // opening height if it is currently using a fixed animation height.
+        for (let parent = panel as HTMLElement | null; parent && parent !== document.body; parent = parent.parentElement) {
+            if (!parent.matches("sl-rooster-huiswerk-dropdown-items, .container, sl-rooster-huiswerk-dropdown")) continue;
+            const height = parent.style.height;
+            if (/^\d+(?:\.\d+)?px$/.test(height) && parseFloat(height) > 0 && parent.scrollHeight > parseFloat(height)) {
+                parent.style.height = `${parent.scrollHeight}px`;
+            }
+        }
+    }
     for (const copy of Array.from(list.children)) {
         const key = copy.className.split(" ").find(name => name.startsWith("mod-homework-"));
         if (!key || !store.querySelector("." + key)) copy.remove();
