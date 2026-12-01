@@ -961,7 +961,7 @@ export function somtodayRecap(ignoreRecapConditions = false) {
                     for (const subject of gradedata) {
                         if (
                             !Number.isNaN(parseFloat(subject.average)) &&
-                            parseFloat(subject[0]) >= 8.5
+                            parseFloat(subject.average) >= 8.5
                         ) {
                             max = true;
                         }
@@ -1014,7 +1014,11 @@ export function somtodayRecap(ignoreRecapConditions = false) {
                     if (gradingSystems.cijfers) {
                         for (const subject of gradedata) {
                             for (const grade of subject.grades) {
-                                if (!Number.isNaN(grade) && grade == 10) {
+                                if (
+                                    parseFloat(
+                                        String(grade.cijfer).replace(",", "."),
+                                    ) == 10
+                                ) {
                                     tens++;
                                 }
                             }
@@ -1450,8 +1454,8 @@ export function somtodayRecap(ignoreRecapConditions = false) {
             if (!Number.isNaN(parseFloat(subject.average))) {
                 const average = Math.round(subject.average);
                 const kernvak =
-                    subject.name.toLowerCase().indexOf("wiskunde") != -1 &&
-                    subject.name.toLowerCase().indexOf("nederlands") != -1 &&
+                    subject.name.toLowerCase().indexOf("wiskunde") != -1 ||
+                    subject.name.toLowerCase().indexOf("nederlands") != -1 ||
                     subject.name.toLowerCase().indexOf("engels") != -1;
                 tekorten += Math.max(6 - average, 0);
                 compensatie += Math.max(average - 6, 0);
@@ -1589,8 +1593,9 @@ export function somtodayRecap(ignoreRecapConditions = false) {
                 }
             }
         }
-        const percentage =
-            (Math.max(voldoende, 1) / Math.max(onvoldoende, 1)) * 100;
+        // Share of passing grades out of all grades
+        const total = voldoende + onvoldoende;
+        const percentage = total > 0 ? (voldoende / total) * 100 : 100;
         cn("recap-page", 0).innerHTML =
             "<h1>" +
             (percentage > 85

@@ -1,6 +1,7 @@
 import { get, set } from "../../save_version_management";
 import {
     id,
+    isSafeDataUrl,
     n,
     parseJSON,
     sanitizeString,
@@ -59,6 +60,9 @@ export function exportSettings() {
     while (!n(get(`background${i}`))) {
         settings[`background${i}`] = get(`background${i}`);
         i++;
+    }
+    if (!n(get("slides"))) {
+        settings.slides = get("slides");
     }
     const json = JSON.stringify(settings);
     const saveData = (() => {
@@ -213,7 +217,7 @@ export async function keyIsValid(key: string, value: any) {
         key == "profilepic" ||
         key == "customfont"
     ) {
-        return value.startsWith("data:");
+        return isSafeDataUrl(value);
     } else if (key == "backgroundtype") {
         return (
             value == "image" ||
@@ -237,49 +241,66 @@ export async function keyIsValid(key: string, value: any) {
 
 export async function importSettings(this: HTMLInputElement) {
     if (!this.files?.[0]) return;
-    reset();
-    new Response(this.files[0]).json().then(
-        (json) => {
-            let closeModMessages = true;
-            modMessage(
-                "Laden...",
-                "Dit kan even duren als je veel afbeeldingen hebt ingesteld...",
-            );
-            Object.keys(json).forEach(async (key) => {
-                if (settingKeys.includes(key)) {
-                    const isValid = await keyIsValid(key, json[key]);
-                    if (isValid) {
-                        set(key, json[key]);
-                    } else if (isValid === null) {
-                        closeModMessages = false;
-                    }
+    const showInvalid = () => {
+        modMessage(
+            "Oeps...",
+            "Het lijkt erop dat dit bestand ongeldig is.",
+            "Oke",
+        );
+        id("mod-message-action1").addEventListener("click", closeModMessage);
+    };
+    new Response(this.files[0]).json().then((json) => {
+        if (json == null || typeof json !== "object" || Array.isArray(json)) {
+            showInvalid();
+            return;
+        }
+        // Only reset once the file is known to be valid, and keep the
+        // auto-login credentials (they are never part of an export)
+        const loginschool = get("loginschool");
+        const loginname = get("loginname");
+        const loginpass = get("loginpass");
+        reset();
+        set("loginschool", loginschool ?? "");
+        set("loginname", loginname ?? "");
+        set("loginpass", loginpass ?? "");
+        let closeModMessages = true;
+        modMessage(
+            "Laden...",
+            "Dit kan even duren als je veel afbeeldingen hebt ingesteld...",
+        );
+        Object.keys(json).forEach(async (key) => {
+            // Slideshow images and their count
+            if (/^background\d+$/.test(key)) {
+                if (isSafeDataUrl(json[key])) {
+                    set(key, json[key]);
                 }
-            });
+            } else if (key == "slides") {
+                const slides = Number(json[key]);
+                if (Number.isInteger(slides) && slides >= 0) {
+                    set(key, slides);
+                }
+            } else if (settingKeys.includes(key)) {
+                const isValid = await keyIsValid(key, json[key]);
+                if (isValid) {
+                    set(key, json[key]);
+                } else if (isValid === null) {
+                    closeModMessages = false;
+                }
+            }
+        });
+        saveReload(true);
+        tn("sl-root", 0).inert = false;
+        if (tn("sl-modal", 0)) {
+            tn("sl-modal", 0).inert = false;
+        }
+        if (closeModMessages) {
+            closeModMessage();
+        }
+        // For some reason it sometimes needs a timeout to load properly
+        setTimeout(() => {
             saveReload(true);
-            tn("sl-root", 0).inert = false;
-            if (tn("sl-modal", 0)) {
-                tn("sl-modal", 0).inert = false;
-            }
-            if (closeModMessages) {
-                closeModMessage();
-            }
-            // For some reason it sometimes needs a timeout to load properly
-            setTimeout(() => {
-                saveReload(true);
-            }, 1000);
-        },
-        (_err) => {
-            modMessage(
-                "Oeps...",
-                "Het lijkt erop dat dit bestand ongeldig is.",
-                "Oke",
-            );
-            id("mod-message-action1").addEventListener(
-                "click",
-                closeModMessage,
-            );
-        },
-    );
+        }, 1000);
+    }, showInvalid);
 }
 
 export function reset() {

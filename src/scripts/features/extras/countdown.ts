@@ -24,12 +24,37 @@ export function newYearCountdown(ignoreCountdownConditions = false) {
             const div = document.createElement("div");
             div.id = "mod-new-year-fireworks";
             parent.appendChild(div);
+            // Everything that keeps running while the banner exists, so it
+            // can be stopped when the banner is closed or removed by Somtoday
+            const intervals: ReturnType<typeof setInterval>[] = [];
+            const fireworksList: Fireworks[] = [];
+            const onVisibilityChange = () => {
+                for (const fw of fireworksList) {
+                    if (document.visibilityState === "hidden") {
+                        fw.stop();
+                    } else if (parent.isConnected) {
+                        fw.start();
+                    }
+                }
+            };
+            window.addEventListener("visibilitychange", onVisibilityChange);
+            const cleanup = () => {
+                for (const interval of intervals) clearInterval(interval);
+                intervals.length = 0;
+                for (const fw of fireworksList) fw.stop();
+                fireworksList.length = 0;
+                window.removeEventListener(
+                    "visibilitychange",
+                    onVisibilityChange,
+                );
+            };
             const button = document.createElement("button");
             button.innerHTML = "&times;";
             button.addEventListener(
                 "click",
                 function (this: HTMLButtonElement) {
                     newYearCountdownClosed = true;
+                    cleanup();
                     if (this.parentElement) {
                         this.parentElement.style.height = "0px";
                         this.parentElement.style.padding = "0px";
@@ -67,7 +92,7 @@ export function newYearCountdown(ignoreCountdownConditions = false) {
             ];
             let current: any;
 
-            setInterval(() => {
+            const textInterval = setInterval(() => {
                 const now = new Date();
                 const diff = newYear.getTime() - now.getTime();
                 if (diff <= 0) {
@@ -96,6 +121,7 @@ export function newYearCountdown(ignoreCountdownConditions = false) {
                     h3.classList.remove("mod-letter-slide");
                 }, 500);
             }, 10000);
+            intervals.push(textInterval);
 
             parent.appendChild(h3);
             const countdownElement = document.createElement("div");
@@ -117,13 +143,7 @@ export function newYearCountdown(ignoreCountdownConditions = false) {
                 traceSpeed: 7,
             });
             fireworks.start();
-            window.addEventListener("visibilitychange", () => {
-                if (document.visibilityState === "hidden") {
-                    fireworks.stop();
-                } else {
-                    fireworks.start();
-                }
-            });
+            fireworksList.push(fireworks);
 
             const p1 =
                 countdownElement.children[0].getElementsByTagName("p")[0];
@@ -134,6 +154,11 @@ export function newYearCountdown(ignoreCountdownConditions = false) {
             const p4 =
                 countdownElement.children[3].getElementsByTagName("p")[0];
             function updateCountdown() {
+                // Banner removed (e.g. roster re-rendered): stop everything
+                if (!parent.isConnected) {
+                    cleanup();
+                    return;
+                }
                 const now = new Date();
                 const diff = newYear.getTime() - now.getTime();
 
@@ -214,18 +239,12 @@ export function newYearCountdown(ignoreCountdownConditions = false) {
                     );
                     const fireworks = new Fireworks(fireworkElement);
                     fireworks.start();
+                    fireworksList.push(fireworks);
                     startConfetti();
-                    window.addEventListener("visibilitychange", () => {
-                        if (document.visibilityState === "hidden") {
-                            fireworks.stop();
-                        } else {
-                            fireworks.start();
-                        }
-                    });
                 }
             }
 
-            setInterval(updateCountdown, 1000);
+            intervals.push(setInterval(updateCountdown, 1000));
             updateCountdown();
         }
     }

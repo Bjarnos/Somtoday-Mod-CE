@@ -229,8 +229,10 @@ function openEditor(existing?: App, defaultFolderId?: string) {
     icon.value = existing?.icon ?? "";
     iconLabel.append(icon);
 
-    let selectedFolderId =
-        existing?.folderId ?? defaultFolderId ?? openFolderId ?? "";
+    // An existing app keeps its own folder (or none); only new apps default to the open folder
+    let selectedFolderId = existing
+        ? (existing.folderId ?? "")
+        : (defaultFolderId ?? openFolderId ?? "");
     const folderLabel = element("label", "", "Map (optioneel)");
     const picker = element("div", "mod-app-folder-picker");
     const trigger = button("", "mod-app-folder-picker-trigger", () => {
@@ -1096,6 +1098,9 @@ function showApps(tab: HTMLElement) {
     if (page) {
         updatePageOffset(tab);
         page.dataset.hasBackground = String(hasCustomBackground());
+        // Reload in case another tab changed the apps since this tab loaded them
+        currentApps = loadApps();
+        folders = loadFolders();
         renderApps();
         page.hidden = false;
         document.documentElement.classList.add("mod-apps-open");

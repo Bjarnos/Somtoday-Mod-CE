@@ -1,5 +1,5 @@
 import { get } from "../../save_version_management";
-import { id, n, tn, tryRemove } from "../../shorthand_functions";
+import { id, n, safeDataUrl, tn, tryRemove } from "../../shorthand_functions";
 
 export let profilePictureChanged = false;
 
@@ -11,7 +11,7 @@ export function profilePicture() {
         tn("head", 0).insertAdjacentHTML(
             "beforeend",
             '<style id="mod-profile-picture">hmy-avatar>.container{border-radius:var(--border-radius);background:url(\'' +
-                get("profilepic") +
+                safeDataUrl(get("profilepic")) +
                 "') center / cover !important;}.foto, .initials{opacity:0 !important;}</style>",
         );
     }

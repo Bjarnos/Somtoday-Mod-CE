@@ -105,9 +105,21 @@ else if (storage) {
             finish(null, true);
         }
     });
-    storage.onChanged?.addListener((changes: any) => {
+    storage.onChanged?.addListener((changes: any, areaName?: string) => {
         if (changes.enabled != null) {
             window.location.reload();
+        }
+        // Keep the in-memory copy in sync with changes from other tabs, so a
+        // later save here doesn't overwrite them with stale data
+        if (areaName != null && areaName !== "local") return;
+        const currentData = data || (window as any).data;
+        if (currentData == null) return;
+        for (const key of Object.keys(changes)) {
+            if ("newValue" in changes[key]) {
+                currentData[key] = changes[key].newValue;
+            } else {
+                delete currentData[key];
+            }
         }
     });
 

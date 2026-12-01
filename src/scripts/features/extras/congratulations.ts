@@ -1,6 +1,6 @@
 import { get, set } from "../../save_version_management";
 import { BOOL_INDEX, id, n, tn, tryRemove } from "../../shorthand_functions";
-import { startConfetti } from "./confetti";
+import { startConfetti, stopConfetti } from "./confetti";
 
 // Show confetti when it is the users birthday or when the user uses Somtoday Mod for n years
 export function congratulations() {
@@ -84,9 +84,13 @@ export function congratulations() {
                     congratstext[1] +
                     '</h2><center><a class="verjaardagbtn" id="congrats-continue">Doorgaan</a></center></div></div>',
             );
+            const confettiTimer = setTimeout(startConfetti, 500);
             id("congrats-continue").addEventListener("click", () => {
                 set("lastused", `${year}-${month + 1}-${dayInt}`);
-                id("confetti-canvas").style.opacity = "0";
+                clearTimeout(confettiTimer);
+                stopConfetti();
+                const confettiCanvas = id("confetti-canvas");
+                if (confettiCanvas) confettiCanvas.style.opacity = "0";
                 id("verjaardag").style.opacity = "0";
                 setTimeout(() => {
                     tryRemove(id("confetti-canvas"));
@@ -98,7 +102,6 @@ export function congratulations() {
                     );
                 }, 350);
             });
-            setTimeout(startConfetti, 500);
         } else {
             set("lastused", `${year}-${month + 1}-${dayInt}`);
         }

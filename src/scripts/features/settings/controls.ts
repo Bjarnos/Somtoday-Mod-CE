@@ -221,12 +221,13 @@ export function addSetting(
             title="Voer een hex kleurencode in"
             value="${n(get(key)) ? value : get(key)}"
             oninput="
-                if (/^#?([a-fA-F0-9]{6})$/.test(this.value)) {
-                    this.parentElement.previousElementSibling.value = this.value;
+                const hex = this.value.trim().replace(/^#?/, '#');
+                if (/^#([a-fA-F0-9]{6})$/.test(hex)) {
+                    this.parentElement.previousElementSibling.value = hex;
                     this.style.color = 'var(--fg-on-primary-weak)';
-                    this.parentElement.getElementsByClassName('mod-color')[0].style.background = this.value;
-                } else if (/^#?([a-fA-F0-9]{3})$/.test(this.value)) {
-                    const sixDigitCode = '#' + this.value.charAt(1) + this.value.charAt(1) + this.value.charAt(2) + this.value.charAt(2) + this.value.charAt(3) + this.value.charAt(3);
+                    this.parentElement.getElementsByClassName('mod-color')[0].style.background = hex;
+                } else if (/^#([a-fA-F0-9]{3})$/.test(hex)) {
+                    const sixDigitCode = '#' + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2) + hex.charAt(3) + hex.charAt(3);
                     this.parentElement.previousElementSibling.value = sixDigitCode;
                     this.style.color = 'var(--fg-on-primary-weak)';
                     this.parentElement.getElementsByClassName('mod-color')[0].style.background = sixDigitCode;
@@ -333,7 +334,9 @@ export function addTheme(
         if (get("primarycolor") == primaryColor) {
             themeclass = " theme-selected-set";
         } else {
-            set("theme", "");
+            // Colour no longer matches the preset, so it's no longer selected.
+            // (Not "theme": that key holds the light/dark/night mode.)
+            set("preset", "");
         }
     }
     // Set empty image as theme background if no url is given

@@ -105,8 +105,7 @@ export function startConfetti(): void {
             { passive: true },
         );
     }
-    const context = canvas.getContext("2d");
-    if (!context) return;
+    if (!canvas.getContext("2d")) return;
 
     while (particles.length < maxParticleCount) {
         particles.push(resetParticle({}, width, height));
@@ -114,6 +113,16 @@ export function startConfetti(): void {
     streamingConfetti = true;
     if (animationTimer === null) {
         (function runAnimation() {
+            // Look up the canvas every frame: it can be removed (and later
+            // recreated) by other code, e.g. the birthday screen
+            const current = id("confetti-canvas") as HTMLCanvasElement | null;
+            const context = current?.getContext("2d");
+            if (!context) {
+                animationTimer = null;
+                streamingConfetti = false;
+                particles.length = 0;
+                return;
+            }
             context.clearRect(0, 0, window.innerWidth, window.innerHeight);
             if (particles.length === 0) {
                 animationTimer = null;

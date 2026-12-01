@@ -15,6 +15,7 @@ import {
     id,
     n,
     parseJSON,
+    safeDataUrl,
     sanitizeString,
     setHTML,
     show,
@@ -309,7 +310,7 @@ export function openSettings() {
                 : `filter:${id("mod-background").style.filter};`,
             "{{video_src}}":
                 get("isbackgroundvideo") && get("isbackgroundvideo") != "false"
-                    ? `src="${get("background")}"`
+                    ? `src="${safeDataUrl(get("background"))}"`
                     : "",
             "{{image_style}}":
                 (n(id("mod-background"))
@@ -318,9 +319,9 @@ export function openSettings() {
                 (get("isbackgroundvideo") && get("isbackgroundvideo") != "false"
                     ? "display:none;"
                     : ""),
-            "{{image_src}}": n(get("background"))
-                ? "data:image/png;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs="
-                : get("background"),
+            "{{image_src}}":
+                safeDataUrl(get("background")) ||
+                "data:image/png;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=",
             "{{addSlider_brightness}}": addSlider(
                 "Helderheid",
                 "brightness",
@@ -882,10 +883,9 @@ export function openSettings() {
                     const fontFile = this.files?.[0];
                     if (fontFile) {
                         tryRemove(id("mod-font-preview"));
-                        const label =
-                            this.parentElement?.getElementsByTagName(
-                                "label",
-                            )[0];
+                        const label = document.querySelector<HTMLElement>(
+                            'label[for="mod-font-file"]',
+                        );
                         if (label?.children[1]) {
                             (label.children[1] as HTMLElement).innerText =
                                 fontFile.name.toLowerCase();
@@ -924,10 +924,9 @@ export function openSettings() {
                             }, 100);
                         };
                     } else {
-                        const label =
-                            this.parentElement?.getElementsByTagName(
-                                "label",
-                            )[0];
+                        const label = document.querySelector<HTMLElement>(
+                            'label[for="mod-font-file"]',
+                        );
                         if (label?.children[1]) {
                             (label.children[1] as HTMLElement).innerText =
                                 "Of upload lettertype";
@@ -989,6 +988,10 @@ export function openSettings() {
         // Add themes
         // Background images thanks to Pexels: https://www.pexels.com
         resetThemeCount(); // used for "Meer bekijken" logic, gets incremented with each addTheme()
+        // Migrate the old 8-digit "Gamen" colour, which color inputs can't hold
+        if (get("primarycolor") == "#1100ffff") {
+            set("primarycolor", "#1100ff");
+        }
         addTheme("Standaard", "", "#0067c2", "#e69b22");
         addTheme("Bergen", "618833", "#3b4117", "#3b4117");
         addTheme("Eiland", "994605", "#2a83b1", "#2a83b1");
@@ -1003,7 +1006,7 @@ export function openSettings() {
         addTheme("Kronkelweg", "34535324", "#ee8317", "#ee8317");
         addTheme("Kat", "730896", "#2b2d36", "#ffffff");
         addTheme("Honden", "215957", "#ee8317", "#ee8317");
-        addTheme("Gamen", "539986", "#1100ffff", "#ffffff");
+        addTheme("Gamen", "539986", "#1100ff", "#ffffff");
         addTheme("Biljard", "6253916", "#27f56c", "#13bd4c");
         addTheme("Arcade", "28920045", "#fd4ff4", "#fd4ff4");
         addTheme("Ski's", "257961", "#f71111", "#f71111");
@@ -1290,6 +1293,14 @@ export function openSettings() {
                 });
         }
         // Drag and drop on file inputs
+        // The label's "for" attribute points at its input; the old sibling
+        // lookup is kept as a fallback for labels without one
+        const fileInputFor = (label: HTMLElement) => {
+            const target = label.getAttribute("for");
+            return ((target ? id(target) : null) ||
+                label.parentElement
+                    ?.previousElementSibling) as HTMLInputElement | null;
+        };
         for (const element of cn("mod-file-label")) {
             element.addEventListener("drop", (event: DragEvent) => {
                 // Prevent default behavior (Prevent file from being opened)
@@ -1308,8 +1319,7 @@ export function openSettings() {
                             const dataTransfer = new DataTransfer();
                             dataTransfer.items.add(file);
                             const fileList = dataTransfer.files;
-                            const prevInput = element.parentElement
-                                ?.previousElementSibling as HTMLInputElement | null;
+                            const prevInput = fileInputFor(element);
                             if (prevInput) {
                                 prevInput.files = fileList;
                             }
@@ -1323,8 +1333,7 @@ export function openSettings() {
                             const dataTransfer = new DataTransfer();
                             dataTransfer.items.add(file);
                             const fileList = dataTransfer.files;
-                            const prevInput = element.parentElement
-                                ?.previousElementSibling as HTMLInputElement | null;
+                            const prevInput = fileInputFor(element);
                             if (prevInput) {
                                 prevInput.files = fileList;
                             }
@@ -1334,18 +1343,21 @@ export function openSettings() {
                 const inputEvent = new Event("input", {
                     bubbles: false,
                 });
-                element.parentElement?.previousElementSibling?.dispatchEvent(
-                    inputEvent,
-                );
+                fileInputFor(element)?.dispatchEvent(inputEvent);
             });
             element.addEventListener("dragover", (event: DragEvent) => {
                 event.preventDefault();
+                if (!element.classList.contains("mod-drag-and-drop")) {
+                    // Remember the label text so dragleave can restore it
+                    element.dataset.labelText = element.children[1].innerHTML;
+                }
                 element.classList.add("mod-drag-and-drop");
                 element.children[1].innerHTML = "Drop een afbeelding";
             });
             element.addEventListener("dragleave", () => {
                 element.classList.remove("mod-drag-and-drop");
-                element.children[1].innerHTML = "Kies een bestand";
+                element.children[1].innerHTML =
+                    element.dataset.labelText ?? "Kies een bestand";
             });
         }
         // File reset buttons
@@ -1546,6 +1558,9 @@ export function openSettings() {
                 id("mod-message-action1").addEventListener("click", () => {
                     reset();
                     saveReload(true);
+                    // Rebuild the panel so it shows the defaults; otherwise the
+                    // next "opslaan" writes the old values back
+                    openSettings();
                     if (
                         id("mod-grades-graphs") &&
                         get("bools").charAt(BOOL_INDEX.SUBJECT_GRAPHS) == "1" &&
@@ -1788,13 +1803,15 @@ export function closeSettings(element: any) {
                 "title ng-star-inserted",
             )[0]
         ) {
-            tn("sl-account-modal-header", 1).getElementsByClassName(
-                "title ng-star-inserted",
-            )[0].dataset.originalText;
+            const title = tn(
+                "sl-account-modal-header",
+                1,
+            ).getElementsByClassName("title ng-star-inserted")[0];
+            title.innerHTML =
+                element?.getElementsByTagName("span")[0]?.innerHTML ??
+                title.dataset.originalText ??
+                title.innerHTML;
         }
-        tn("sl-account-modal-header", 1).getElementsByClassName(
-            "title ng-star-inserted",
-        )[0].innerHTML = element.getElementsByTagName("span")[0].innerHTML;
         if (tn("sl-account-modal", 0).getElementsByClassName("content")[0]) {
             if (
                 tn("sl-account-modal", 0).getElementsByClassName("content")[0]
@@ -2041,12 +2058,14 @@ async function save() {
         if (selectedtheme.id != "Standaard" && selectedtheme.dataset.url) {
             toDataURL(selectedtheme.dataset.url, (dataUrl: string) => {
                 set("background", dataUrl);
+                set("isbackgroundvideo", false);
                 set("backgroundtype", "image");
                 incrementFilesProcessed();
                 saveReload(true);
             });
         } else {
             set("background", "");
+            set("isbackgroundvideo", false);
             set("backgroundtype", "image");
             incrementFilesProcessed();
         }
@@ -2060,6 +2079,7 @@ async function save() {
         if (id("mod-random-background").classList.contains("mod-active")) {
             toDataURL("https://picsum.photos/1600/800", (dataUrl: string) => {
                 set("background", dataUrl);
+                set("isbackgroundvideo", false);
                 incrementFilesProcessed();
                 saveReload(true);
             });
@@ -2072,6 +2092,9 @@ async function save() {
     for (const element of cn("mod-file-reset")) {
         if (element.classList.contains("mod-active")) {
             set(element.dataset.key, "");
+            if (element.dataset.key == "background") {
+                set("isbackgroundvideo", false);
+            }
         }
     }
     if (id("grade-reveal-select")) {

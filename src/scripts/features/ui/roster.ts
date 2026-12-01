@@ -53,8 +53,10 @@ export function rosterSimplify() {
             const isWeekShown = !parent.ariaHidden;
             let shouldUpdate = true;
             // Check if this week contains lessons without an hour number, if so just leave it like it is to prevent confusion (overlapping/aligning with different hour)
-            for (const element of parent.getElementsByTagName(
-                "sl-rooster-item",
+            // Local planning appointments are clones without an hour number;
+            // they are positioned by localPlanning and must be ignored here
+            for (const element of parent.querySelectorAll(
+                "sl-rooster-item:not(.mod-local-appointment)",
             )) {
                 if (
                     n(element.getElementsByClassName("opacity-80")[0]) ||
@@ -101,7 +103,9 @@ export function rosterSimplify() {
                     const elements = cn(
                         "tijdlijn",
                         0,
-                    ).parentElement.getElementsByTagName("sl-rooster-item");
+                    ).parentElement.querySelectorAll(
+                        "sl-rooster-item:not(.mod-local-appointment)",
+                    );
                     if (
                         !n(elements[0]) &&
                         !n(
@@ -149,8 +153,8 @@ export function rosterSimplify() {
                 let prevHour = 1;
                 let prevHeight = 0;
                 let lastHour = 1;
-                for (const element of parent.getElementsByTagName(
-                    "sl-rooster-item",
+                for (const element of parent.querySelectorAll(
+                    "sl-rooster-item:not(.mod-local-appointment)",
                 )) {
                     if (
                         !n(element.getElementsByClassName("opacity-80")[0]) &&

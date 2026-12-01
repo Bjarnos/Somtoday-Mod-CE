@@ -15,7 +15,9 @@ export function errorPage(): void {
             startTheEscape();
         });
 
-        const hashGame = window.location.hash.replace("#mod-play=", "");
+        const hashGame = window.location.hash.startsWith("#mod-play=")
+            ? window.location.hash.slice("#mod-play=".length)
+            : "";
         const params = new URLSearchParams(window.location.search);
         const queryGame = params.get("mod-play");
         const autoGame = hashGame || queryGame;

@@ -32,23 +32,16 @@ export function customHomework() {
             homeworkBusy = false;
         }
         homework = JSON.parse(get("homework"));
-        let startIndex = 0;
-        for (let i = 0; i < homework.length; i++) {
-            if (homework.returning == "0") {
-                startIndex = i;
-                break;
-            }
-        }
         // STUDIEWIJZER
         // Loop through days on computer
         let index = 0;
         for (const element of tn("sl-studiewijzer-dag")) {
-            index = customHomeworkInner(element, index, startIndex);
+            index = customHomeworkInner(element, index);
         }
         // Loop through days on mobile
         index = 0;
         for (const element of tn("sl-studiewijzer-lijst-dag")) {
-            index = customHomeworkInner(element, index, startIndex);
+            index = customHomeworkInner(element, index);
         }
         // Loop through week tasks
         index = 0;
@@ -57,7 +50,6 @@ export function customHomework() {
                 index = customHomeworkInner(
                     element.getElementsByClassName("week")[0],
                     index,
-                    startIndex,
                 );
             }
         }
@@ -67,7 +59,7 @@ export function customHomework() {
                 "sl-rooster-week-header",
                 0,
             ).getElementsByClassName("dag")) {
-                customHomeworkInner(element, 0, startIndex);
+                customHomeworkInner(element, 0);
                 integrateDayTasks(element);
             }
         }
@@ -88,6 +80,9 @@ export function customHomework() {
 
 function sortByDate(a: any, b: any) {
     // If weekly or monthly task, position it in the front of the array
+    if (a.returning != "0" && b.returning != "0") {
+        return 0;
+    }
     if (a.returning != "0") {
         return -1;
     }
@@ -104,7 +99,7 @@ function sortByDate(a: any, b: any) {
     return 0;
 }
 
-function ariaLabelToDate(element: any) {
+export function ariaLabelToDate(element: any) {
     let dateString: string;
     if (n(element.children[0])) {
         return undefined;
@@ -152,9 +147,9 @@ function ariaLabelToDate(element: any) {
         if (month + 1 <= 7) {
             dateString += year;
         }
-        // Viewing Jan-Jul while in Aug-Dec, user is looking at previous year
+        // Viewing Jan-Jul while in Aug-Dec, user is looking at next year (same school year)
         else {
-            dateString += (year - 1).toString();
+            dateString += (year + 1).toString();
         }
     } else {
         // Viewing Aug-Dec while in Jan-Jul, user is looking at previous year
@@ -236,11 +231,7 @@ function customHomeworkIcons(activeIcon?: any, activeColor?: any) {
 }
 
 // Called for each day/week in the roster
-function customHomeworkInner(
-    element: any,
-    startIndex: any,
-    recurringTasksEndIndex: any,
-) {
+function customHomeworkInner(element: any, startIndex: any) {
     if (homeworkBusy) {
         return startIndex;
     }
@@ -536,6 +527,17 @@ function customHomeworkInner(
                         ).children[0].getAttribute("fill");
                         const isRecurringAdjusted =
                             lastRecurring != homework[i].returning;
+                        // One-off tasks store done as a boolean, recurring
+                        // tasks per date in an object; convert when switching
+                        if (isRecurringAdjusted) {
+                            if (homework[i].returning == "0") {
+                                if (typeof homework[i].done === "object") {
+                                    homework[i].done = false;
+                                }
+                            } else if (typeof homework[i].done !== "object") {
+                                homework[i].done = {};
+                            }
+                        }
                         lastRecurring = homework[i].returning;
                         for (const element of cn(homeworkClassName)) {
                             element.getElementsByTagName(
@@ -835,20 +837,12 @@ function customHomeworkInner(
                             if (inRoster) integrateDayTasks(element);
                         });
                 }
-            } else if (homework[i].returning == "0" && lastShown != 0) {
-                return true;
-            }
-            return false;
-        }
-        for (let j = 0; j < recurringTasksEndIndex; j++) {
-            if (addHomework(j)) {
-                break;
             }
         }
-        for (let j = startIndex; j < homework.length; j++) {
-            if (addHomework(j)) {
-                break;
-            }
+        // Check every task for every day: recurring tasks can match any day and
+        // old one-off tasks may precede today's, so no index can be skipped.
+        for (let j = 0; j < homework.length; j++) {
+            addHomework(j);
         }
     }
     return lastShown;

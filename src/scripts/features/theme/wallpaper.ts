@@ -1,7 +1,7 @@
 import { get } from "../../save_version_management";
-import { id, n, tn, tryRemove } from "../../shorthand_functions";
-import { startLiveWallpaper, stopLiveWallpaper } from "./liveWallpaper";
+import { id, n, safeDataUrl, tn, tryRemove } from "../../shorthand_functions";
 import { christmasEnabled } from "./christmas";
+import { startLiveWallpaper, stopLiveWallpaper } from "./liveWallpaper";
 import { winterEnabled } from "./winter";
 
 export function getBackgroundFilters(fromSavedSettings = true) {
@@ -60,7 +60,7 @@ export function setBackground() {
             id("somtoday-mod", 0).insertAdjacentHTML(
                 "beforeend",
                 '<video id="mod-background" src="' +
-                    get("background") +
+                    safeDataUrl(get("background")) +
                     '" style="' +
                     getBackgroundFilters() +
                     '" autoplay muted loop></video>',
@@ -69,7 +69,7 @@ export function setBackground() {
             id("somtoday-mod", 0).insertAdjacentHTML(
                 "beforeend",
                 '<img id="mod-background" src="' +
-                    get("background") +
+                    safeDataUrl(get("background")) +
                     '" style="' +
                     getBackgroundFilters() +
                     '">',
@@ -104,7 +104,7 @@ export function setBackground() {
         let count = 0;
         let images = "";
         while (!n(get(`background${count}`))) {
-            images += `<img src="${get(`background${count}`)}" style="${getBackgroundFilters()}">`;
+            images += `<img src="${safeDataUrl(get(`background${count}`))}" style="${getBackgroundFilters()}">`;
             count++;
         }
         let slides = "";
