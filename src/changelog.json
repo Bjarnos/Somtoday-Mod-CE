@@ -27,6 +27,22 @@
                 "icon": "christmasCountdown",
                 "title": "Kerst countdown",
                 "description": "Tel samen af tot kerst met de feestelijke countdown op je startpagina!"
+            },
+            {
+                "icon": "gear",
+                "title": "Bugfix-patch",
+                "description": "In deze update zijn veel bugs opgelost op basis van jullie feedback. Onder andere Zelf plannen, Sticky Notes, Grade Privacy en de kerstcountdown zijn verbeterd."
+            },
+            {
+                "icon": "clock",
+                "title": "Minder lag",
+                "description": "De mod is geoptimaliseerd, waardoor het wisselen tussen pagina’s soepeler verloopt, ook met feestelijke thema’s. Enige vertraging kan nog voorkomen door de werking van Somtoday zelf."
+            },
+            {
+                "icon": "calendar",
+                "title": "Eigen taken in Dagtaken",
+                "description": "Zelfgemaakte taken uit de mod worden nu rechtstreeks in het originele Dagtaken-menu van je rooster getoond. Ze tellen mee in de takenteller en kunnen vanuit het menu worden afgevinkt en bewerkt.",
+                "communitySuggestion": true
             }
         ]
     }
