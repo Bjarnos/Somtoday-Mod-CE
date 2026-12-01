@@ -849,56 +849,83 @@ function customHomeworkInner(
     return lastShown;
 }
 
+const dayTaskCards = new WeakMap<HTMLElement, HTMLElement>();
+let activeTaskDay: HTMLElement | null = null;
+let taskObserver: MutationObserver | undefined;
+
 function integrateDayTasks(day: HTMLElement) {
-    const cards = Array.from(day.querySelectorAll<HTMLElement>(".mod-huiswerk:not(.mod-placeholder)"));
-    const native = Array.from(day.querySelectorAll<HTMLElement>("button, [role=button], hmy-button, span"))
-        .find(node => !node.closest(".mod-day-tasks, .mod-huiswerk") && /^\d+\s*\/\s*\d+\s+ta(?:ak|ken)$/i.test(node.textContent?.trim() || "") && node.children.length === 0);
-    const trigger = native?.closest<HTMLElement>("button, [role=button], hmy-button") || native;
-    let group = day.querySelector<HTMLElement>(".mod-day-tasks");
-    if (!cards.length) {
-        group?.remove();
-        return;
+    let store = dayTaskCards.get(day);
+    if (!store) {
+        store = document.createElement("div");
+        store.hidden = true;
+        store.className = "mod-day-task-store";
+        day.append(store);
+        dayTaskCards.set(day, store);
     }
-    if (!group) {
-        group = document.createElement("div");
-        group.className = "mod-day-tasks";
-        group.style.cssText = "position:relative;width:100%;";
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "mod-day-tasks-toggle";
-        button.style.cssText = "width:100%;text-align:left;border:1px solid var(--border-neutral-normal,#d0d9e3);border-radius:6px;padding:8px 12px;background:var(--bg-elevated-none,#fff);color:var(--fg-primary-normal,#006bc9);cursor:pointer;font:inherit;";
-        button.setAttribute("aria-expanded", "false");
-        const panel = document.createElement("div");
-        panel.className = "mod-day-tasks-panel";
-        panel.hidden = true;
-        panel.style.cssText = "position:absolute;top:100%;left:0;right:0;z-index:30;padding:12px;border-radius:12px;background:var(--bg-elevated-none,#fff);box-shadow:0 4px 16px #0002;border:1px solid var(--border-neutral-normal,#ddd);";
-        const title = document.createElement("strong");
-        title.textContent = "Dagtaken";
-        panel.append(title);
-        button.addEventListener("click", event => {
-            event.stopPropagation();
-            panel.hidden = !panel.hidden;
-            button.setAttribute("aria-expanded", String(!panel.hidden));
-        });
-        group.append(button, panel);
-        day.append(group);
+    for (const card of day.querySelectorAll<HTMLElement>(".mod-huiswerk:not(.mod-placeholder)")) {
+        if (!store.contains(card)) store.append(card);
     }
-    const panel = group.querySelector<HTMLElement>(".mod-day-tasks-panel")!;
-    const button = group.querySelector<HTMLButtonElement>(".mod-day-tasks-toggle")!;
-    const count = cards.filter(card => card.classList.contains("mod-huiswerk-done")).length;
-    const label = count + "/" + cards.length + (cards.length === 1 ? " taak" : " taken") + " ▾";
-    if (button.textContent !== label) button.textContent = label;
-    for (const card of cards) {
-        if (card.parentElement !== panel) panel.append(card);
+    const label = Array.from(day.querySelectorAll<HTMLElement>("*")).find(node =>
+        node.children.length === 0 && !node.closest(".mod-day-task-store") &&
+        /^\d+\s*\/\s*\d+\s+ta(?:ak|ken)$/i.test(node.textContent?.trim() || "")
+    );
+    if (!label) return;
+    const current = label.textContent!.trim();
+    if (label.dataset.modTaskLabel !== current) label.dataset.modNativeTaskLabel = current;
+    const match = label.dataset.modNativeTaskLabel?.match(/(\d+)\s*\/\s*(\d+)/);
+    if (match) {
+        const cards = store.querySelectorAll(".mod-huiswerk");
+        const done = store.querySelectorAll(".mod-huiswerk-done").length;
+        const total = Number(match[2]) + cards.length;
+        const next = (Number(match[1]) + done) + "/" + total + (total === 1 ? " taak" : " taken");
+        label.dataset.modTaskLabel = next;
+        if (current !== next) label.textContent = next;
     }
-    // When Somtoday has opened its own task list, move the existing cards into it.
+    if (!label.dataset.modTaskBound) {
+        label.dataset.modTaskBound = "1";
+        const trigger = label.closest("button, [role=button], hmy-button") || label.parentElement || label;
+        trigger.addEventListener("click", () => {
+            activeTaskDay = day;
+            requestAnimationFrame(syncNativeTaskPanel);
+        }, true);
+    }
+    if (!taskObserver) {
+        taskObserver = new MutationObserver(syncNativeTaskPanel);
+        taskObserver.observe(document.body, { childList: true, subtree: true });
+    }
+    syncNativeTaskPanel();
+}
+
+function syncNativeTaskPanel() {
+    if (!activeTaskDay?.isConnected) return;
+    const store = dayTaskCards.get(activeTaskDay);
+    if (!store) return;
     const heading = Array.from(document.querySelectorAll<HTMLElement>("h2,h3,h4,strong,span,div"))
-        .find(node => node.children.length === 0 && node.textContent?.trim() === "Dagtaken" && !node.closest(".mod-day-tasks") && node.getClientRects().length > 0);
-    if (trigger && heading && trigger.getAttribute("aria-expanded") === "true") {
-        const list = heading.parentElement;
-        if (list) {
-            for (const card of cards) list.append(card);
-            group.hidden = true;
-        }
-    } else group.hidden = false;
+        .find(node => node.children.length === 0 && node.textContent?.trim() === "Dagtaken" && node.getClientRects().length > 0);
+    if (!heading?.parentElement) return;
+    const panel = heading.parentElement;
+    let list = panel.querySelector<HTMLElement>(".mod-native-day-tasks");
+    if (!list && store.childElementCount) {
+        list = document.createElement("div");
+        list.className = "mod-native-day-tasks";
+        panel.append(list);
+    }
+    if (!list) return;
+    for (const card of Array.from(store.children)) {
+        const copy = card.cloneNode(true) as HTMLElement;
+        const key = card.className.split(" ").find(name => name.startsWith("mod-homework-"));
+        if (!key || list.querySelector("." + key)) continue;
+        copy.addEventListener("click", event => {
+            event.stopPropagation();
+            if ((event.target as Element).closest(".mod-huiswerk > div")) {
+                card.querySelector("div")?.click();
+                copy.classList.toggle("mod-huiswerk-done", card.classList.contains("mod-huiswerk-done"));
+            } else (card as HTMLElement).click();
+        });
+        list.append(copy);
+    }
+    for (const copy of Array.from(list.children)) {
+        const key = copy.className.split(" ").find(name => name.startsWith("mod-homework-"));
+        if (!key || !store.querySelector("." + key)) copy.remove();
+    }
 }
