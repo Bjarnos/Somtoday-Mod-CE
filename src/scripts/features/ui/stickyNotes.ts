@@ -455,6 +455,15 @@ export function stickyNotes() {
     position();
 }
 window.addEventListener("resize", position);
+// Another tab changed the notes: reload them, so this tab's next save doesn't
+// overwrite those changes with its stale copy
+window.addEventListener("storage", (event) => {
+    if (event.key !== storageKey) return;
+    loaded = false;
+    notes = [];
+    load();
+    render();
+});
 window.addEventListener(
     "somtoday-mod-sticky-notes-setting-changed",
     stickyNotes,

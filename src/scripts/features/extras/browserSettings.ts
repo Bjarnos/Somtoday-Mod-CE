@@ -1,5 +1,5 @@
 import { get } from "../../save_version_management";
-import { n, tn } from "../../shorthand_functions";
+import { n, safeDataUrl, tn } from "../../shorthand_functions";
 
 // Change title and icon of Somtoday when enabled
 export function browserSettings() {
@@ -17,7 +17,7 @@ export function browserSettings() {
                 if (n(element.dataset.modOriginalHref)) {
                     element.dataset.modOriginalHref = element.href;
                 }
-                element.href = get("icon");
+                element.href = safeDataUrl(get("icon"));
             } else if (!n(element.dataset.modOriginalHref)) {
                 element.href = element.dataset.modOriginalHref;
             }

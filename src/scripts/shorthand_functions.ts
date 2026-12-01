@@ -84,25 +84,27 @@ export function execute(
             // Report bug if user has given permission (when error happens)
             // Rate limit: 1 debug data request per 60 seconds
             // This is to prevent flooding the log
+            // Only skip the report; keep running the remaining functions
             if (
                 rateLimitDate != null &&
                 (Date.now() - rateLimitDate) / 1000 < 60
             ) {
-                return;
+                setTimeout(console.error.bind(console, e));
+                continue;
             }
             rateLimitDate = Date.now();
             const getFn = window.get;
             const boolsVal = getFn ? getFn("bools") : null;
+            // Only report when the user explicitly opted in
             if (
-                boolsVal == null ||
-                (window.location.origin.indexOf("leerling") !== -1 &&
-                    String(boolsVal).charAt(BOOL_INDEX.SHARE_DEBUG_DATA) ===
-                        "1")
+                boolsVal != null &&
+                window.location.origin.indexOf("leerling") !== -1 &&
+                String(boolsVal).charAt(BOOL_INDEX.SHARE_DEBUG_DATA) === "1"
             ) {
                 // TODO: replace with our own Somtoday Mod CE server
                 fetch(
                     `https://jonazwetsloot.nl/reporterror?product=${encodeURIComponent(`Somtoday Mod ${(window as any).platform || "Chromium"}`)}&function=${encodeURIComponent(element.name)}&cause=${encodeURIComponent(String(e))}&page=${encodeURIComponent(window.location.href.split("/").pop()?.split("?")[0] || "")}&productversion=${(window as any).version || ""}&settings=${boolsVal}`,
-                );
+                ).catch(() => {});
             }
             setTimeout(console.error.bind(console, e));
         }
@@ -121,6 +123,20 @@ String.prototype.replaceAt = function (
         this.substring(index + replacement.length)
     );
 };
+
+// Only base64 data URLs as produced by FileReader.readAsDataURL. These can't
+// contain quotes, brackets or other characters that break out of HTML or CSS.
+const DATA_URL_REGEX =
+    /^data:[a-z0-9.+/-]*(;[a-z0-9.+-]+=[a-z0-9.+-]+)*;base64,[a-z0-9+/]*=*$/i;
+
+export function isSafeDataUrl(value: unknown): value is string {
+    return typeof value === "string" && DATA_URL_REGEX.test(value);
+}
+
+// Returns the value if it is a safe data URL, otherwise an empty string
+export function safeDataUrl(value: unknown): string {
+    return isSafeDataUrl(value) ? value : "";
+}
 
 export function sanitizeString(str: string | null | undefined): string {
     if (str == null) {
@@ -146,6 +162,8 @@ export function waitForElement(
         const observer = new MutationObserver(() => {
             const el = document.querySelector(selector);
             if (el) {
+                observer.disconnect();
+                clearTimeout(timer);
                 resolve(el);
             }
         });
@@ -154,7 +172,7 @@ export function waitForElement(
             childList: true,
             subtree: true,
         });
-        setTimeout(() => {
+        const timer = setTimeout(() => {
             observer.disconnect();
             resolve(null);
         }, timeout);

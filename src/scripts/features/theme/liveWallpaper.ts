@@ -2,14 +2,22 @@ import { hexToRgb, rgbToHex } from "../../colors";
 import { get, set } from "../../save_version_management";
 import { id, n, tn, tryRemove } from "../../shorthand_functions";
 
-let liveWallpaperFrame: number | undefined;
+// One animation loop per canvas: the main wallpaper and the settings preview
+// each have their own, and restarting a canvas cancels its previous loop.
+const liveWallpaperFrames = new WeakMap<HTMLCanvasElement, number>();
+
+function cancelLoop(canvas: HTMLCanvasElement) {
+    const frame = liveWallpaperFrames.get(canvas);
+    if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+        liveWallpaperFrames.delete(canvas);
+    }
+}
 
 export function stopLiveWallpaper() {
-    if (liveWallpaperFrame) {
-        cancelAnimationFrame(liveWallpaperFrame);
-        liveWallpaperFrame = undefined;
-    }
-    tryRemove(id("mod-background-live"));
+    const canvas = id("mod-background-live") as HTMLCanvasElement | null;
+    if (canvas) cancelLoop(canvas);
+    tryRemove(canvas);
 }
 
 export function randomColor(offset = 0) {
@@ -39,6 +47,7 @@ export function startLiveWallpaper(
         preview ? "mod-live-preview" : "mod-background-live",
     ) as HTMLCanvasElement | null;
     if (!canvas) return;
+    cancelLoop(canvas);
     gl = canvas.getContext("webgl");
     if (!gl) return;
 
@@ -117,6 +126,11 @@ export function startLiveWallpaper(
 
     function render(now: number) {
         if (!gl || !canvas) return;
+        // Stop once the canvas is removed (e.g. settings closed)
+        if (!canvas.isConnected) {
+            liveWallpaperFrames.delete(canvas);
+            return;
+        }
         now *= 0.001; // convert to seconds
 
         // Resize if needed
@@ -154,9 +168,9 @@ export function startLiveWallpaper(
 
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-        liveWallpaperFrame = requestAnimationFrame(render);
+        liveWallpaperFrames.set(canvas, requestAnimationFrame(render));
     }
-    liveWallpaperFrame = requestAnimationFrame(render);
+    liveWallpaperFrames.set(canvas, requestAnimationFrame(render));
 }
 
 function initShaderProgram(

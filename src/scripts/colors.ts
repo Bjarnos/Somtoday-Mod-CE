@@ -136,8 +136,17 @@ function addNightTheme(): void {
         return;
     }
 
+    // Only continue once the theme block is rendered, so the toggle listener
+    // below isn't attached on every call while it's still missing
+    const blokDiv = document.querySelector("div.blok");
+    const darkDiv = blokDiv?.querySelector(
+        'div[data-gtm="instellingen-weergave-theme-dark-mode"]',
+    );
+    if (!blokDiv || !darkDiv) return;
+
     const toggle = cn("toggle-systeemvoorkeur", 0) as HTMLElement | null;
-    if (toggle) {
+    if (toggle && !toggle.dataset.modNightWired) {
+        toggle.dataset.modNightWired = "true";
         // Update system preferences state (might be unset or outdated otherwise)
         set(
             "autotheme",
@@ -190,12 +199,7 @@ function addNightTheme(): void {
     }
 
     // Insert night mode option
-    const blokDiv = document.querySelector("div.blok");
-    const darkDiv = blokDiv?.querySelector(
-        'div[data-gtm="instellingen-weergave-theme-dark-mode"]',
-    );
-    const darkImage = darkDiv?.getElementsByTagName("img")[0];
-    if (!blokDiv || !darkDiv) return;
+    const darkImage = darkDiv.getElementsByTagName("img")[0];
 
     const nightDiv = darkDiv.cloneNode(true) as HTMLElement;
     nightDiv.id = "mod-night-theme";
@@ -292,22 +296,29 @@ function addNightTheme(): void {
     });
 }
 
+// Tabs that already have an observer, so only one is created per tab
+const observedTabs = new WeakSet<Element>();
 const waitForTabs = new MutationObserver(() => {
     const tabs = document.querySelectorAll("sl-account-modal-tab");
     for (const tab of tabs) {
         const span = tab.querySelector("span");
-        if (span?.innerText.trim() === "Weergave") {
+        if (span?.textContent?.trim() === "Weergave") {
             if (tab.classList.contains("active")) {
                 addNightTheme();
             }
-
+            if (observedTabs.has(tab)) continue;
+            observedTabs.add(tab);
             const tabObserver = new MutationObserver(() => {
-                if (tab.classList.contains("active")) {
-                    addNightTheme();
+                if (!tab.isConnected) {
                     tabObserver.disconnect();
+                } else if (tab.classList.contains("active")) {
+                    addNightTheme();
                 }
             });
-            tabObserver.observe(tab, { attributes: true });
+            tabObserver.observe(tab, {
+                attributes: true,
+                attributeFilter: ["class"],
+            });
         }
     }
 });

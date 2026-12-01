@@ -1,5 +1,12 @@
 import { get } from "../../save_version_management";
-import { cn, id, n, tn, tryRemove } from "../../shorthand_functions";
+import {
+    cn,
+    id,
+    n,
+    safeDataUrl,
+    tn,
+    tryRemove,
+} from "../../shorthand_functions";
 
 // Add a menu bar on top of the page
 export function topMenu() {
@@ -44,7 +51,7 @@ export function topMenu() {
                 : '<img src="' +
                   (n(get("profilepic"))
                       ? cn("avatar", 0).getElementsByClassName("foto")[0].src
-                      : get("profilepic")) +
+                      : safeDataUrl(get("profilepic"))) +
                   '" />') +
             "</div>";
     }

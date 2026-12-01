@@ -318,7 +318,12 @@ export function modLogo() {
         const M = 3 + Math.floor((L + 40) / 44);
         const D = L + 28 - 31 * Math.floor(M / 4);
 
-        const easter = monthInt == M && (dayInt == D || dayInt == D + 1);
+        // Easter Monday can fall in the next month (Easter on 31 March)
+        const easterMonday = new Date(year, M - 1, D + 1);
+        const easter =
+            (monthInt == M && dayInt == D) ||
+            (monthInt == easterMonday.getMonth() + 1 &&
+                dayInt == easterMonday.getDate());
         const halloween = monthInt == 10 && dayInt > 25;
         const bevrijdingsdag = monthInt == 5 && dayInt == 5;
         const newyear =

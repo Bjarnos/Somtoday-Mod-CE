@@ -49,6 +49,8 @@ function fallbackKey(item: HTMLElement): string {
 
 function ownItem(item: HTMLElement): boolean {
     return (
+        // Local planning cards are clones, not real Somtoday appointments
+        !item.classList.contains("mod-local-appointment") &&
         !!item.querySelector(".bovenregel hmy-pill[color='positive']") &&
         !item.querySelector(".opacity-80")
     );
@@ -143,6 +145,15 @@ function addPicker(form: HTMLElement) {
     select(selected);
     location.insertAdjacentElement("afterend", row);
     const original = lastItem;
+    // Only treat this as editing `original` when the form opened prefilled.
+    // A new appointment form starts empty, even if an appointment was clicked
+    // earlier (otherwise that earlier appointment would be recoloured).
+    const titleInput = () =>
+        form.querySelector<HTMLInputElement>("#zp-titel")?.value.trim() || "";
+    let isEdit = titleInput() !== "";
+    setTimeout(() => {
+        if (!isEdit) isEdit = titleInput() !== "";
+    }, 300);
     const save = form.querySelector("hmy-button[label='Opslaan'] button");
     save?.addEventListener(
         "click",
@@ -158,7 +169,8 @@ function addPicker(form: HTMLElement) {
                 form.querySelectorAll(".tijd-row .dropdown-value"),
             ).map((el) => el.textContent?.trim() || "");
             if (!title || times.length !== 4) return;
-            if (original && ownItem(original)) saveColor(original, selected);
+            if (isEdit && original && ownItem(original))
+                saveColor(original, selected);
             pending = {
                 title,
                 location: place,

@@ -142,6 +142,15 @@ export function easterEggs() {
             if (e == null || typeof e.key !== "string") {
                 return;
             }
+            // Don't trigger easter eggs while typing (messages, search, homework...)
+            const target = e.target as HTMLElement | null;
+            if (
+                target?.closest?.(
+                    "input, textarea, select, [contenteditable]:not([contenteditable='false'])",
+                )
+            ) {
+                return;
+            }
 
             if (
                 !e.repeat &&

@@ -1,4 +1,5 @@
 import { get, storageReady } from "../../save_version_management";
+import { ariaLabelToDate } from "./customHomework";
 
 type Appointment = {
     id: string;
@@ -439,6 +440,29 @@ function openEditor(item?: Appointment) {
 }
 
 function getWeekDates(days: HTMLElement[]): string[] {
+    // Day view / narrow screens: the visible day isn't necessarily Monday, so
+    // read the real dates from the roster header. If that's not possible,
+    // show nothing rather than appointments on the wrong day.
+    if (days.length < 5) {
+        const headers = Array.from(
+            document.querySelectorAll<HTMLElement>(
+                "sl-rooster-week-header .dag",
+            ),
+        ).filter(visible);
+        if (headers.length === days.length) {
+            const headerDates = headers.map((header) =>
+                ariaLabelToDate(header),
+            );
+            if (
+                headerDates.every(
+                    (date) => date && !Number.isNaN(date.getTime()),
+                )
+            ) {
+                return headerDates.map((date) => dateKey(date as Date));
+            }
+        }
+        return days.map(() => "");
+    }
     const labels = Array.from(
         document.querySelectorAll<HTMLElement>("span, div, h2, h3, button"),
     ).filter(visible);

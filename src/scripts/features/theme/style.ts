@@ -1,5 +1,5 @@
 import { get } from "../../save_version_management";
-import { BOOL_INDEX, cn, n, tn } from "../../shorthand_functions";
+import { BOOL_INDEX, cn, n, safeDataUrl, tn } from "../../shorthand_functions";
 import { getGoogleFontsUrl } from "./fonts";
 import { highLightColor, menuColor, updateMenuColors } from "./themeManager";
 
@@ -56,7 +56,7 @@ export function style() {
             '<style class="mod-style">@import url("' +
                 getGoogleFontsUrl() +
                 '");@font-face{font-family:modCustomFont;src:url("' +
-                get("customfont") +
+                safeDataUrl(get("customfont")) +
                 '");}*{font-family:modCustomFont,"Open Sans",sans-serif !important;}</style>',
         );
     }
