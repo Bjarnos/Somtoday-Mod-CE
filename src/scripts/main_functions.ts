@@ -75,6 +75,7 @@ function christmasBookmark() {
     const existing = document.getElementById("mod-christmas-bookmark");
     if (
         !heading ||
+        document.documentElement.classList.contains("mod-apps-open") ||
         part("year") !== 2026 ||
         (month !== 12 && !(month === 11 && day >= 25)) ||
         (month === 12 && day > 26)
@@ -90,6 +91,7 @@ function christmasBookmark() {
         style.id = "mod-christmas-bookmark-style";
         style.textContent = `
             #mod-christmas-bookmark { position:fixed;left:0;top:96px;z-index:20;display:flex;align-items:center;width:fit-content;max-width:100vw;margin:0;border-radius:0 10px 10px 0;background:var(--bg-primary-weakest,#e2f1fc);color:var(--fg-on-neutral-none,#123654);box-shadow:0 0 0 1px var(--border-neutral-normal,#d0d9e3);overflow:hidden; }
+            :root.mod-apps-open #mod-christmas-bookmark { display:none!important; }
             #mod-christmas-bookmark button { border:0;background:var(--bg-elevated-none,#fff);color:#006bc9;font:inherit;font-size:17px;width:56px;height:56px;padding:0;display:grid;place-items:center;cursor:pointer;align-self:stretch;transition:background .2s;flex-shrink:0; }
             #mod-christmas-bookmark button:hover { background:var(--bg-primary-weakest,#e2f1fc); }
             #mod-christmas-bookmark button { overflow:hidden; }
