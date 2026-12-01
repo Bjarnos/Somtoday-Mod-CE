@@ -826,7 +826,17 @@ function renderAppointments(roster: HTMLElement) {
                 card.style.right = "auto";
                 card.style.width = `${Math.max(0, day.clientWidth - 15)}px`;
                 card.style.top = `${Math.max(0, startTop)}px`;
-                card.style.height = `${Math.max(20, (minutes(item.end) - minutes(item.start)) * scale - 4)}px`;
+                const height = Math.max(20, (minutes(item.end) - minutes(item.start)) * scale - 4);
+                card.style.height = `${height}px`;
+                if (height < 48) {
+                    card.classList.add("lp-compact");
+                    if (height < 32) card.classList.add("lp-single-line");
+                    card.style.setProperty("--lp-compact-font", `${Math.min(14, Math.max(10, Math.floor((height - 6) / 2)))}px`);
+                    for (const element of card.querySelectorAll<HTMLElement>(".titel, .locatie, .lp-native-pill, .lp-native-pill span")) {
+                        element.style.setProperty("font-size", "var(--lp-compact-font)", "important");
+                        element.style.setProperty("line-height", "1.1", "important");
+                    }
+                }
                 day.append(card);
                 continue;
             }
@@ -1290,6 +1300,11 @@ function installStyles() {
         .lp-detail-fields p { font-weight: 400; }
         #lp-details { width: min(600px, 100vw); font-family: inherit; font-size: 16px; line-height: 1.5; }
         #lp-details header { justify-content: flex-start; gap: 12px; padding: 16px; min-height: 64px; box-sizing: border-box; }
+        .mod-local-appointment.lp-compact { box-sizing: border-box; padding: 2px 6px !important; display: flex !important; flex-direction: column; justify-content: center; gap: 1px !important; overflow: hidden; min-height: 0 !important; }
+        .mod-local-appointment.lp-compact .bovenregel, .mod-local-appointment.lp-compact .onderregel { display: flex; align-items: center; min-height: 0 !important; margin: 0 !important; padding: 0 !important; line-height: 1.1; gap: 3px; }
+        .mod-local-appointment.lp-compact .titel, .mod-local-appointment.lp-compact .locatie { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mod-local-appointment.lp-compact .lp-native-pill { flex-shrink: 0; min-height: 0 !important; height: auto !important; padding: 1px 5px !important; margin: 0 !important; }
+        .mod-local-appointment.lp-single-line .onderregel { display: none !important; }
         #lp-details header strong { font-size: 20px; font-weight: 700; flex: 1; overflow-wrap: anywhere; }
         #lp-details .lp-detail-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: var(--bg-neutral-subtle, #e8ebee); font-size: 20px; }
         #lp-details .lp-detail-close { border: 0; padding: 0 4px; font-size: 34px; font-weight: 800; line-height: 1; color: #a4b0bb; }
