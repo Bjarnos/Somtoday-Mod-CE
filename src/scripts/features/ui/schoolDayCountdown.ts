@@ -4,7 +4,7 @@ type Lesson = { start: number; end: number; cancelled: boolean };
 let lessons: Lesson[] | null = null;
 let loadedDate = "";
 let initialized = false;
-const cacheKey = "mod-school-day-countdown-v2";
+const cacheKey = "mod-school-day-countdown-v3";
 let cacheChecked = "";
 
 function enabled() {
@@ -74,9 +74,17 @@ function readRoster(doc: Document): boolean {
     );
     const result: Lesson[] = [];
     for (const item of items) {
+        const pills = Array.from(item.querySelectorAll("hmy-pill"));
+        const unselected = pills.some((pill) =>
+            /^(?:keuze|\d+\s+opties?|inschrijven|niet ingeschreven)$/i.test(
+                pill.textContent?.trim() || "",
+            ),
+        );
+        if (unselected) continue;
         if (
             item.querySelector(".bovenregel hmy-pill[color='positive']") &&
-            !item.querySelector(".opacity-80")
+            !item.querySelector(".opacity-80") &&
+            !pills.some((pill) => /^(?:ingeschreven|\d+e\s+\d{1,2}:\d{2})$/i.test(pill.textContent?.trim() || ""))
         )
             continue;
         const label = item.getAttribute("aria-label") || "";
