@@ -16,6 +16,33 @@ export function easterEggs() {
             "beforeend",
             `
         <style id="mod-easter-eggs">
+            #mod-spekkoek { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2147483647; }
+            #mod-spekkoek .spekkoek-flight { position: absolute; left: 0; top: 0; width: clamp(150px, 23vw, 320px); animation: spekkoek-flight 4.5s linear both; }
+            #mod-spekkoek .spekkoek-cake { width: 100%; filter: drop-shadow(0 12px 12px #42240b55); animation: spekkoek-spin 4.5s ease-in-out both; }
+            #mod-spekkoek .spekkoek-crumb { position: absolute; left: 35%; top: 55%; width: var(--crumb-size); height: var(--crumb-size); border-radius: 35%; background: var(--crumb-color); animation: spekkoek-crumb .85s ease-out infinite; animation-delay: var(--crumb-delay); }
+            @keyframes spekkoek-flight {
+                0% { transform: translate(-340px, 68vh); }
+                24% { transform: translate(22vw, 23vh); }
+                49% { transform: translate(48vw, 45vh); }
+                74% { transform: translate(73vw, 12vh); }
+                100% { transform: translate(calc(100vw + 30px), 56vh); }
+            }
+            @keyframes spekkoek-spin {
+                0% { transform: rotate(-24deg) scale(.8); }
+                24% { transform: rotate(12deg) scale(1.05); }
+                49% { transform: rotate(370deg) scale(.92); }
+                74% { transform: rotate(345deg) scale(1.08); }
+                100% { transform: rotate(400deg) scale(.8); }
+            }
+            @keyframes spekkoek-crumb {
+                from { opacity: .9; transform: translate(0,0) rotate(0); }
+                to { opacity: 0; transform: translate(var(--crumb-x),var(--crumb-y)) rotate(150deg) scale(.3); }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                #mod-spekkoek .spekkoek-flight { animation: none; left: 50%; top: 50%; transform: translate(-50%,-50%); }
+                #mod-spekkoek .spekkoek-cake, #mod-spekkoek .spekkoek-crumb { animation: none; }
+                #mod-spekkoek .spekkoek-crumb { display: none; }
+            }
             @media (max-width:767px) {
                 #mod-logo-inserted,
                 #mod-logo-hat {
@@ -116,9 +143,18 @@ export function easterEggs() {
         let nKey = 0;
         let p = 0;
         let ragmannetjeIndex = 0;
+        let spekkoekKeys = "";
         document.addEventListener("keydown", (e) => {
-            if (e == null || e.key == null) {
+            if (e == null || typeof e.key !== "string") {
                 return;
+            }
+
+            if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+                spekkoekKeys = (spekkoekKeys + e.key.toLowerCase()).slice(-8);
+                if (spekkoekKeys === "spekkoek") {
+                    spekkoekKeys = "";
+                    showSpekkoek();
+                }
             }
 
             const konamikeys = [
@@ -286,6 +322,43 @@ export function easterEggs() {
     if (tn("body", 0).classList.contains("easter-egg-shaking")) {
         easterEggShake();
     }
+}
+
+function showSpekkoek() {
+    document.getElementById("mod-spekkoek")?.remove();
+    const overlay = document.createElement("div");
+    overlay.id = "mod-spekkoek";
+    overlay.setAttribute("role", "img");
+    overlay.setAttribute("aria-label", "Een vliegend stukje spekkoek");
+    const flight = document.createElement("div");
+    flight.className = "spekkoek-flight";
+    const layers = Array.from({ length: 14 }, (_, i) => {
+        const y = 52 + i * 7;
+        const color = i % 2 ? "#70401f" : "#eac17b";
+        const side = i % 2 ? "#4b2817" : "#c89550";
+        return `<path d="M22 ${y} L175 ${y + 22} V${y + 29} L22 ${y + 7}Z" fill="${color}"/><path d="M175 ${y + 22} L275 ${y - 19} V${y - 12} L175 ${y + 29}Z" fill="${side}"/>`;
+    }).join("");
+    flight.innerHTML = `<svg class="spekkoek-cake" viewBox="0 0 300 190" aria-hidden="true">
+        <defs><linearGradient id="spekkoek-top" x2="0.8" y2="1"><stop stop-color="#b7793e"/><stop offset="1" stop-color="#623719"/></linearGradient></defs>
+        ${layers}
+        <path d="M22 52 L120 10 Q205 12 275 33 L175 74Z" fill="url(#spekkoek-top)" stroke="#75431f" stroke-width="1.5"/>
+        <path d="M30 52 L175 72 L267 34" fill="none" stroke="#f4d39b" stroke-opacity=".5" stroke-width="2"/>
+        <path d="M22 150 L175 172 L275 131" fill="none" stroke="#4c2917" stroke-width="2"/>
+        ${Array.from({ length: 36 }, (_, i) => `<circle cx="${35 + (i * 37 % 125)}" cy="${60 + (i * 19 % 84) + (i * 37 % 125) * .14}" r=".8" fill="#4a2718" opacity=".22"/>`).join("")}
+    </svg>`;
+    for (let i = 0; i < 16; i++) {
+        const crumb = document.createElement("span");
+        crumb.className = "spekkoek-crumb";
+        crumb.style.setProperty("--crumb-size", `${3 + Math.random() * 5}px`);
+        crumb.style.setProperty("--crumb-color", i % 2 ? "#a56832" : "#edc480");
+        crumb.style.setProperty("--crumb-x", `${-45 - Math.random() * 130}px`);
+        crumb.style.setProperty("--crumb-y", `${-40 + Math.random() * 100}px`);
+        crumb.style.setProperty("--crumb-delay", `${i * .06}s`);
+        flight.prepend(crumb);
+    }
+    overlay.append(flight);
+    document.body.append(overlay);
+    window.setTimeout(() => overlay.remove(), 4600);
 }
 
 function showRagmannetje() {
