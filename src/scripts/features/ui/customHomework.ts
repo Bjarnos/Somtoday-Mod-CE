@@ -889,7 +889,7 @@ function integrateDayTasks(day: HTMLElement) {
         const trigger = label.closest(".card.dagitems") || label.parentElement || label;
         trigger.addEventListener("click", () => {
             activeTaskDay = day;
-            requestAnimationFrame(syncNativeTaskPanel);
+            queueMicrotask(syncNativeTaskPanel);
         }, true);
     }
     if (!taskObserver) {
@@ -908,12 +908,12 @@ function syncNativeTaskPanel() {
     if (!store) return;
     const heading = document.querySelector<HTMLElement>(".dagtaken-titel");
     const panel = heading?.closest(".container")?.querySelector<HTMLElement>("sl-rooster-huiswerk-dropdown-items .dagitems");
-    if (!panel || !heading?.getClientRects().length) return;
+    if (!panel) return;
     let list = panel.querySelector<HTMLElement>(".mod-native-day-tasks");
-    if (!list && store.childElementCount) {
+    const newList = !list && store.childElementCount > 0;
+    if (newList) {
         list = document.createElement("div");
         list.className = "mod-native-day-tasks";
-        panel.append(list);
     }
     if (!list) return;
     for (const card of Array.from(store.children)) {
@@ -936,6 +936,7 @@ function syncNativeTaskPanel() {
         });
         list.append(copy);
     }
+    if (newList) panel.append(list);
     for (const copy of Array.from(list.children)) {
         const key = copy.className.split(" ").find(name => name.startsWith("mod-homework-"));
         if (!key || !store.querySelector("." + key)) copy.remove();
