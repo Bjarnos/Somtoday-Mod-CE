@@ -195,14 +195,11 @@ export function showChangelog(manual = false) {
                 "Voor deze versie zijn nog geen release-notities toegevoegd.";
         }
     }
-    let locked = !manual;
-    let countdown: ReturnType<typeof setInterval> | undefined;
     dialog.addEventListener("close", () => {
-        clearInterval(countdown);
         dialog.remove();
     });
     const close = () => {
-        if (locked || dialog.classList.contains("cl-closing")) return;
+        if (dialog.classList.contains("cl-closing")) return;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             dialog.close();
             return;
@@ -218,28 +215,8 @@ export function showChangelog(manual = false) {
     document.body.append(dialog);
     dialog.showModal();
     const doneButton = dialog.querySelector<HTMLButtonElement>(".cl-done");
-    if (manual && doneButton) {
-        doneButton.textContent = "Sluiten";
-    } else if (doneButton) {
-        const unlockAt = performance.now() + 3000;
-        doneButton.disabled = true;
-        doneButton.textContent = "Verder naar Somtoday (3)";
-        countdown = setInterval(() => {
-            const remaining = Math.max(
-                0,
-                Math.ceil((unlockAt - performance.now()) / 1000),
-            );
-            if (remaining > 0) {
-                doneButton.textContent = `Verder naar Somtoday (${remaining})`;
-                return;
-            }
-            clearInterval(countdown);
-            locked = false;
-            doneButton.disabled = false;
-            doneButton.textContent = "Verder naar Somtoday";
-        }, 100);
-    } else {
-        locked = false;
+    if (doneButton) {
+        doneButton.textContent = manual ? "Sluiten" : "Verder naar Somtoday";
     }
     dialog
         .querySelector<HTMLElement>("#mod-ce-changelog-title")
