@@ -20,6 +20,7 @@ type Note = {
 let notes: Note[] = [];
 let loaded = false;
 let anchor: HTMLElement | null = null;
+let expanded = false;
 
 let editor: HTMLDialogElement | null = null;
 let draggedId: string | null = null;
@@ -342,58 +343,33 @@ function render() {
         });
     }
 }
+function setExpanded(open: boolean) {
+    expanded = open;
+    const panel = document.getElementById("mod-sticky-notes");
+    const toggle = document.getElementById("mod-sticky-toggle");
+    panel?.classList.toggle("sn-open", open);
+    panel?.toggleAttribute("inert", !open);
+    panel?.setAttribute("aria-hidden", String(!open));
+    toggle?.setAttribute("aria-expanded", String(open));
+    anchor?.classList.toggle("sn-dashboard-open", open);
+    if (!open) closeMenus();
+}
 function remove() {
     clearDrag();
+    anchor?.classList.remove("sn-dashboard", "sn-dashboard-open");
     document.getElementById("mod-sticky-notes")?.remove();
+    document.getElementById("mod-sticky-toggle")?.remove();
     anchor = null;
+    expanded = false;
     editor?.close();
 }
 function position() {
     const panel = document.getElementById("mod-sticky-notes");
     if (!panel || !anchor?.isConnected) return;
     const header = document.querySelector("sl-header");
-    const top = Math.max(
-        0,
-        Math.min(
-            window.innerHeight - 80,
-            header?.getBoundingClientRect().bottom || 0,
-        ),
-    );
-    const viewport = document.documentElement.clientWidth;
-    const news = Array.from(anchor.querySelectorAll<HTMLElement>("*")).find(
-        (el) =>
-            el.children.length === 0 &&
-            el.textContent?.trim() === "Nieuwsberichten",
-    );
-    const search = anchor.querySelector<HTMLElement>(
-        "input[type=search], input[placeholder*=Zoeken]",
-    );
-    const grade = anchor.querySelector("sl-laatsteresultaten");
-    const bounds = anchor.getBoundingClientRect();
-    const contentRight = Math.max(
-        grade?.getBoundingClientRect().right || 0,
-        search?.getBoundingClientRect().right || 0,
-        news?.getBoundingClientRect().right || 0,
-    );
-    const right =
-        contentRight > bounds.left && contentRight < viewport - 40
-            ? contentRight
-            : bounds.right;
-    const available = viewport - right - 24;
-    const width = Math.min(
-        420,
-        Math.round(viewport * 0.222),
-        Math.floor(available),
-    );
-    const inline = width < 240;
-    panel.classList.toggle("sn-inline", inline);
+    const top = Math.max(0, header?.getBoundingClientRect().bottom || 0);
     panel.style.setProperty("--sn-top", `${top}px`);
-    panel.style.setProperty("--sn-width", `${Math.max(240, width)}px`);
-    if (inline) {
-        if (panel.previousElementSibling !== anchor) anchor.after(panel);
-    } else if (panel.parentElement !== document.body) {
-        document.body.append(panel);
-    }
+    anchor.classList.add("sn-dashboard");
 }
 export function stickyNotes() {
     if (window.top !== window) return;
@@ -455,7 +431,12 @@ export function stickyNotes() {
         const add = button("Notitie toevoegen", "+", () => openEditor());
         add.className = "sn-add";
         (panel.querySelector(".sn-heading") as HTMLElement).append(add);
-        document.body.append(panel);
+        const toggle = button("Sticky Notes", "", () => setExpanded(!expanded));
+        toggle.id = "mod-sticky-toggle";
+        toggle.setAttribute("aria-controls", panel.id);
+        toggle.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5c542" d="M3 3h18v13l-5 5H3z"/><path fill="#dca51d" d="M16 21v-5h5"/><path stroke="#b48b18" stroke-linecap="round" d="M7 8h10M7 12h7"/></svg>';
+        document.body.append(panel, toggle);
+        setExpanded(false);
         render();
     }
     position();
@@ -538,5 +519,17 @@ style.textContent = `
 @keyframes sn-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
 #mod-sticky-notes.sn-inline { position:relative; top:auto; right:auto; bottom:auto; width:auto; max-width:760px; margin:16px auto; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:10px; }
 @media(prefers-reduced-motion:reduce) { #mod-sticky-notes,#mod-sticky-notes *,#mod-sticky-editor { animation:none!important; transition:none!important; } }
+`;
+style.textContent += `
+#mod-sticky-notes { width:min(var(--sn-width),calc(100vw - 56px)); transform:translateX(100%); visibility:hidden; pointer-events:none; animation:none; transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s; }
+#mod-sticky-notes.sn-open { transform:translateX(0); visibility:visible; pointer-events:auto; transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s; }
+#mod-sticky-toggle { position:fixed; right:0; top:96px; z-index:21; width:56px; height:56px; display:grid; place-items:center; padding:0; border:0; border-radius:10px 0 0 10px; background:var(--bg-elevated-none,#fff); box-shadow:0 0 0 1px var(--border-neutral-normal,#d0d9e3); cursor:pointer; transition:right .35s cubic-bezier(.2,.8,.2,1),background .2s; }
+#mod-sticky-toggle[aria-expanded=true] { right:min(var(--sn-width),calc(100vw - 56px)); }
+#mod-sticky-toggle:hover { background:var(--bg-primary-weakest,#e2f1fc); }
+#mod-sticky-toggle svg { transition:transform .2s; }
+#mod-sticky-toggle:hover svg { transform:rotate(-8deg); }
+.sn-dashboard { box-sizing:border-box; transition:padding-right .35s cubic-bezier(.2,.8,.2,1); }
+@media(min-width:900px) { .sn-dashboard.sn-dashboard-open { padding-right:var(--sn-width); } }
+@media(prefers-reduced-motion:reduce) { #mod-sticky-notes,#mod-sticky-toggle,.sn-dashboard { transition:none!important; } }
 `;
 document.head.append(style);
