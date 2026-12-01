@@ -84,7 +84,11 @@ function readRoster(doc: Document): boolean {
         if (
             item.querySelector(".bovenregel hmy-pill[color='positive']") &&
             !item.querySelector(".opacity-80") &&
-            !pills.some((pill) => /^(?:ingeschreven|\d+e\s+\d{1,2}:\d{2})$/i.test(pill.textContent?.trim() || ""))
+            !pills.some((pill) =>
+                /^(?:ingeschreven|\d+e\s+\d{1,2}:\d{2})$/i.test(
+                    pill.textContent?.trim() || "",
+                ),
+            )
         )
             continue;
         const label = item.getAttribute("aria-label") || "";
