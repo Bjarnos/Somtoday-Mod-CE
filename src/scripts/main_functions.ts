@@ -310,22 +310,33 @@ export function modInit() {
     // Execute pageUpdate when page changes
     function addMutationObserver() {
         // If the page panel changes, do pageUpdate.
-        const pageobserver = new MutationObserver(() => {
-            if (!busy) {
-                setTimeout(() => {
-                    execute([pageUpdate]);
-                }, 5);
-            }
+        let pending = false;
+        const scheduleUpdate = () => {
+            if (pending) return;
+            pending = true;
+            requestAnimationFrame(() => {
+                pending = false;
+                execute([pageUpdate]);
+            });
+        };
+        const pageobserver = new MutationObserver((records) => {
+            if (busy) return;
+            if (records.some(({ target }) =>
+                !(target instanceof Element ? target : target.parentElement)
+                    ?.closest("#mod-christmas-bookmark, #mod-christmas-room, #mod-winter-snow, #mod-sticky-notes")
+            )) scheduleUpdate();
         });
         pageobserver.observe(tn("html", 0), {
             attributes: false,
             subtree: true,
             childList: true,
         });
+        let themeClass = document.documentElement.className;
         const darkModeObserver = new MutationObserver(() => {
-            setTimeout(() => {
-                execute([updateCssVariables]);
-            }, 5);
+            const next = document.documentElement.className;
+            if (next === themeClass) return;
+            themeClass = next;
+            execute([updateCssVariables]);
         });
         darkModeObserver.observe(tn("html", 0), {
             attributes: true,
@@ -333,7 +344,7 @@ export function modInit() {
             childList: false,
         });
         window.addEventListener("click", () => {
-            pageUpdate(false, true);
+            scheduleUpdate();
         });
     }
 
