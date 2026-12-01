@@ -491,9 +491,11 @@ function styleChristmasMessages() {
     }
     if (!christmasEnabled() || !document.querySelector(".berichten-lijst"))
         return;
-    for (const element of (document.querySelector("sl-main-content") || document.querySelector("sl-root") || document).querySelectorAll<HTMLElement>(
-        "p,span,div",
-    )) {
+    for (const element of (
+        document.querySelector("sl-main-content") ||
+        document.querySelector("sl-root") ||
+        document
+    ).querySelectorAll<HTMLElement>("p,span,div")) {
         if (
             element.children.length > 3 ||
             !/^selecteer of maak nieuw bericht$/i.test(
@@ -548,9 +550,14 @@ export function christmasTheme() {
     const enabled = christmasEnabled();
     document.documentElement.classList.toggle("mod-christmas", enabled);
     const home = document.querySelector("sl-home, sl-start");
-    const onStart = !!home && home.getClientRects().length > 0 &&
+    const onStart =
+        !!home &&
+        home.getClientRects().length > 0 &&
         !document.documentElement.classList.contains("mod-apps-open");
-    document.documentElement.classList.toggle("mod-christmas-start", enabled && onStart);
+    document.documentElement.classList.toggle(
+        "mod-christmas-start",
+        enabled && onStart,
+    );
 
     if (enabled && !document.getElementById("mod-christmas-room")) {
         const layer = document.createElement("div");
