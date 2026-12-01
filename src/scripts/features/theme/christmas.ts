@@ -460,9 +460,10 @@ function installOption() {
         );
     }
     const enabled = christmasEnabled();
-    option.setAttribute("aria-checked", String(enabled));
+    if (option.getAttribute("aria-checked") !== String(enabled))
+        option.setAttribute("aria-checked", String(enabled));
     const radio = option.querySelector("input");
-    if (radio) radio.checked = enabled;
+    if (radio && radio.checked !== enabled) radio.checked = enabled;
     group.classList.toggle("mod-christmas-selected", enabled);
     if (enabled) {
         for (const native of group.querySelectorAll<HTMLElement>(
@@ -488,7 +489,7 @@ function styleChristmasMessages() {
     }
     if (!christmasEnabled() || !document.querySelector(".berichten-lijst"))
         return;
-    for (const element of document.querySelectorAll<HTMLElement>(
+    for (const element of (document.querySelector("sl-main-content") || document.querySelector("sl-root") || document).querySelectorAll<HTMLElement>(
         "p,span,div",
     )) {
         if (
