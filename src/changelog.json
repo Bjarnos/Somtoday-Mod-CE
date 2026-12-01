@@ -4,12 +4,12 @@
         "intro": "Bedankt dat je Somtoday Mod CE gebruikt!",
         "changes": [
             {
-                "icon": "gear",
+                "icon": "bug",
                 "title": "Bugfix-patch",
                 "description": "In deze update zijn veel bugs opgelost op basis van jullie feedback. Onder andere Zelf plannen, Sticky Notes, Grade Privacy en de kerstcountdown zijn verbeterd."
             },
             {
-                "icon": "clock",
+                "icon": "wifi",
                 "title": "Minder lag",
                 "description": "De mod is geoptimaliseerd, waardoor het wisselen tussen pagina’s soepeler verloopt, ook met feestelijke thema’s. Enige vertraging kan nog voorkomen door de werking van Somtoday zelf."
             },
