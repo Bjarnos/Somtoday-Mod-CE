@@ -22,6 +22,8 @@ type Release = {
 const releases: Record<string, Release> = changelog;
 
 const icons: Record<string, string> = {
+    bug: '<rect x="7" y="7" width="10" height="14" rx="5"/><path d="M9 7V5a3 3 0 0 1 6 0v2M9 3 7 1m8 2 2-2M3 9l4 2m10 0 4-2M3 15h4m10 0h4M4 21l4-3m8 0 4 3M12 12v9"/>',
+    wifi: '<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/>',
     christmasCountdown:
         '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2h8"/>',
     sticky: '<path d="M4 3h16a1 1 0 0 1 1 1v11l-6 6H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M15 21v-6h6M7 8h10M7 12h6"/>',
