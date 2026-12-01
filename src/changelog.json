@@ -4,31 +4,6 @@
         "intro": "Bedankt dat je Somtoday Mod CE gebruikt!",
         "changes": [
             {
-                "icon": "christmas",
-                "title": "Kerstthema",
-                "description": "Breng de kerstsfeer naar Somtoday met een geanimeerde kerstkamer, sneeuw en feestelijke kleuren. Beschikbaar tot 1 januari."
-            },
-            {
-                "icon": "sticky",
-                "title": "Sticky Notes",
-                "description": "Maak maximaal vijf persoonlijke notities op je startpagina. Kies een kleur, pin belangrijke notities vast en versleep ze om de volgorde te wijzigen. Aanpasbaar via Mod-instellingen > Startpagina."
-            },
-            {
-                "icon": "chart",
-                "title": "Vernieuwde cijfercalculator",
-                "description": "Bereken direct welk cijfer je nodig hebt of wat je nieuwe gemiddelde wordt. Met duidelijkere resultaten, verbeterde cijferanalyse en een overzichtelijke grafiek."
-            },
-            {
-                "icon": "calendar",
-                "title": "Zelf plannen",
-                "description": "Maak eigen roosterafspraken als je school deze functie niet aanbiedt. Standaard uitgeschakeld, te activeren via de mod-instellingen -> Rooster."
-            },
-            {
-                "icon": "christmasCountdown",
-                "title": "Kerst countdown",
-                "description": "Tel samen af tot kerst met de feestelijke countdown op je startpagina!"
-            },
-            {
                 "icon": "gear",
                 "title": "Bugfix-patch",
                 "description": "In deze update zijn veel bugs opgelost op basis van jullie feedback. Onder andere Zelf plannen, Sticky Notes, Grade Privacy en de kerstcountdown zijn verbeterd."
