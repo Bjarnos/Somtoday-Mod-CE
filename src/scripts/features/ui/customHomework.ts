@@ -63,20 +63,9 @@ export function customHomework() {
         }
         // ROOSTER
         if (tn("sl-rooster-week-header", 0)) {
-            // Remove old custom homework first (might belong to different week)
-            const elements = document.querySelectorAll(
-                "sl-rooster-week-header .mod-huiswerk",
-            );
-            elements.forEach((el) => {
-                el.remove();
-            });
-            // Then add new custom homework
-            index = 0;
-            for (const element of tn(
-                "sl-rooster-week-header",
-                0,
-            ).getElementsByClassName("dag")) {
-                index = customHomeworkInner(element, index, startIndex);
+            for (const element of tn("sl-rooster-week-header", 0).getElementsByClassName("dag")) {
+                customHomeworkInner(element, 0, startIndex);
+                integrateDayTasks(element);
             }
         }
     } else if (!homeworkBusy) {
@@ -257,7 +246,8 @@ function customHomeworkInner(
             ? element.nextElementSibling
             : element,
     );
-    const isWeek = !n(element.getElementsByClassName("header")[0]);
+    const inRoster = !!element.closest("sl-rooster-week-header");
+    const isWeek = !inRoster && !n(element.getElementsByClassName("header")[0]);
     if (n(element.getElementsByClassName("mod-add-homework")[0])) {
         element.insertAdjacentHTML(
             "beforeend",
@@ -482,7 +472,7 @@ function customHomeworkInner(
                             )[0];
                 }
                 if (!n(insertElement)) {
-                    const noMoving = element
+                    const noMoving = inRoster || element
                         .getElementsByTagName("sl-studiewijzer-items")[0]
                         ?.classList.contains("mod-rooster");
                     insertElement.insertAdjacentHTML(
@@ -570,6 +560,7 @@ function customHomeworkInner(
                                 });
                             homeworkBusy = false;
                         }
+                        if (inRoster) integrateDayTasks(element);
                         closeModMessage();
                     }
                     homeworkItem.addEventListener("click", () => {
@@ -652,6 +643,7 @@ function customHomeworkInner(
                                         e.remove();
                                     });
                                 homeworkBusy = false;
+                                if (inRoster) integrateDayTasks(element);
                                 closeModMessage();
                             },
                         );
@@ -835,6 +827,7 @@ function customHomeworkInner(
                                 }
                             }
                             set("homework", JSON.stringify(homework));
+                            if (inRoster) integrateDayTasks(element);
                         });
                 }
             } else if (homework[i].returning == "0" && lastShown != 0) {
@@ -854,4 +847,58 @@ function customHomeworkInner(
         }
     }
     return lastShown;
+}
+
+function integrateDayTasks(day: HTMLElement) {
+    const cards = Array.from(day.querySelectorAll<HTMLElement>(".mod-huiswerk:not(.mod-placeholder)"));
+    const native = Array.from(day.querySelectorAll<HTMLElement>("button, [role=button], hmy-button, span"))
+        .find(node => !node.closest(".mod-day-tasks, .mod-huiswerk") && /^\d+\s*\/\s*\d+\s+ta(?:ak|ken)$/i.test(node.textContent?.trim() || "") && node.children.length === 0);
+    const trigger = native?.closest<HTMLElement>("button, [role=button], hmy-button") || native;
+    let group = day.querySelector<HTMLElement>(".mod-day-tasks");
+    if (!cards.length) {
+        group?.remove();
+        return;
+    }
+    if (!group) {
+        group = document.createElement("div");
+        group.className = "mod-day-tasks";
+        group.style.cssText = "position:relative;width:100%;";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mod-day-tasks-toggle";
+        button.style.cssText = "width:100%;text-align:left;border:1px solid var(--border-neutral-normal,#d0d9e3);border-radius:6px;padding:8px 12px;background:var(--bg-elevated-none,#fff);color:var(--fg-primary-normal,#006bc9);cursor:pointer;font:inherit;";
+        button.setAttribute("aria-expanded", "false");
+        const panel = document.createElement("div");
+        panel.className = "mod-day-tasks-panel";
+        panel.hidden = true;
+        panel.style.cssText = "position:absolute;top:100%;left:0;right:0;z-index:30;padding:12px;border-radius:12px;background:var(--bg-elevated-none,#fff);box-shadow:0 4px 16px #0002;border:1px solid var(--border-neutral-normal,#ddd);";
+        const title = document.createElement("strong");
+        title.textContent = "Dagtaken";
+        panel.append(title);
+        button.addEventListener("click", event => {
+            event.stopPropagation();
+            panel.hidden = !panel.hidden;
+            button.setAttribute("aria-expanded", String(!panel.hidden));
+        });
+        group.append(button, panel);
+        day.append(group);
+    }
+    const panel = group.querySelector<HTMLElement>(".mod-day-tasks-panel")!;
+    const button = group.querySelector<HTMLButtonElement>(".mod-day-tasks-toggle")!;
+    const count = cards.filter(card => card.classList.contains("mod-huiswerk-done")).length;
+    const label = count + "/" + cards.length + (cards.length === 1 ? " taak" : " taken") + " ▾";
+    if (button.textContent !== label) button.textContent = label;
+    for (const card of cards) {
+        if (card.parentElement !== panel) panel.append(card);
+    }
+    // When Somtoday has opened its own task list, move the existing cards into it.
+    const heading = Array.from(document.querySelectorAll<HTMLElement>("h2,h3,h4,strong,span,div"))
+        .find(node => node.children.length === 0 && node.textContent?.trim() === "Dagtaken" && !node.closest(".mod-day-tasks") && node.getClientRects().length > 0);
+    if (trigger && heading && trigger.getAttribute("aria-expanded") === "true") {
+        const list = heading.parentElement;
+        if (list) {
+            for (const card of cards) list.append(card);
+            group.hidden = true;
+        }
+    } else group.hidden = false;
 }
