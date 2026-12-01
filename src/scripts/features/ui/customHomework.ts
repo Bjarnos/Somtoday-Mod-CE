@@ -865,11 +865,10 @@ function integrateDayTasks(day: HTMLElement) {
     for (const card of day.querySelectorAll<HTMLElement>(".mod-huiswerk:not(.mod-placeholder)")) {
         if (!store.contains(card)) store.append(card);
     }
-    const label = Array.from(day.querySelectorAll<HTMLElement>("*")).find(node =>
-        node.children.length === 0 && !node.closest(".mod-day-task-store") &&
-        /^\d+\s*\/\s*\d+\s+ta(?:ak|ken)$/i.test(node.textContent?.trim() || "")
-    );
+    const label = day.querySelector<HTMLElement>(".card.dagitems .content p.text");
     if (!label) return;
+    const counter = Array.from(label.childNodes).find(node => node.nodeType === Node.TEXT_NODE && /\d+\s*\/\s*\d+/.test(node.textContent || ""));
+    if (!counter) return;
     const current = label.textContent!.trim();
     if (label.dataset.modTaskLabel !== current) label.dataset.modNativeTaskLabel = current;
     const match = label.dataset.modNativeTaskLabel?.match(/(\d+)\s*\/\s*(\d+)/);
@@ -879,11 +878,15 @@ function integrateDayTasks(day: HTMLElement) {
         const total = Number(match[2]) + cards.length;
         const next = (Number(match[1]) + done) + "/" + total + (total === 1 ? " taak" : " taken");
         label.dataset.modTaskLabel = next;
-        if (current !== next) label.textContent = next;
+        if (current !== next) {
+            counter.textContent = " " + (Number(match[1]) + done) + "/" + total;
+            const postfix = label.querySelector(".taken-postfix");
+            if (postfix) postfix.textContent = total === 1 ? " taak" : " taken";
+        }
     }
     if (!label.dataset.modTaskBound) {
         label.dataset.modTaskBound = "1";
-        const trigger = label.closest("button, [role=button], hmy-button") || label.parentElement || label;
+        const trigger = label.closest(".card.dagitems") || label.parentElement || label;
         trigger.addEventListener("click", () => {
             activeTaskDay = day;
             requestAnimationFrame(syncNativeTaskPanel);
@@ -897,13 +900,15 @@ function integrateDayTasks(day: HTMLElement) {
 }
 
 function syncNativeTaskPanel() {
-    if (!activeTaskDay?.isConnected) return;
+    if (!activeTaskDay?.isConnected || get("bools").charAt(BOOL_INDEX.CUSTOM_HOMEWORK) !== "1") {
+        document.querySelectorAll(".mod-native-day-tasks").forEach(node => node.remove());
+        return;
+    }
     const store = dayTaskCards.get(activeTaskDay);
     if (!store) return;
-    const heading = Array.from(document.querySelectorAll<HTMLElement>("h2,h3,h4,strong,span,div"))
-        .find(node => node.children.length === 0 && node.textContent?.trim() === "Dagtaken" && node.getClientRects().length > 0);
-    if (!heading?.parentElement) return;
-    const panel = heading.parentElement;
+    const heading = document.querySelector<HTMLElement>(".dagtaken-titel");
+    const panel = heading?.closest(".container")?.querySelector<HTMLElement>("sl-rooster-huiswerk-dropdown-items .dagitems");
+    if (!panel || !heading?.getClientRects().length) return;
     let list = panel.querySelector<HTMLElement>(".mod-native-day-tasks");
     if (!list && store.childElementCount) {
         list = document.createElement("div");
@@ -914,7 +919,14 @@ function syncNativeTaskPanel() {
     for (const card of Array.from(store.children)) {
         const copy = card.cloneNode(true) as HTMLElement;
         const key = card.className.split(" ").find(name => name.startsWith("mod-homework-"));
-        if (!key || list.querySelector("." + key)) continue;
+        if (!key) continue;
+        const existing = list.querySelector<HTMLElement>("." + key);
+        if (existing) {
+            if (existing.innerHTML !== card.innerHTML) existing.innerHTML = card.innerHTML;
+            existing.classList.toggle("mod-huiswerk-done", card.classList.contains("mod-huiswerk-done"));
+            existing.style.borderLeftColor = (card as HTMLElement).style.borderLeftColor;
+            continue;
+        }
         copy.addEventListener("click", event => {
             event.stopPropagation();
             if ((event.target as Element).closest(".mod-huiswerk > div")) {
