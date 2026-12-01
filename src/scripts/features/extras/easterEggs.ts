@@ -17,25 +17,16 @@ export function easterEggs() {
             `
         <style id="mod-easter-eggs">
             #mod-spekkoek { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2147483647; }
-            #mod-spekkoek .spekkoek-flight { position: absolute; left: 0; top: 0; width: clamp(150px, 23vw, 320px); animation: spekkoek-flight 5.5s cubic-bezier(.35,.05,.65,.95) both; }
-            #mod-spekkoek .spekkoek-cake { width: 100%; filter: drop-shadow(0 12px 12px #42240b55); animation: spekkoek-spin 5.5s ease-in-out both; }
-            #mod-spekkoek .spekkoek-crumb { position: absolute; left: 35%; top: 55%; width: var(--crumb-size); height: var(--crumb-size); border-radius: 35%; background: var(--crumb-color); animation: spekkoek-crumb .85s ease-out infinite; animation-delay: var(--crumb-delay); }
+            #mod-spekkoek .spekkoek-flight { position: absolute; left: 0; top: 0; width: clamp(150px, 23vw, 320px); animation: spekkoek-flight 1.25s linear both; }
+            #mod-spekkoek .spekkoek-cake { width: 100%; filter: drop-shadow(0 12px 12px #42240b55); animation: spekkoek-spin 1.25s linear both; }
+            #mod-spekkoek .spekkoek-crumb { position: absolute; left: 35%; top: 55%; width: var(--crumb-size); height: var(--crumb-size); border-radius: 35%; background: var(--crumb-color); animation: spekkoek-crumb .4s ease-out infinite; animation-delay: var(--crumb-delay); }
             @keyframes spekkoek-flight {
-                0% { transform: translate(-340px, 65vh); }
-                18% { transform: translate(7vw, 35vh); }
-                36% { transform: translate(28vw, 12vh); }
-                52% { transform: translate(46vw, 24vh); }
-                68% { transform: translate(62vw, 49vh); }
-                84% { transform: translate(82vw, 34vh); }
-                100% { transform: translate(calc(100vw + 40px), 10vh); }
+                from { transform: translate3d(-340px, 58vh, 0); }
+                to { transform: translate3d(calc(100vw + 40px), 20vh, 0); }
             }
             @keyframes spekkoek-spin {
-                0% { transform: rotate(-28deg) scale(.8); }
-                20% { transform: rotate(-12deg) scale(1); }
-                40% { transform: rotate(12deg) scale(1.08); }
-                65% { transform: rotate(24deg) scale(1.12); }
-                85% { transform: rotate(-18deg) scale(.95); }
-                100% { transform: rotate(-32deg) scale(.8); }
+                from { transform: rotate(-18deg); }
+                to { transform: rotate(12deg); }
             }
             @keyframes spekkoek-crumb {
                 from { opacity: .9; transform: translate(0,0) rotate(0); }
@@ -356,12 +347,12 @@ function showSpekkoek() {
         crumb.style.setProperty("--crumb-color", i % 2 ? "#91a84a" : "#dfc17a");
         crumb.style.setProperty("--crumb-x", `${-45 - Math.random() * 130}px`);
         crumb.style.setProperty("--crumb-y", `${-40 + Math.random() * 100}px`);
-        crumb.style.setProperty("--crumb-delay", `${i * .06}s`);
+        crumb.style.setProperty("--crumb-delay", `${i * .018}s`);
         flight.prepend(crumb);
     }
     overlay.append(flight);
     document.body.append(overlay);
-    window.setTimeout(() => overlay.remove(), 5600);
+    window.setTimeout(() => overlay.remove(), 1350);
 }
 
 function showRagmannetje() {
