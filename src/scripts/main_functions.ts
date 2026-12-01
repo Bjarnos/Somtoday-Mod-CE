@@ -264,47 +264,58 @@ export function modInit() {
     });
 
     // Executes when page changes
+    let deferredUpdate = false;
     function pageUpdate(updateStyle = true, updateLogo = true) {
-        if (busy || isRecapping) {
-            return;
-        }
+        if (busy || isRecapping) return;
         busy = true;
-        execute([
-            gradeReveal,
-            userName,
-            teacherNicknames,
-            insertModSettingLink,
-            insertGradeDownloadButton,
-            subjectGradesPage,
-            somtodayRecap,
-            schoolDayCountdown,
-            christmasBookmark,
-            stickyNotes,
-            rosterSimplify,
-            planningColors,
-            localPlanning,
-            absenceStatistics,
-            communityIdeas,
-            communityChangelog,
-            winterTheme,
-            christmasTheme,
-            newYearCountdown,
-            topMenu,
-            easterEggs,
-            editGrades,
-            browserSettings,
-            initTheme,
-        ]);
-        if (updateStyle) {
-            execute([updateCssVariables]);
+        try {
+            execute([
+                gradeReveal,
+                userName,
+                teacherNicknames,
+                insertModSettingLink,
+                winterTheme,
+                christmasTheme,
+                topMenu,
+                editGrades,
+                browserSettings,
+                initTheme,
+            ]);
+            if (updateStyle) execute([updateCssVariables]);
+            if (updateLogo) execute([modLogo]);
+        } finally {
+            queueMicrotask(() => { busy = false; });
         }
-        if (updateLogo) {
-            execute([modLogo]);
-        }
-        // Allow this function to be executed again after 1ms
-        setTimeout(() => {
-            busy = false;
-        }, 1);
+        if (deferredUpdate) return;
+        deferredUpdate = true;
+        // Give the browser a paint opportunity before running page enhancements.
+        requestAnimationFrame(() => {
+            window.setTimeout(() => {
+                deferredUpdate = false;
+                if (isRecapping) return;
+                busy = true;
+                try {
+                    execute([
+                        insertGradeDownloadButton,
+                        subjectGradesPage,
+                        somtodayRecap,
+                        schoolDayCountdown,
+                        christmasBookmark,
+                        stickyNotes,
+                        rosterSimplify,
+                        planningColors,
+                        localPlanning,
+                        absenceStatistics,
+                        communityIdeas,
+                        communityChangelog,
+                        newYearCountdown,
+                        easterEggs,
+                    ]);
+                } finally {
+                    window.setTimeout(() => { busy = false; }, 0);
+                }
+            }, 0);
+        });
     }
 
     // Execute pageUpdate when page changes
