@@ -623,6 +623,13 @@ export function openSettings() {
                     "gradePrivacyFeatureEnabled",
                     "checkbox",
                     true,
+                ) +
+                addSetting(
+                    "Jouw cijfers",
+                    "Toon een overzicht en grafiek naast je laatste cijfers.",
+                    "gradeSummaryEnabled",
+                    "checkbox",
+                    true,
                 ),
             "{{roster_settings}}":
                 addSetting(
@@ -1909,6 +1916,9 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-countdown-setting-changed"),
             );
+        } else if (element.id === "gradeSummaryEnabled") {
+            set("gradeSummaryEnabled", element.checked);
+            window.dispatchEvent(new Event("somtoday-mod-grade-summary-setting-changed"));
         } else if (element.id === "gradePrivacyFeatureEnabled") {
             set("gradePrivacyFeatureEnabled", element.checked);
             window.dispatchEvent(
