@@ -427,6 +427,7 @@ let summarySignature = "";
 function removeGradeSummary() {
     document.getElementById("mod-grade-summary")?.remove();
     summaryHost?.classList.remove("mod-grade-summary-host");
+    document.querySelectorAll(".mod-grade-summary-wide").forEach((el) => el.classList.remove("mod-grade-summary-wide"));
     summaryHost = null;
     summarySignature = "";
 }
@@ -455,7 +456,7 @@ function updateGradeSummary() {
             #mod-grade-summary .gs-chart { width:100%; height:65px; margin-top:14px; }
             #mod-grade-summary small { display:block; font-size:11px; opacity:.7; margin-top:8px; }
             .mod-grade-summary-host { position:relative; }
-            @media(min-width:1050px) { .mod-grade-summary-host { padding-inline-start:calc(32% + 16px)!important; box-sizing:border-box; } .mod-grade-summary-host>#mod-grade-summary { position:absolute; top:0; left:0; width:32%; } }
+            @media(min-width:1050px) { .mod-grade-summary-wide { max-width:none!important; width:100%!important; box-sizing:border-box; } .mod-grade-summary-host { max-width:none!important; width:100%!important; padding-inline-start:calc(31% + 20px)!important; box-sizing:border-box; } .mod-grade-summary-host>#mod-grade-summary { position:absolute; top:0; left:0; width:31%; } }
             @media(max-width:1049px) { #mod-grade-summary { margin-bottom:16px; } }
             html.mod-grade-privacy #mod-grade-summary .gs-body:not(:hover) { filter:blur(12px) grayscale(1); }
             #mod-grade-summary .gs-body { transition:filter .2s ease; }
@@ -466,30 +467,32 @@ function updateGradeSummary() {
     }
     const enabled = get("gradeSummaryEnabled");
     const root = document.querySelector("sl-root");
-    const tab = Array.from(root?.querySelectorAll<HTMLElement>("hmy-switch-group *, .tabs *") || []).find(
-        (el) => el.children.length === 0 && el.textContent?.trim() === "Laatste cijfers" && el.getClientRects().length > 0,
+    const visible = (el: Element) => el.getClientRects().length > 0;
+    const tabs = Array.from(root?.querySelectorAll<HTMLElement>("hmy-switch-group, .tabs") || []).find(
+        (el) => visible(el) && el.textContent?.includes("Laatste cijfers") && el.textContent?.includes("Vakgemiddelden"),
     );
-    if (enabled === false || enabled === "false" || !tab ||
+    if (enabled === false || enabled === "false" || !tabs ||
         document.documentElement.classList.contains("mod-apps-open") ||
-        root?.querySelector("sl-vakresultaten, sl-vakgemiddelde-item, sl-cijfer-overzicht")) {
+        Array.from(root?.querySelectorAll("sl-vakresultaten, sl-cijfer-overzicht") || []).some(visible)) {
         removeGradeSummary();
         return;
     }
-    const items = Array.from(root?.querySelectorAll<HTMLElement>("sl-resultaat-item") || []).filter(
-        (item) => item.getClientRects().length > 0 && !item.closest("sl-laatsteresultaten, sl-vakresultaten"),
-    );
+    const averages = Array.from(root?.querySelectorAll<HTMLElement>("sl-vakgemiddelde-item") || []).filter(visible);
+    const items = averages.length ? averages : Array.from(root?.querySelectorAll<HTMLElement>("sl-resultaat-item") || []).filter(visible);
     const first = items[0];
-    const host = first?.parentElement;
-    if (!host || !items.every((item) => item.parentElement === host)) {
+    let host = first?.parentElement;
+    while (host && !items.every((item) => host!.contains(item))) host = host.parentElement;
+    if (!host || host === root || host.contains(tabs)) {
         removeGradeSummary();
         return;
     }
     const grades = items.flatMap((item) => {
-        const raw = item.querySelector(".cijfer")?.textContent?.trim().replace(",", ".") || "";
+        const cells = item.querySelectorAll(".cijfer");
+        const cell = cells[averages.length ? cells.length - 1 : 0];
+        const raw = cell?.textContent?.trim().replace(",", ".") || "";
         if (!/^\d+(?:\.\d+)?$/.test(raw)) return [];
         const grade = Number(raw);
-        if (grade < 1 || grade > 10) return [];
-        return [grade];
+        return grade >= 1 && grade <= 10 ? [grade] : [];
     });
     if (!grades.length) {
         removeGradeSummary();
@@ -505,9 +508,15 @@ function updateGradeSummary() {
         panel.innerHTML = '<header><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="3" width="4" height="18" rx="1"/><rect x="17" y="8" width="4" height="13" rx="1"/></svg><strong>Jouw cijfers</strong></header><div class="gs-body"><div class="gs-overview"><div class="gs-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="none" stroke="#e35b55" stroke-width="15"/><circle class="gs-good-ring" cx="60" cy="60" r="48" fill="none" stroke="#59ae49" stroke-width="15" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 60 60)"/></svg><div><strong data-gs="count"></strong><span>cijfers</span></div></div><div class="gs-legend"><div><i style="background:#59ae49"></i>Voldoendes<strong data-gs="good"></strong></div><div><i style="background:#e35b55"></i>Onvoldoendes<strong data-gs="bad"></strong></div><div><i style="background:#aab8c5"></i>Gemiddelde<strong data-gs="average"></strong></div></div></div><div class="gs-trend"><div><span>↗ &nbsp; Gemiddelde ontwikkeling</span><strong data-gs="trend"></strong></div><svg class="gs-chart" viewBox="0 0 320 65" preserveAspectRatio="none" aria-hidden="true"></svg></div><small>Gebaseerd op de getoonde laatste cijfers</small></div>';
         host.prepend(panel);
         host.classList.add("mod-grade-summary-host");
+        let parent = host.parentElement;
+        while (parent && parent !== root && !parent.contains(tabs)) {
+            parent.classList.add("mod-grade-summary-wide");
+            parent = parent.parentElement;
+        }
+        if (parent && parent !== root) parent.classList.add("mod-grade-summary-wide");
         summarySignature = "";
     }
-    const signature = grades.join(",");
+    const signature = (averages.length ? "average:" : "latest:") + grades.join(",");
     if (signature === summarySignature) return;
     summarySignature = signature;
     const good = grades.filter((grade) => grade >= 5.5).length;
@@ -521,6 +530,10 @@ function updateGradeSummary() {
     const ring = panel.querySelector(".gs-good-ring");
     ring?.setAttribute("stroke-dasharray", (good / grades.length * 100) + " 100");
     let sum = 0;
+    const trend = panel.querySelector<HTMLElement>(".gs-trend");
+    if (trend) trend.hidden = averages.length > 0;
+    const note = panel.querySelector("small");
+    if (note) note.textContent = averages.length ? "Gebaseerd op de getoonde vakgemiddelden" : "Gebaseerd op de getoonde laatste cijfers";
     const chronological = grades.slice().reverse();
     const points = chronological.map((grade, index) => {
         sum += grade;
