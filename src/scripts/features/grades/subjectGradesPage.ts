@@ -83,6 +83,7 @@ export function insertGradeDownloadButton() {
         }
     }
     insertGradePrivacyButton();
+    updateGradeSummary();
 }
 
 // Manage calculation tool and graph on subject grades page
@@ -419,3 +420,115 @@ function insertGradePrivacyButton() {
     }
     updateGradePrivacy();
 }
+
+let summaryHost: HTMLElement | null = null;
+let summarySignature = "";
+
+function removeGradeSummary() {
+    document.getElementById("mod-grade-summary")?.remove();
+    summaryHost?.classList.remove("mod-grade-summary-host");
+    summaryHost = null;
+    summarySignature = "";
+}
+
+function updateGradeSummary() {
+    if (!document.getElementById("mod-grade-summary-style")) {
+        const style = document.createElement("style");
+        style.id = "mod-grade-summary-style";
+        style.textContent = `
+            #mod-grade-summary { box-sizing:border-box; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:12px; background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); overflow:hidden; min-width:0; animation:gs-enter .25s ease-out; }
+            #mod-grade-summary header { display:flex; align-items:center; gap:12px; padding:16px 20px; background:var(--bg-primary-weakest,#eff7fc); font-size:18px; }
+            #mod-grade-summary header svg,.gs-chart { color:var(--fg-primary-normal,#006bc9); }
+            #mod-grade-summary .gs-body { padding:20px; }
+            #mod-grade-summary .gs-overview { display:flex; align-items:center; gap:16px; }
+            #mod-grade-summary .gs-ring { position:relative; flex:0 0 42%; max-width:160px; }
+            #mod-grade-summary .gs-ring svg { display:block; width:100%; }
+            #mod-grade-summary .gs-ring>div { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+            #mod-grade-summary .gs-ring strong { font-size:30px; }
+            #mod-grade-summary .gs-good-ring { transition:stroke-dasharray .45s ease; }
+            #mod-grade-summary .gs-legend { flex:1; min-width:0; display:grid; gap:14px; font-size:13px; }
+            #mod-grade-summary .gs-legend>div { display:flex; align-items:center; gap:6px; }
+            #mod-grade-summary .gs-legend i { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+            #mod-grade-summary .gs-legend strong { margin-left:auto; }
+            #mod-grade-summary .gs-trend { border-top:1px solid var(--border-neutral-normal,#d8dfe6); margin-top:20px; padding-top:18px; }
+            #mod-grade-summary .gs-trend>div { display:flex; justify-content:space-between; gap:8px; font-weight:600; }
+            #mod-grade-summary .gs-chart { width:100%; height:65px; margin-top:14px; }
+            #mod-grade-summary small { display:block; font-size:11px; opacity:.7; margin-top:8px; }
+            .mod-grade-summary-host { position:relative; }
+            @media(min-width:1050px) { .mod-grade-summary-host { padding-inline-start:calc(32% + 16px)!important; box-sizing:border-box; } .mod-grade-summary-host>#mod-grade-summary { position:absolute; top:0; left:0; width:32%; } }
+            @media(max-width:1049px) { #mod-grade-summary { margin-bottom:16px; } }
+            html.mod-grade-privacy #mod-grade-summary .gs-body:not(:hover) { filter:blur(12px) grayscale(1); }
+            #mod-grade-summary .gs-body { transition:filter .2s ease; }
+            @keyframes gs-enter { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+            @media(prefers-reduced-motion:reduce) { #mod-grade-summary,#mod-grade-summary * { animation:none!important; transition:none!important; } }
+`;
+        document.head.append(style);
+    }
+    const enabled = get("gradeSummaryEnabled");
+    const root = document.querySelector("sl-root");
+    const tab = Array.from(root?.querySelectorAll<HTMLElement>("hmy-switch-group *, .tabs *") || []).find(
+        (el) => el.children.length === 0 && el.textContent?.trim() === "Laatste cijfers" && el.getClientRects().length > 0,
+    );
+    if (enabled === false || enabled === "false" || !tab ||
+        document.documentElement.classList.contains("mod-apps-open") ||
+        root?.querySelector("sl-vakresultaten, sl-vakgemiddelde-item, sl-cijfer-overzicht")) {
+        removeGradeSummary();
+        return;
+    }
+    const items = Array.from(root?.querySelectorAll<HTMLElement>("sl-resultaat-item") || []).filter(
+        (item) => item.getClientRects().length > 0 && !item.closest("sl-laatsteresultaten, sl-vakresultaten"),
+    );
+    const first = items[0];
+    const host = first?.parentElement;
+    if (!host || !items.every((item) => item.parentElement === host)) {
+        removeGradeSummary();
+        return;
+    }
+    const grades = items.flatMap((item) => {
+        const raw = item.querySelector(".cijfer")?.textContent?.trim().replace(",", ".") || "";
+        if (!/^\d+(?:\.\d+)?$/.test(raw)) return [];
+        const grade = Number(raw);
+        if (grade < 1 || grade > 10) return [];
+        return [grade];
+    });
+    if (!grades.length) {
+        removeGradeSummary();
+        return;
+    }
+    if (summaryHost !== host) removeGradeSummary();
+    summaryHost = host;
+    let panel = document.getElementById("mod-grade-summary");
+    if (!panel) {
+        panel = document.createElement("aside");
+        panel.id = "mod-grade-summary";
+        panel.setAttribute("aria-label", "Jouw cijfers");
+        panel.innerHTML = '<header><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="3" width="4" height="18" rx="1"/><rect x="17" y="8" width="4" height="13" rx="1"/></svg><strong>Jouw cijfers</strong></header><div class="gs-body"><div class="gs-overview"><div class="gs-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="none" stroke="#e35b55" stroke-width="15"/><circle class="gs-good-ring" cx="60" cy="60" r="48" fill="none" stroke="#59ae49" stroke-width="15" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 60 60)"/></svg><div><strong data-gs="count"></strong><span>cijfers</span></div></div><div class="gs-legend"><div><i style="background:#59ae49"></i>Voldoendes<strong data-gs="good"></strong></div><div><i style="background:#e35b55"></i>Onvoldoendes<strong data-gs="bad"></strong></div><div><i style="background:#aab8c5"></i>Gemiddelde<strong data-gs="average"></strong></div></div></div><div class="gs-trend"><div><span>↗ &nbsp; Gemiddelde ontwikkeling</span><strong data-gs="trend"></strong></div><svg class="gs-chart" viewBox="0 0 320 65" preserveAspectRatio="none" aria-hidden="true"></svg></div><small>Gebaseerd op de getoonde laatste cijfers</small></div>';
+        host.prepend(panel);
+        host.classList.add("mod-grade-summary-host");
+        summarySignature = "";
+    }
+    const signature = grades.join(",");
+    if (signature === summarySignature) return;
+    summarySignature = signature;
+    const good = grades.filter((grade) => grade >= 5.5).length;
+    const average = grades.reduce((sum, grade) => sum + grade, 0) / grades.length;
+    const format = (value: number) => value.toFixed(1).replace(".", ",");
+    const values = { count: String(grades.length), good: String(good), bad: String(grades.length - good), average: format(average), trend: format(average) };
+    for (const [key, value] of Object.entries(values)) {
+        const element = panel.querySelector('[data-gs="' + key + '"]');
+        if (element) element.textContent = value;
+    }
+    const ring = panel.querySelector(".gs-good-ring");
+    ring?.setAttribute("stroke-dasharray", (good / grades.length * 100) + " 100");
+    let sum = 0;
+    const chronological = grades.slice().reverse();
+    const points = chronological.map((grade, index) => {
+        sum += grade;
+        return [chronological.length === 1 ? 160 : 5 + index * 310 / (chronological.length - 1), 60 - (sum / (index + 1) - 1) * 55 / 9];
+    });
+    const line = points.map((point) => point.join(",")).join(" ");
+    const chart = panel.querySelector(".gs-chart");
+    if (chart) chart.innerHTML = '<polygon points="' + points[0][0] + ',65 ' + line + ' ' + points[points.length - 1][0] + ',65" fill="currentColor" opacity=".09"/><polyline points="' + line + '" fill="none" stroke="currentColor" stroke-width="2.3" vector-effect="non-scaling-stroke"/>' + points.map(([x,y]) => '<circle cx="' + x + '" cy="' + y + '" r="2.7" fill="var(--bg-elevated-none,#fff)" stroke="currentColor" stroke-width="1.3"/>').join("");
+}
+
+window.addEventListener("somtoday-mod-grade-summary-setting-changed", updateGradeSummary);
