@@ -427,7 +427,7 @@ let summarySignature = "";
 function removeGradeSummary() {
     document.getElementById("mod-grade-summary")?.remove();
     summaryHost?.classList.remove("mod-grade-summary-host");
-    document.querySelectorAll(".mod-grade-summary-wide").forEach((el) => el.classList.remove("mod-grade-summary-wide"));
+    document.querySelectorAll(".mod-grade-summary-wide").forEach((el) => el.classList.remove("mod-grade-summary-wide", "mod-grade-summary-shell"));
     summaryHost = null;
     summarySignature = "";
 }
@@ -440,9 +440,9 @@ function updateGradeSummary() {
             #mod-grade-summary { box-sizing:border-box; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:12px; background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); overflow:hidden; min-width:0; animation:gs-enter .25s ease-out; }
             #mod-grade-summary header { display:flex; align-items:center; gap:12px; padding:16px 20px; background:var(--bg-primary-weakest,#eff7fc); font-size:18px; }
             #mod-grade-summary header svg,.gs-chart { color:var(--fg-primary-normal,#006bc9); }
-            #mod-grade-summary .gs-body { padding:20px; }
-            #mod-grade-summary .gs-overview { display:flex; align-items:center; gap:16px; }
-            #mod-grade-summary .gs-ring { position:relative; flex:0 0 42%; max-width:160px; }
+            #mod-grade-summary .gs-body { padding:18px; }
+            #mod-grade-summary .gs-overview { display:flex; align-items:center; gap:14px; }
+            #mod-grade-summary .gs-ring { position:relative; flex:0 0 40%; max-width:150px; }
             #mod-grade-summary .gs-ring svg { display:block; width:100%; }
             #mod-grade-summary .gs-ring>div { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
             #mod-grade-summary .gs-ring strong { font-size:30px; }
@@ -455,8 +455,16 @@ function updateGradeSummary() {
             #mod-grade-summary .gs-trend>div { display:flex; justify-content:space-between; gap:8px; font-weight:600; }
             #mod-grade-summary .gs-chart { width:100%; height:65px; margin-top:14px; }
             #mod-grade-summary small { display:block; font-size:11px; opacity:.7; margin-top:8px; }
-            .mod-grade-summary-host { position:relative; }
-            @media(min-width:1050px) { .mod-grade-summary-wide { max-width:none!important; width:100%!important; box-sizing:border-box; } .mod-grade-summary-host { max-width:none!important; width:100%!important; padding-inline-start:calc(31% + 20px)!important; box-sizing:border-box; } .mod-grade-summary-host>#mod-grade-summary { position:absolute; top:0; left:0; width:31%; } }
+            .mod-grade-summary-host { position:relative; overflow:visible!important; }
+            #mod-grade-summary .gs-chart { overflow:visible; }
+            #mod-grade-summary .gs-trend>div { font-size:14px; }
+            #mod-grade-summary .gs-legend { font-size:14px; }
+            @media(min-width:1050px) {
+                .mod-grade-summary-wide { max-width:1440px!important; width:100%!important; box-sizing:border-box; margin-inline:auto!important; }
+                .mod-grade-summary-wide.mod-grade-summary-shell { width:calc(100% - 48px)!important; }
+                .mod-grade-summary-host { --gs-side:clamp(290px,24vw,390px); max-width:none!important; width:calc(100% - var(--gs-side) - 24px)!important; margin-inline-start:calc(var(--gs-side) + 24px)!important; margin-inline-end:0!important; box-sizing:border-box; }
+                .mod-grade-summary-host>#mod-grade-summary { position:absolute; top:0; right:calc(100% + 24px); width:var(--gs-side); }
+            }
             @media(max-width:1049px) { #mod-grade-summary { margin-bottom:16px; } }
             html.mod-grade-privacy #mod-grade-summary .gs-body:not(:hover) { filter:blur(12px) grayscale(1); }
             #mod-grade-summary .gs-body { transition:filter .2s ease; }
@@ -513,7 +521,7 @@ function updateGradeSummary() {
             parent.classList.add("mod-grade-summary-wide");
             parent = parent.parentElement;
         }
-        if (parent && parent !== root) parent.classList.add("mod-grade-summary-wide");
+        if (parent && parent !== root) parent.classList.add("mod-grade-summary-wide", "mod-grade-summary-shell");
         summarySignature = "";
     }
     const signature = (averages.length ? "average:" : "latest:") + grades.join(",");
