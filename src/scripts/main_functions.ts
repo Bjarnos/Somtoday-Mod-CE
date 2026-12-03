@@ -85,12 +85,16 @@ function christmasBookmark() {
         christmasTimer = undefined;
         return;
     }
-    if (existing) return;
+    const top = Math.max(0, document.querySelector("sl-header")?.getBoundingClientRect().bottom || 0);
+    if (existing) {
+        existing.style.top = `${top}px`;
+        return;
+    }
     if (!document.getElementById("mod-christmas-bookmark-style")) {
         const style = document.createElement("style");
         style.id = "mod-christmas-bookmark-style";
         style.textContent = `
-            #mod-christmas-bookmark { position:fixed;left:0;top:96px;z-index:20;display:flex;align-items:center;width:fit-content;max-width:100vw;margin:0;border-radius:0 10px 10px 0;background:var(--bg-primary-weakest,#e2f1fc);color:var(--fg-on-neutral-none,#123654);box-shadow:0 0 0 1px var(--border-neutral-normal,#d0d9e3);overflow:hidden; }
+            #mod-christmas-bookmark { position:fixed;left:0;top:80px;z-index:20;display:flex;align-items:center;width:fit-content;max-width:100vw;margin:0;border-radius:0 10px 10px 0;background:var(--bg-primary-weakest,#e2f1fc);color:var(--fg-on-neutral-none,#123654);box-shadow:0 0 0 1px var(--border-neutral-normal,#d0d9e3);overflow:hidden; }
             :root.mod-apps-open #mod-christmas-bookmark { display:none!important; }
             #mod-christmas-bookmark button { border:0;background:var(--bg-elevated-none,#fff);color:#006bc9;font:inherit;font-size:17px;width:56px;height:56px;padding:0;display:grid;place-items:center;cursor:pointer;align-self:stretch;transition:background .2s;flex-shrink:0; }
             #mod-christmas-bookmark button:hover { background:var(--bg-primary-weakest,#e2f1fc); }
@@ -115,6 +119,7 @@ function christmasBookmark() {
     }
     const bookmark = document.createElement("div");
     bookmark.id = "mod-christmas-bookmark";
+    bookmark.style.top = `${top}px`;
     bookmark.innerHTML =
         '<button type="button" aria-label="Kerstcountdown" aria-expanded="false" aria-controls="mod-christmas-slide"><svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23C6 14 10.5 6 17.5 5c5.5-.8 9.5 3.5 10.5 10.5l-3 .8c-.8-3.8-2.4-5.8-4.4-5.6 1.6 3.6 2.4 7.6 2.4 12.3z" fill="#e53945" stroke="#ad2433" stroke-width=".7" stroke-linejoin="round"/><path d="M20.6 10.7c1.6 3.6 2.4 7.6 2.4 12.3h-3c0-4.6-.4-8.4.6-12.3z" fill="#c92d3a"/><circle cx="27" cy="17" r="3.4" fill="#fff" stroke="#c6d6e5" stroke-width=".7"/><rect x="3" y="21.5" width="22" height="6" rx="3" fill="#fff" stroke="#c6d6e5" stroke-width=".7"/></svg></button><div class="christmas-slide" id="mod-christmas-slide" aria-hidden="true"><div class="christmas-inner"><div class="christmas-content"><div class="christmas-label">Aftellen tot kerst</div><div class="christmas-value"></div></div></div></div>';
     const button = bookmark.querySelector("button") as HTMLElement;
