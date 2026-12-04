@@ -461,6 +461,13 @@ export function openSettings() {
                 '<div tabindex="0" class="layout-container' +
                 (get("layout") == 5 ? " layout-selected" : "") +
                 '" id="layout-5"><div style="width:16%;height:92%;top:4%;left:3%;"></div><div style="width:75%;height:19%;right:3%;top:4%;"></div><div style="width:75%;height:69%;right:3%;top:27%;"></div><h3>Menu & sidebar</h3></div>',
+            "{{glass_text_setting}}": addSetting(
+                "Glass-tekststijl",
+                "Geef tekst een subtiele glazen reflectie met behoud van de themakleuren.",
+                "glassTextEnabled",
+                "checkbox",
+                false,
+            ),
             "{{menu_settings}}":
                 addSetting(
                     "Laat menu altijd zien",
@@ -1997,6 +2004,9 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-countdown-setting-changed"),
             );
+        } else if (element.id === "glassTextEnabled") {
+            set("glassTextEnabled", element.checked);
+            window.dispatchEvent(new Event("somtoday-mod-glass-text-changed"));
         } else if (element.id === "gradeSummaryEnabled") {
             set("gradeSummaryEnabled", element.checked);
             window.dispatchEvent(new Event("somtoday-mod-grade-summary-setting-changed"));
