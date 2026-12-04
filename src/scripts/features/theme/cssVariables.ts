@@ -42,9 +42,7 @@ export function updateCssVariables() {
                 (get("uiblur") == 0
                     ? ""
                     : ".nieuw-bericht-form hmy-popup{top:70px !important;left:70px !important;}sl-plaatsingen,.nieuw-bericht-form,sl-header,sl-laatste-resultaat-item,sl-vakresultaat-item,.berichten-lijst,.vakken," +
-                      (get("layout") == "4"
-                          ? ""
-                          : "sl-vakresultaten,hmy-geen-data,hmy-switch-group:has(hmy-switch),sl-bericht-detail .header,sl-bericht-nieuw > .titel,") +
+                      "sl-vakresultaten,hmy-geen-data,hmy-switch-group:has(hmy-switch),sl-bericht-detail .header,sl-bericht-nieuw > .titel," +
                       ".headers-container,.tabs,sl-studiewijzer-week:has(.datum.vandaag),#mod-top-menu,sl-home > * > sl-tab-bar.show,sl-dagen-header,sl-scrollable-title,sl-studiewijzer-weken-header,sl-cijfer-overzicht-voortgang>div,sl-rooster-tijden,#mod-app-page .mod-app-tile,#mod-app-page .mod-app-add,#mod-app-page .mod-app-search,#mod-app-page .mod-app-folder-heading{backdrop-filter:blur(" +
                       get("uiblur") +
                       "px);}") +
