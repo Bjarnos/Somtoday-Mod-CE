@@ -453,10 +453,6 @@ export function openSettings() {
                 '<div tabindex="0" class="layout-container' +
                 (get("layout") == 3 ? " layout-selected" : "") +
                 '" id="layout-3"><div style="width:75%;height:92%;left:3%;top:4%;"></div><div style="width:16%;height:92%;right:3%;top:4%;"></div><h3>Sidebar rechts</h3></div>',
-            "{{layout_4}}":
-                '<div tabindex="0" class="layout-container' +
-                (get("layout") == 4 ? " layout-selected" : "") +
-                '" id="layout-4"><div style="width:68%;height:19%;top:4%;left:16%;"></div><div style="width: 68%;height:68%;top:27%;left: 16%;"></div><h3>Gecentreerd</h3></div>',
             "{{layout_5}}":
                 '<div tabindex="0" class="layout-container' +
                 (get("layout") == 5 ? " layout-selected" : "") +
