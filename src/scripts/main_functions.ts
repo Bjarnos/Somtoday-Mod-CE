@@ -51,7 +51,7 @@ import { cn, execute, id, n, tn, tryRemove } from "./shorthand_functions";
 
 function glassText() {
     const value = get("glassTextEnabled");
-    const enabled = value === true || value === "true";
+    const enabled = value === true || value === "true" || value === 1 || value === "1";
     const root = document.documentElement;
     root.classList.toggle("mod-glass-text", enabled);
     if (!enabled) {
@@ -63,15 +63,15 @@ function glassText() {
     sheet.id = "mod-glass-text-style";
     sheet.textContent = `
         @media (forced-colors: none) {
-            html.mod-glass-text sl-root :is(p, label, .text, .titel, .omschrijving, .subtitel, .title, h1, h2, h3, h4):not(:is(.cijfer, .cijfer *, svg *, #legacy-game *, #mod-som2048 *, #mod-grade-summary *, [contenteditable], [contenteditable] *)) {
-                text-shadow: 0 -.45px 0 color-mix(in srgb, currentColor 12%, transparent), 0 .65px 1px color-mix(in srgb, currentColor 16%, transparent);
+            html.mod-glass-text :is(sl-root, sl-header, sl-app, #mod-setting-panel) :is(p, label, span, a, .text, .titel, .omschrijving, .subtitel, .title, h1, h2, h3, h4):not(:has(*)):not(:is(.cijfer, .cijfer *, .weging, .weging *, svg *, i *, #legacy-game *, #mod-som2048 *, #mod-grade-summary *, [contenteditable], [contenteditable] *)) {
+                text-shadow: 0 -1px 0 color-mix(in srgb, currentColor 45%, white), 0 1px 1px color-mix(in srgb, currentColor 55%, transparent), 0 2px 3px color-mix(in srgb, currentColor 25%, transparent) !important;
             }
             @supports (background-clip: text) and (color: color-mix(in srgb, black, white)) {
-                html.mod-glass-text sl-root :is(h1,h2,h3,h4):not(:has(*)):not(:is(#legacy-game *, #mod-som2048 *, #mod-grade-summary *, [contenteditable], [contenteditable] *)) {
-                    background-image:linear-gradient(180deg, color-mix(in srgb,currentColor 94%,white) 0%, currentColor 43%, color-mix(in srgb,currentColor 90%,white) 48%, currentColor 60%, currentColor 100%);
-                    background-clip:text;
-                    -webkit-background-clip:text;
-                    -webkit-text-fill-color:transparent;
+                html.mod-glass-text :is(sl-root, sl-header, sl-app, #mod-setting-panel) :is(h1,h2,h3,h4,.titel,.title,.text-content-large-semi,.text-content-medium-semi):not(:has(*)):not(:is(.cijfer, .cijfer *, svg *, #legacy-game *, #mod-som2048 *, #mod-grade-summary *, [contenteditable], [contenteditable] *)) {
+                    background-image: linear-gradient(180deg, currentColor 0%, color-mix(in srgb,currentColor 65%,white) 30%, currentColor 48%, color-mix(in srgb,currentColor 78%,white) 53%, currentColor 75%) !important;
+                    background-clip:text !important;
+                    -webkit-background-clip:text !important;
+                    -webkit-text-fill-color:transparent !important;
                 }
             }
         }
