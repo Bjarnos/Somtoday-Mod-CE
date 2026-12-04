@@ -428,6 +428,7 @@ function removeGradeSummary() {
     document.getElementById("mod-grade-summary")?.remove();
     summaryHost?.classList.remove("mod-grade-summary-host");
     document.querySelectorAll(".mod-grade-summary-wide").forEach((el) => el.classList.remove("mod-grade-summary-wide", "mod-grade-summary-shell"));
+    document.querySelectorAll(".mod-grade-summary-tabs").forEach((el) => el.classList.remove("mod-grade-summary-tabs"));
     summaryHost = null;
     summarySignature = "";
 }
@@ -437,7 +438,7 @@ function updateGradeSummary() {
         const style = document.createElement("style");
         style.id = "mod-grade-summary-style";
         style.textContent = `
-            #mod-grade-summary { box-sizing:border-box; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:12px; background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); overflow:hidden; min-width:0; animation:gs-enter .25s ease-out; }
+            #mod-grade-summary { box-sizing:border-box; border:1px solid var(--border-neutral-normal,#d8dfe6); border-radius:12px; background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); overflow:hidden; min-width:0; animation:gs-enter .42s cubic-bezier(.2,.8,.2,1); }
             #mod-grade-summary header { display:flex; align-items:center; gap:12px; padding:16px 20px; background:var(--bg-primary-weakest,#eff7fc); font-size:18px; }
             #mod-grade-summary header svg,.gs-chart { color:var(--fg-primary-normal,#006bc9); }
             #mod-grade-summary .gs-body { padding:18px; }
@@ -446,7 +447,7 @@ function updateGradeSummary() {
             #mod-grade-summary .gs-ring svg { display:block; width:100%; }
             #mod-grade-summary .gs-ring>div { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
             #mod-grade-summary .gs-ring strong { font-size:30px; }
-            #mod-grade-summary .gs-good-ring { transition:stroke-dasharray .45s ease; }
+            #mod-grade-summary .gs-good-ring { transition:stroke-dasharray .7s cubic-bezier(.2,.8,.2,1); }
             #mod-grade-summary .gs-legend { flex:1; min-width:0; display:grid; gap:14px; font-size:13px; }
             #mod-grade-summary .gs-legend>div { display:flex; align-items:center; gap:6px; }
             #mod-grade-summary .gs-legend i { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
@@ -459,9 +460,14 @@ function updateGradeSummary() {
             #mod-grade-summary .gs-chart { overflow:visible; }
             #mod-grade-summary .gs-trend>div { font-size:14px; }
             #mod-grade-summary .gs-legend { font-size:14px; }
+            #mod-grade-summary .gs-chart { animation:gs-chart-in .55s cubic-bezier(.2,.8,.2,1); transform-origin:bottom; }
+            #mod-grade-summary .gs-legend>div { transition:background-color .2s, transform .2s; border-radius:5px; }
+            #mod-grade-summary .gs-legend>div:hover { transform:translateX(2px); background:var(--bg-neutral-weakest,transparent); }
+            @keyframes gs-chart-in { from { opacity:0; transform:scaleY(.75); } to { opacity:1; transform:scaleY(1); } }
             @media(min-width:1050px) {
                 .mod-grade-summary-wide { max-width:1440px!important; width:100%!important; box-sizing:border-box; margin-inline:auto!important; }
                 .mod-grade-summary-wide.mod-grade-summary-shell { width:calc(100% - 48px)!important; }
+                .mod-grade-summary-tabs { padding-inline-start:calc(clamp(290px,24vw,390px) + 24px)!important; box-sizing:border-box; }
                 .mod-grade-summary-host { --gs-side:clamp(290px,24vw,390px); max-width:none!important; width:calc(100% - var(--gs-side) - 24px)!important; margin-inline-start:calc(var(--gs-side) + 24px)!important; margin-inline-end:0!important; box-sizing:border-box; }
                 .mod-grade-summary-host>#mod-grade-summary { position:absolute; top:0; right:calc(100% + 24px); width:var(--gs-side); }
             }
@@ -524,6 +530,10 @@ function updateGradeSummary() {
         if (parent && parent !== root) parent.classList.add("mod-grade-summary-wide", "mod-grade-summary-shell");
         summarySignature = "";
     }
+    if (!tabs.classList.contains("mod-grade-summary-tabs")) {
+        document.querySelectorAll(".mod-grade-summary-tabs").forEach((el) => el.classList.remove("mod-grade-summary-tabs"));
+        tabs.classList.add("mod-grade-summary-tabs");
+    }
     const signature = (averages.length ? "average:" : "latest:") + grades.join(",");
     if (signature === summarySignature) return;
     summarySignature = signature;
@@ -533,7 +543,13 @@ function updateGradeSummary() {
     const values = { count: String(grades.length), good: String(good), bad: String(grades.length - good), average: format(average), trend: format(average) };
     for (const [key, value] of Object.entries(values)) {
         const element = panel.querySelector('[data-gs="' + key + '"]');
-        if (element) element.textContent = value;
+        if (element && element.textContent !== value) {
+            element.textContent = value;
+            if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                element.getAnimations().forEach((animation) => animation.cancel());
+                element.animate([{ opacity: .35, transform: "translateY(3px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 300, easing: "ease-out" });
+            }
+        }
     }
     const ring = panel.querySelector(".gs-good-ring");
     ring?.setAttribute("stroke-dasharray", (good / grades.length * 100) + " 100");
@@ -550,6 +566,10 @@ function updateGradeSummary() {
     const line = points.map((point) => point.join(",")).join(" ");
     const chart = panel.querySelector(".gs-chart");
     if (chart) chart.innerHTML = '<polygon points="' + points[0][0] + ',65 ' + line + ' ' + points[points.length - 1][0] + ',65" fill="currentColor" opacity=".09"/><polyline points="' + line + '" fill="none" stroke="currentColor" stroke-width="2.3" vector-effect="non-scaling-stroke"/>' + points.map(([x,y]) => '<circle cx="' + x + '" cy="' + y + '" r="2.7" fill="var(--bg-elevated-none,#fff)" stroke="currentColor" stroke-width="1.3"/>').join("");
+    if (chart && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        chart.getAnimations().forEach((animation) => animation.cancel());
+        chart.animate([{ opacity: .2, transform: "scaleY(.8)" }, { opacity: 1, transform: "scaleY(1)" }], { duration: 450, easing: "ease-out" });
+    }
 }
 
 window.addEventListener("somtoday-mod-grade-summary-setting-changed", updateGradeSummary);
