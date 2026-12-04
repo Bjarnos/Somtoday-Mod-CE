@@ -1477,6 +1477,86 @@ export function openSettings() {
                 buttons.push(button);
                 sections.push(wrapper);
             });
+            const search = document.createElement("div");
+            search.className = "mod-settings-search";
+            search.innerHTML = '<div class="mod-settings-search-field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Zoek instellingen..." aria-label="Zoek instellingen" autocomplete="off"></div><div class="mod-settings-search-results" hidden></div>';
+            const input = search.querySelector("input")!;
+            const results = search.querySelector<HTMLElement>(".mod-settings-search-results")!;
+            const normalize = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const entries = sections.flatMap((section, index) =>
+                Array.from(section.querySelectorAll<HTMLElement>(".mod-setting-item, .mod-slider")).map((item) => ({
+                    item, index,
+                    title: item.querySelector("h3, label, p")?.textContent?.trim() || buttons[index].textContent || "",
+                    category: buttons[index].textContent || "",
+                    text: normalize((item.textContent || "") + " " + buttons[index].textContent),
+                })),
+            );
+            const clearSearch = () => {
+                input.value = "";
+                results.hidden = true;
+                results.replaceChildren();
+            };
+            const showResults = () => {
+                const terms = normalize(input.value.trim()).split(/\s+/).filter(Boolean);
+                results.replaceChildren();
+                results.hidden = !terms.length;
+                if (!terms.length) return;
+                const matches = entries.filter((entry) => terms.every((term) => entry.text.includes(term)));
+                if (!matches.length) {
+                    const empty = document.createElement("p");
+                    empty.textContent = "Geen instellingen gevonden";
+                    results.append(empty);
+                    return;
+                }
+                for (const entry of matches) {
+                    const result = document.createElement("button");
+                    result.type = "button";
+                    const title = document.createElement("strong");
+                    title.textContent = entry.title;
+                    const category = document.createElement("small");
+                    category.textContent = entry.category;
+                    result.append(title, category);
+                    result.addEventListener("click", () => {
+                        clearSearch();
+                        select(entry.index);
+                        requestAnimationFrame(() => {
+                            const top = entry.item.getBoundingClientRect().top - content.getBoundingClientRect().top + content.scrollTop - 12;
+                            const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                            content.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+                            if (!reduced) entry.item.animate([{ backgroundColor: "var(--bg-primary-weakest,#e2f1fc)" }, { backgroundColor: "transparent" }], { duration: 1400 });
+                        });
+                    });
+                    results.append(result);
+                }
+            };
+            input.addEventListener("input", showResults);
+            input.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && input.value) {
+                    event.stopPropagation();
+                    clearSearch();
+                } else if (event.key === "Enter") {
+                    event.preventDefault();
+                    results.querySelector("button")?.click();
+                }
+            });
+            buttons.forEach((button) => button.addEventListener("click", clearSearch));
+            navigation.prepend(search);
+            const searchStyle = document.createElement("style");
+            searchStyle.textContent = `
+                .mod-settings-search { position:relative; margin:4px 4px 10px; min-width:0; }
+                .mod-settings-search-field { display:flex; align-items:center; gap:7px; padding:8px; border:1px solid var(--border-neutral-normal,#d0d9e3); border-radius:8px; background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none); transition:border-color .18s,box-shadow .18s; }
+                .mod-settings-search-field:focus-within { border-color:var(--fg-primary-normal,#0067c2); box-shadow:0 0 0 2px var(--bg-primary-weakest,#e2f1fc); }
+                .mod-settings-search-field svg { flex-shrink:0; opacity:.7; }
+                .mod-settings-search-field input { width:100%; min-width:0; border:0!important; outline:0!important; padding:0!important; background:transparent!important; color:inherit; font:inherit; font-size:13px; }
+                .mod-settings-search-results { max-height:240px; overflow:auto; margin-top:6px; border-radius:7px; background:var(--bg-elevated-none,#fff); border:1px solid var(--border-neutral-normal,#d0d9e3); animation:mod-search-in .18s ease-out; }
+                .mod-settings-search-results[hidden] { display:none!important; }
+                .mod-settings-search-results button { display:flex!important; flex-direction:column; align-items:flex-start; gap:3px; width:100%; padding:9px!important; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+                .mod-settings-search-results small { opacity:.7; font-size:11px; }
+                .mod-settings-search-results p { padding:9px; font-size:12px; }
+                @keyframes mod-search-in { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+                @media(prefers-reduced-motion:reduce) { .mod-settings-search-results { animation:none; } }
+            `;
+            search.append(searchStyle);
             layout.append(navigation, content);
             panel.querySelector("#mod-actions")?.after(layout);
             select(0);
