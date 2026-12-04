@@ -33,7 +33,7 @@ export function style() {
     tn("head", 0).insertAdjacentHTML(
         "beforeend",
         '<style class="mod-style">@media (min-width:767px){:root{--min-content-vh:calc(100vh - ' +
-            (get("layout") == "4" ? "66px" : "74px") +
+            "74px" +
             ") !important;}}</style>",
     );
     // Font
@@ -62,7 +62,6 @@ export function style() {
     }
     // Make sure everything is readable with background with 100% ui transparency
     if (
-        get("layout") != 4 &&
         ((get("backgroundtype") == "image" && !n(get("background"))) ||
             get("backgroundtype") == "color" ||
             (get("backgroundtype") == "slideshow" && !n(get("background0"))) ||
@@ -177,7 +176,7 @@ export function style() {
         tn("head", 0).insertAdjacentHTML(
             "beforeend",
             '<style class="mod-style">@media (max-width: 766px){sl-header:not(.with-back-button){border-bottom:none !important;--column-width: 100% !important;}sl-dagen-header{top:calc(' +
-                (get("layout") == 1 || get("layout") == 4 ? "64px" : "0px") +
+                (get("layout") == 1 ? "64px" : "0px") +
                 " + var(--safe-area-inset-top)) !important;border-bottom:none !important;}sl-berichten{background-color:var(--bg-neutral-none);}}</style>",
         );
         tn("head", 0).insertAdjacentHTML(
@@ -195,15 +194,6 @@ export function style() {
                 ";}sl-header > div:first-of-type{--bg-neutral-weakest:" +
                 highLightColor +
                 "}sl-header sl-tab-item .item *,sl-tab-bar:first-of-type sl-tab-item .item *{pointer-events:none !important;}@media (min-height:671px){sl-header{overflow:hidden !important;}sl-header sl-tab-bar,sl-tab-bar:first-of-type{overflow-y:auto !important;overflow-x:hidden !important;scrollbar-width:none !important;}}@media (max-height:670px){#mod-logo-wrapper{height:80px;}#mod-logo{height:50px !important;margin:15px 0 !important;}sl-header sl-tab-bar,sl-tab-bar:first-of-type{overflow-y:auto !important;scrollbar-width:none !important;}sl-header sl-tab-bar::-webkit-scrollbar,sl-tab-bar:first-of-type::-webkit-scrollbar{display:none !important;}sl-tab-bar:first-of-type sl-tab-item,sl-header sl-tab-item{height:110px !important;min-height:110px !important;}sl-header sl-tab-item .item,sl-tab-bar:first-of-type .item{height:100% !important;display:flex !important;flex-direction:column !important;justify-content:center !important;align-items:center !important;}}@media (max-height:600px){#mod-logo-wrapper{display:none !important;}sl-tab-bar:first-of-type sl-tab-item,sl-header sl-tab-item{height:110px !important;min-height:110px !important;}sl-header sl-tab-item .item,sl-tab-bar:first-of-type .item{height:100% !important;display:flex !important;flex-direction:column !important;justify-content:center !important;align-items:center !important;}}</style>",
-        );
-    } else if (get("layout") == 4) {
-        tn("head", 0).insertAdjacentHTML(
-            "beforeend",
-            '<style class="mod-style">:root{--safe-area-inset-left:calc((100% - 1200px) / 2) !important;--safe-area-inset-right:calc((100% - 1200px) / 2) !important;}#mod-background{left:0;width:100%;}sl-home{position:relative;border:var(--thinnest-solid-neutral-normal);display:block;background:var(--bg-neutral-none) !important;' +
-                (get("ui") == 0
-                    ? ""
-                    : `backdrop-filter:blur(${get("uiblur")}px);`) +
-                "}sl-rooster-week.week{width:calc(100% - 55px) !important;}</style>",
         );
     }
     // Position menu relatively
@@ -225,7 +215,7 @@ export function style() {
         }
 
         ${
-            get("layout") == 1 || get("layout") == 4
+            get("layout") == 1
                 ? `
 
         /* The main menu visible on big screens */
@@ -264,7 +254,7 @@ export function style() {
         }
         `
                 : `
-        /* The mod top menu in layout 4 must be fixed in the studiewijzer */
+        /* The mod top menu must be fixed in the studiewijzer */
         body:has(sl-studiewijzer) #mod-top-menu {
             position: fixed !important;
         }
@@ -334,9 +324,9 @@ export function style() {
 
         @media (max-width: 1279px) {
             ${
-                get("layout") != 1 && get("layout") != 4
+                get("layout") != 1
                     ? `
-            /* In every layout except the centered one, wethe centered layout */
+            /* Hide the header for sidebar layouts */
             sl-header {
                 height: 0px !important;
             }
@@ -377,7 +367,7 @@ export function style() {
         </style>`,
         );
 
-        /*if (get('layout') == 1 || get('layout') == 4) {
+        /*if (get('layout') == 1) {
             tn('head', 0).insertAdjacentHTML('beforeend', '<style class="mod-style">@media (max-width:767px){sl-cijfers .tabs{position:relative !important;}sl-rooster sl-scrollable-title{display:none !important;}sl-studiewijzer sl-dagen-header,sl-cijfers .tabs{top:var(--safe-area-inset-top) !important;}}sl-dagen-header{position:relative !important;}sl-rooster-weken{margin-top:64px;}' + (get('layout') == 4 ? 'body:has(sl-cijfers) sl-header:first-of-type,body:has(sl-berichten) sl-header:first-of-type{margin-top:-64px;}' : '') + 'body:has(sl-cijfers),body:has(sl-berichten){margin-top:64px;}sl-rooster sl-header,sl-cijfers sl-header,sl-berichten sl-header{position:absolute !important;width:100%;}</style>');
         }
         else if (get('layout') == 5) {
