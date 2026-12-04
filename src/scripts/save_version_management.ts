@@ -335,3 +335,17 @@ if (hasSettingsHash) {
 (window as any).version = version;
 (window as any).platform = platform;
 (window as any).isExtension = isExtension;
+
+// Keep old settings and imported backups compatible with the remaining layouts.
+const readStoredValue = get;
+const writeStoredValue = set;
+get = (key: string) => {
+    const value = readStoredValue(key);
+    return key === "layout" && Number(value) === 4 ? 1 : value;
+};
+set = (key: string, value: any) => {
+    writeStoredValue(key, key === "layout" && Number(value) === 4 ? 1 : value);
+};
+void storageReady.then(() => {
+    if (!storageLoadFailed && Number(readStoredValue("layout")) === 4) set("layout", 1);
+});

@@ -12,8 +12,8 @@ export function homeWidgetPosition() {
         probe.remove();
         return Math.max(0, side === "left" ? rect.left : width - rect.right);
     };
-    const left = layout === 2 || layout === 4 || layout === 5 ? inset("left") : 0;
-    const right = layout === 3 || layout === 4 ? inset("right") : 0;
+    const left = layout === 2 || layout === 5 ? inset("left") : 0;
+    const right = layout === 3 ? inset("right") : 0;
     const header = document.querySelector<HTMLElement>(layout === 5 ? "#mod-top-menu" : "sl-header");
     const rect = header?.getBoundingClientRect();
     const top = rect && rect.height > 0 && rect.height < 160 && rect.width > 200
