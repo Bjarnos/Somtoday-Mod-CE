@@ -48,7 +48,7 @@ async function edit(parent: string, existing?: Material, initial: Material["kind
     if (document.getElementById("mod-material-editor")) return;
     const dialog = document.createElement("dialog");
     dialog.id = "mod-material-editor";
-    dialog.innerHTML = '<form><h3></h3><label>Type<select><option value="folder">Map</option><option value="link">Website</option><option value="file">Bestand</option></select></label><label>Naam<input maxlength="120" required></label><label class="mm-url">Website<input type="text" placeholder="https://quizlet.com/…"></label><label class="mm-file">Bestand<input type="file"></label><div class="mm-actions"></div><p role="alert"></p></form>';
+    dialog.innerHTML = '<form><h3></h3><label>Type<select><option value="folder">Map</option><option value="link">Website</option><option value="file">Bestand</option></select></label><label>Titel<input maxlength="120" required></label><label class="mm-url">Link<input type="text" placeholder="https://quizlet.com/…"></label><label class="mm-file">Bestand<input type="file"></label><div class="mm-actions"></div><p role="alert"></p></form>';
     const form = dialog.querySelector("form")!;
     const kind = form.querySelector("select")!;
     const inputs = form.querySelectorAll("input");
@@ -68,7 +68,7 @@ async function edit(parent: string, existing?: Material, initial: Material["kind
     file.addEventListener("change", () => { if (!name.value) name.value = file.files?.[0]?.name || ""; });
     sync();
     const save = document.createElement("button");
-    save.type = "submit"; save.textContent = "Opslaan";
+    save.type = "submit"; save.textContent = "Opslaan"; save.className = "mm-primary";
     form.querySelector(".mm-actions")!.append(button("Annuleren", () => dialog.close()), save);
     form.addEventListener("submit", async event => {
         event.preventDefault();
@@ -155,8 +155,8 @@ async function refresh() {
         list.className = "mm-list";
         if (depth > 20) return list;
         for (const item of items.filter(i => i.parent === parent)) {
-            const row = document.createElement("div"); row.className = "mm-row";
-            const label = button((item.kind === "folder" ? (opened.has(item.id) ? "▾  📁 " : "▸  📁 ") : "") + item.name, () => {
+            const row = document.createElement("div"); row.className = "mm-row mm-" + item.kind;
+            const label = button(item.name, () => {
                 if (item.kind === "folder") { if (opened.has(item.id)) opened.delete(item.id); else opened.add(item.id); void refresh().catch(error); }
                 else if (item.kind === "link" && item.url) window.open(item.url, "_blank", "noopener,noreferrer");
                 else if (item.blob) {
@@ -165,7 +165,12 @@ async function refresh() {
                     window.setTimeout(() => URL.revokeObjectURL(href), 30000);
                 }
             });
-            label.className = "mm-label"; row.append(label);
+            label.className = "mm-label";
+            if (item.kind === "folder") {
+                label.insertAdjacentHTML("afterbegin", '<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M2 5h8l2 3h10v13H2z"/></svg>');
+                label.setAttribute("aria-expanded", String(opened.has(item.id)));
+            }
+            row.append(label);
             if (item.kind === "folder") row.append(addControls(item.id));
             else { const tag = document.createElement("span"); tag.className = "mm-tag"; tag.textContent = item.kind === "link" ? "WEBSITE" : (item.blob instanceof File ? item.blob.name.split(".").pop()?.toUpperCase() || "BESTAND" : "BESTAND"); row.append(tag); }
             const more = button("⋯", () => {
@@ -180,6 +185,7 @@ async function refresh() {
                 }]);
                 menu(more, choices);
             });
+            more.className = "mm-more";
             more.setAttribute("aria-label", "Meer opties");
             row.append(more);
             list.append(row);
@@ -193,7 +199,7 @@ async function refresh() {
 export function customStudyMaterials() {
     const pages = Array.from(document.querySelectorAll<HTMLElement>("sl-sidebar-page"));
     const panel = pages.filter(page => page.getClientRects().length && getComputedStyle(page).visibility !== "hidden" && page.querySelector("sl-studiemateriaal-vakselectie, sl-studiemateriaal")).sort((a,b) => Number(getComputedStyle(b).zIndex || 0) - Number(getComputedStyle(a).zIndex || 0))[0];
-    if (!panel) { active?.remove(); active = null; return; }
+    if (!panel) { active?.remove(); active = null; document.querySelectorAll(".mm-header-controls").forEach(el => el.remove()); document.getElementById("mod-material-menu")?.remove(); return; }
     const header = panel.querySelector("sl-sidebar-header");
     const subject = panel.querySelector("sl-studiemateriaal");
     const selection = panel.querySelector("sl-studiemateriaal-vakselectie");
@@ -220,35 +226,44 @@ export function customStudyMaterials() {
     if (!document.getElementById("mod-study-materials-style")) {
         const style = document.createElement("style"); style.id = "mod-study-materials-style";
         style.textContent = `
-.mm-header-controls { margin-left:auto; margin-right:8px; flex-shrink:0; }
-.mm-controls button { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border:0; border-radius:6px; background:var(--bg-primary-weak,transparent); color:var(--action-primary-normal,#006bc9); cursor:pointer; transition:background .16s,transform .16s; }
-.mm-controls button:hover { background:var(--bg-elevated-weak); transform:translateY(-1px); }
-.mm-controls button:active { transform:scale(.94); }
+.mm-controls { display:inline-flex; align-items:center; gap:var(--spacing-4,4px); margin-left:auto; flex-shrink:0; }
+.mm-header-controls { margin-right:var(--spacing-8,8px); }
+.mm-controls button, #mod-study-materials .mm-more { display:inline-grid; place-items:center; flex-shrink:0; width:var(--sizing-32,32px); height:var(--sizing-32,32px); padding:0; border:0; border-radius:var(--border-radius-normal,6px); background:var(--bg-primary-weakest); color:var(--action-primary-normal); cursor:pointer; transition:background .16s,transform .16s; }
+.mm-controls button:hover,#mod-study-materials .mm-more:hover { background:var(--bg-primary-weak); }
+.mm-controls button:active,#mod-study-materials .mm-more:active { transform:scale(.94); }
 #mod-study-materials:has(.mm-root > .mm-list:empty) { display:none; }
-#mod-study-materials .mm-row { animation:mm-in .18s ease-out; }
-#mod-material-menu,#mod-material-editor { animation:mm-in .18s ease-out; }
-@keyframes mm-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
-@media(prefers-reduced-motion:reduce) { #mod-study-materials .mm-row,#mod-material-menu,#mod-material-editor { animation:none; } }
-
-#mod-study-materials { padding:8px 0; border-top:1px solid var(--border-neutral-normal,#ddd); color:var(--fg-on-neutral-none); }
-#mod-study-materials .mm-row, .mm-native .mm-row { display:flex; align-items:center; gap:8px; padding:10px 12px; min-height:42px; background:var(--bg-neutral-weakest,transparent); }
-#mod-study-materials .mm-row strong,#mod-study-materials .mm-label,.mm-native .mm-label { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere; }
-#mod-study-materials button,.mm-native button,#mod-material-menu button,#mod-material-editor button { font:inherit; border:0; border-radius:6px; padding:6px 8px; background:var(--bg-primary-weak, #e2f1fc); color:var(--action-primary-normal,#006bc9); cursor:pointer; }
-#mod-study-materials .mm-label { background:transparent; }
-#mod-study-materials button:hover,#mod-material-editor button:hover { filter:brightness(.9); }
-#mod-study-materials .mm-list .mm-list { margin-left:16px; border-left:1px solid var(--border-neutral-normal,#ddd); }
-#mod-study-materials .mm-tag { font-size:11px; border-radius:12px; padding:3px 7px; background:var(--bg-primary-weak,#e2f1fc); color:var(--action-primary-normal,#006bc9); }
-#mod-material-editor { border:1px solid var(--border-neutral-normal,#ddd); border-radius:12px; padding:22px; width:min(440px,90vw); background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); }
-#mod-material-menu { position:fixed; z-index:10001; display:grid; gap:4px; padding:6px; border:1px solid var(--border-neutral-normal,#ddd); border-radius:8px; background:var(--bg-elevated-none,#fff); box-shadow:0 4px 16px #0003; }
-#mod-material-menu button { text-align:left; background:transparent; }
-.mm-controls { display:inline-flex; gap:6px; margin-left:auto; }
-.mm-native { padding-left:16px; }
-#mod-material-editor::backdrop { background:#0006; }
-#mod-material-editor form,#mod-material-editor label { display:grid; gap:8px; }
-#mod-material-editor form { gap:14px; }
-#mod-material-editor label[hidden] { display:none; }
-#mod-material-editor input,#mod-material-editor select { font:inherit; padding:8px; border:1px solid var(--border-neutral-normal,#ccc); border-radius:6px; background:var(--bg-neutral-none,#fff); color:inherit; min-width:0; }
-#mod-material-editor .mm-actions { display:flex; justify-content:flex-end; gap:8px; }
+#mod-study-materials { color:var(--text-strong); min-width:0; }
+#mod-study-materials .mm-row { display:flex; align-items:center; gap:var(--spacing-8,8px); padding:var(--spacing-8,8px) var(--spacing-16,16px); min-height:48px; box-sizing:border-box; background:var(--bg-elevated-none); border-bottom:var(--thinnest-solid-neutral-normal); font:var(--body-content-small-regular); animation:mm-in .18s ease-out; }
+#mod-study-materials .mm-folder { background:var(--bg-elevated-weakest); }
+#mod-study-materials .mm-label { display:flex; align-items:center; gap:var(--spacing-16,16px); flex:1; min-width:0; text-align:left; overflow-wrap:anywhere; border:0; padding:0; background:transparent; color:var(--action-primary-normal); font:inherit; cursor:pointer; }
+#mod-study-materials .mm-folder .mm-label { color:var(--text-strong); font:var(--body-content-semi); }
+#mod-study-materials .mm-label svg { flex-shrink:0; color:var(--bg-primary-normal); }
+#mod-study-materials .mm-folder .mm-label::after { content:""; width:7px; height:7px; border-right:2px solid var(--action-neutral-weak); border-bottom:2px solid var(--action-neutral-weak); transform:rotate(-45deg); margin-left:auto; transition:transform .18s; }
+#mod-study-materials .mm-folder .mm-label[aria-expanded=true]::after { transform:rotate(45deg); }
+#mod-study-materials .mm-label:hover { color:var(--action-primary-strong); }
+#mod-study-materials .mm-list .mm-list { padding-left:var(--spacing-40,40px); }
+#mod-study-materials .mm-tag { flex-shrink:0; font:var(--body-content-smallest-semi); border-radius:var(--border-radius-max,50px); padding:var(--spacing-4,4px) var(--spacing-8,8px); background:var(--bg-neutral-weak); color:var(--fg-on-neutral-weak); }
+#mod-material-menu { position:fixed; z-index:10001; display:grid; gap:2px; padding:var(--spacing-4,4px); min-width:176px; border:var(--thinnest-solid-neutral-normal); border-radius:var(--border-radius-normal); background:var(--bg-elevated-none); color:var(--text-strong); box-shadow:var(--shadow-raised-strong); animation:mm-in .16s ease-out; }
+#mod-material-menu button { text-align:left; border:0; background:transparent; color:inherit; font:var(--body-content-small-regular); padding:var(--spacing-12,12px); border-radius:var(--border-radius-normal); cursor:pointer; }
+#mod-material-menu button:hover { background:var(--bg-neutral-weakest); color:var(--action-primary-normal); }
+#mod-material-editor { box-sizing:border-box; margin:auto; border:var(--thinnest-solid-neutral-normal); border-radius:var(--border-radius-large); padding:var(--spacing-24,24px); width:min(432px,calc(100vw - 32px)); background:var(--bg-elevated-none); color:var(--text-strong); font:var(--body-content-regular); box-shadow:var(--shadow-raised-max); }
+#mod-material-editor[open] { animation:mm-in .18s ease-out; }
+#mod-material-editor::backdrop { background:var(--bg-mask-normal); }
+#mod-material-editor h3 { margin:0; font:var(--heading-2); }
+#mod-material-editor form,#mod-material-editor label { display:grid; gap:var(--spacing-8,8px); }
+#mod-material-editor form { gap:var(--spacing-16,16px); }
+#mod-material-editor label { font:var(--body-content-small-semi); }
+#mod-material-editor label[hidden],#mod-material-editor p:empty { display:none; }
+#mod-material-editor p { margin:0; color:var(--fg-negative-normal); font:var(--body-content-small-regular); }
+#mod-material-editor input,#mod-material-editor select { box-sizing:border-box; font:var(--body-content-regular); padding:var(--spacing-12,12px); border:var(--thinnest-solid-neutral-normal); border-radius:var(--border-radius-normal); background:var(--bg-neutral-none); color:inherit; min-width:0; width:100%; }
+#mod-material-editor input:focus { outline:2px solid var(--action-primary-normal); outline-offset:-2px; }
+#mod-material-editor .mm-actions { display:flex; justify-content:flex-end; gap:var(--spacing-8,8px); }
+#mod-material-editor button { min-height:40px; padding:8px 16px; border:var(--thinnest-solid-neutral-normal); border-radius:var(--border-radius-normal); background:var(--bg-elevated-none); color:var(--action-primary-normal); font:var(--body-content-small-semi); cursor:pointer; }
+#mod-material-editor .mm-primary { background:var(--action-primary-normal); color:var(--fg-on-primary-normal); border-color:transparent; }
+#mod-material-editor .mm-primary:hover { background:var(--action-primary-strong); }
+#mod-material-editor button:disabled { opacity:.5; cursor:default; }
+@keyframes mm-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:reduce) { #mod-study-materials .mm-row,#mod-material-menu,#mod-material-editor[open] { animation:none; } .mm-controls button { transition:none; } }
 `;
         document.head.append(style);
     }
