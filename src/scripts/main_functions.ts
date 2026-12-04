@@ -45,6 +45,7 @@ import { communityIdeas } from "./features/ui/communityIdeas";
 import { localPlanning } from "./features/ui/localPlanning";
 import { planningColors } from "./features/ui/planningColors";
 import { schoolDayCountdown } from "./features/ui/schoolDayCountdown";
+import { customStudyMaterials } from "./features/ui/customStudyMaterials";
 import { stickyNotes } from "./features/ui/stickyNotes";
 import { errorPage } from "./minigame";
 import { platform, version, get } from "./save_version_management";
@@ -351,6 +352,7 @@ export function modInit() {
                         schoolDayCountdown,
                         christmasBookmark,
                         stickyNotes,
+                        customStudyMaterials,
                         rosterSimplify,
                         planningColors,
                         localPlanning,
