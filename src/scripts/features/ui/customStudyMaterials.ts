@@ -172,7 +172,7 @@ async function refresh() {
             }
             row.append(label);
             if (item.kind === "folder") row.append(addControls(item.id));
-            else { const tag = document.createElement("span"); tag.className = "mm-tag"; tag.textContent = item.kind === "link" ? "WEBSITE" : (item.blob instanceof File ? item.blob.name.split(".").pop()?.toUpperCase() || "BESTAND" : "BESTAND"); row.append(tag); }
+            else { const tag = document.createElement("hmy-pill"); tag.setAttribute("color", "primary"); tag.setAttribute("type", "light"); tag.className = "mm-tag"; tag.textContent = item.kind === "link" ? "URL" : (item.blob instanceof File ? item.blob.name.split(".").pop()?.toUpperCase() || "BESTAND" : "BESTAND"); row.append(tag); }
             const more = button("⋯", () => {
                 const choices: [string, () => void][] = [];
                 if (item.kind !== "file") choices.push(["Bewerken", () => void edit(parent, item).catch(error)]);
@@ -206,7 +206,11 @@ export function customStudyMaterials() {
     const name = header?.querySelector(".title-container .title")?.textContent?.trim();
     if (!header || !name) return;
     const parent = subject ? "subject:" + name : "root";
-    if (active?.isConnected && panel.contains(active) && active.dataset.parent === parent) return;
+    if (active?.isConnected && panel.contains(active) && active.dataset.parent === parent) {
+        const nativeContainer = subject?.querySelector("sl-jaarbijlagen .container");
+        if (nativeContainer && active.parentElement !== nativeContainer) nativeContainer.append(active);
+        return;
+    }
     active?.remove();
     document.querySelectorAll(".mm-header-controls").forEach(el => el.remove());
     const host = document.createElement("section"); host.id = "mod-study-materials";
@@ -262,6 +266,14 @@ export function customStudyMaterials() {
 #mod-material-editor .mm-primary { background:var(--action-primary-normal); color:var(--fg-on-primary-normal); border-color:transparent; }
 #mod-material-editor .mm-primary:hover { background:var(--action-primary-strong); }
 #mod-material-editor button:disabled { opacity:.5; cursor:default; }
+#mod-study-materials .mm-row:not(.mm-folder) { min-height:44px; padding:8px 16px 8px 40px; gap:8px; font:var(--body-content-small-semi,600 14px/1.4 "Open Sans"); }
+#mod-study-materials .mm-row:not(.mm-folder) .mm-label { font:var(--body-content-small-semi,600 14px/1.4 "Open Sans"); color:var(--action-primary-normal); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#mod-study-materials .mm-row:not(.mm-folder):hover { background:var(--bg-elevated-weakest); }
+#mod-study-materials hmy-pill.mm-tag { display:inline-flex; align-items:center; justify-content:center; width:auto; min-width:0; height:auto; padding:3px 8px; font:var(--body-content-smallest-regular,400 12px/1.4 "Open Sans"); background:var(--bg-primary-weakest); color:var(--fg-on-primary-weakest); border:0; border-radius:var(--border-radius-max,50px); }
+#mod-study-materials .mm-more { width:24px; height:24px; background:transparent; color:var(--action-neutral-normal); font-size:18px; }
+#mod-study-materials .mm-more:hover { background:var(--bg-primary-weakest); color:var(--action-primary-normal); }
+#mod-study-materials .mm-list .mm-list { padding-left:0; }
+#mod-study-materials .mm-folder { min-height:48px; padding:12px 16px; }
 @keyframes mm-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:none; } }
 @media(prefers-reduced-motion:reduce) { #mod-study-materials .mm-row,#mod-material-menu,#mod-material-editor[open] { animation:none; } .mm-controls button { transition:none; } }
 `;
