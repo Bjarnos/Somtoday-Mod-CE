@@ -46,8 +46,39 @@ import { planningColors } from "./features/ui/planningColors";
 import { schoolDayCountdown } from "./features/ui/schoolDayCountdown";
 import { stickyNotes } from "./features/ui/stickyNotes";
 import { errorPage } from "./minigame";
-import { platform, version } from "./save_version_management";
+import { platform, version, get } from "./save_version_management";
 import { cn, execute, id, n, tn, tryRemove } from "./shorthand_functions";
+
+function glassText() {
+    const value = get("glassTextEnabled");
+    const enabled = value === true || value === "true";
+    const root = document.documentElement;
+    root.classList.toggle("mod-glass-text", enabled);
+    if (!enabled) {
+        document.getElementById("mod-glass-text-style")?.remove();
+        return;
+    }
+    if (document.getElementById("mod-glass-text-style")) return;
+    const sheet = document.createElement("style");
+    sheet.id = "mod-glass-text-style";
+    sheet.textContent = `
+        @media (forced-colors: none) {
+            html.mod-glass-text sl-root :is(p, label, .text, .titel, .omschrijving, .subtitel, .title, h1, h2, h3, h4):not(:is(.cijfer, .cijfer *, svg *, #legacy-game *, #mod-som2048 *, #mod-grade-summary *, [contenteditable], [contenteditable] *)) {
+                text-shadow: 0 -.45px 0 color-mix(in srgb, currentColor 12%, transparent), 0 .65px 1px color-mix(in srgb, currentColor 16%, transparent);
+            }
+            @supports (background-clip: text) and (color: color-mix(in srgb, black, white)) {
+                html.mod-glass-text sl-root :is(h1,h2,h3,h4):not(:has(*)):not(:is(#legacy-game *, #mod-som2048 *, #mod-grade-summary *, [contenteditable], [contenteditable] *)) {
+                    background-image:linear-gradient(180deg, color-mix(in srgb,currentColor 94%,white) 0%, currentColor 43%, color-mix(in srgb,currentColor 90%,white) 48%, currentColor 60%, currentColor 100%);
+                    background-clip:text;
+                    -webkit-background-clip:text;
+                    -webkit-text-fill-color:transparent;
+                }
+            }
+        }
+    `;
+    document.head.append(sheet);
+}
+window.addEventListener("somtoday-mod-glass-text-changed", glassText);
 
 let christmasTimer: number | undefined;
 
@@ -252,6 +283,7 @@ export function modInit() {
             updateCssVariables,
             setBackground,
             initTheme,
+            glassText,
             modLogo,
             style,
             topMenu,
@@ -285,6 +317,7 @@ export function modInit() {
                 editGrades,
                 browserSettings,
                 initTheme,
+            glassText,
             ]);
             if (updateStyle) execute([updateCssVariables]);
             if (updateLogo) execute([modLogo]);
@@ -412,6 +445,7 @@ export function modInit() {
         openModSettingsDirectly,
         profilePicture,
         initTheme,
+        glassText,
         consoleMessage,
         pageUpdate,
         simpleApps,
