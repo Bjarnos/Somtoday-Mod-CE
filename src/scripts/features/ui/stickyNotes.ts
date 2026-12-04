@@ -1,3 +1,4 @@
+import { homeWidgetPosition } from "./homeWidgetPosition";
 import { get } from "../../save_version_management";
 
 const storageKey = "mod-sticky-notes-v1";
@@ -366,8 +367,12 @@ function remove() {
 function position() {
     const panel = document.getElementById("mod-sticky-notes");
     if (!panel || !anchor?.isConnected) return;
-    const header = document.querySelector("sl-header");
-    const top = Math.max(0, header?.getBoundingClientRect().bottom || 0);
+    const { top, right, left, width } = homeWidgetPosition();
+    const toggle = document.getElementById("mod-sticky-toggle");
+    for (const element of [panel, toggle]) {
+        element?.style.setProperty("--sn-right", `${right}px`);
+        element?.style.setProperty("--sn-available", `${width}px`);
+    }
     panel.style.setProperty("--sn-top", `${top}px`);
     document
         .getElementById("mod-sticky-toggle")
@@ -376,7 +381,7 @@ function position() {
     const bounds = anchor.getBoundingClientRect();
     const viewport = document.documentElement.clientWidth;
     const shift = Math.min(
-        Math.max(0, bounds.left - 64),
+        Math.max(0, bounds.left - left - 64),
         Math.min(210, viewport * 0.111),
     );
     if (!anchor.classList.contains("sn-dashboard-open"))
@@ -481,7 +486,7 @@ document.addEventListener("keydown", (event) => {
 const style = document.createElement("style");
 style.textContent = `
 :root { --sn-width: clamp(270px,22vw,420px); }
-#mod-sticky-notes { position:fixed; top:var(--sn-top,80px); right:0; bottom:0; width:var(--sn-width); z-index:20; box-sizing:border-box; padding:16px; border-left:1px solid var(--border-neutral-normal,#d8dfe6); background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); display:flex; flex-direction:column; gap:14px; animation:sn-in .22s ease-out; }
+#mod-sticky-notes { position:fixed; top:var(--sn-top,80px); right:var(--sn-right,0px); bottom:0; width:var(--sn-width); z-index:20; box-sizing:border-box; padding:16px; border-left:1px solid var(--border-neutral-normal,#d8dfe6); background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); display:flex; flex-direction:column; gap:14px; animation:sn-in .22s ease-out; }
 #mod-sticky-notes .sn-heading,#mod-sticky-notes .sn-heading span,#mod-sticky-notes .sn-card-header { display:flex; align-items:center; gap:10px; }
 #mod-sticky-notes .sn-heading { justify-content:space-between; font-size:18px; font-weight:600; }
 #mod-sticky-notes button,#mod-sticky-editor button { font:inherit; cursor:pointer; border:0; border-radius:7px; color:inherit; background:transparent; }
@@ -543,10 +548,10 @@ style.textContent = `
 @media(prefers-reduced-motion:reduce) { #mod-sticky-notes,#mod-sticky-notes *,#mod-sticky-editor { animation:none!important; transition:none!important; } }
 `;
 style.textContent += `
-#mod-sticky-notes { width:min(var(--sn-width),calc(100vw - 56px)); transform:translateX(100%); visibility:hidden; pointer-events:none; animation:none; transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s; }
+#mod-sticky-notes { width:min(var(--sn-width),calc(var(--sn-available,100vw) - 56px)); transform:translateX(100%); visibility:hidden; pointer-events:none; animation:none; transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s; }
 #mod-sticky-notes.sn-open { transform:translateX(0); visibility:visible; pointer-events:auto; transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s; }
-#mod-sticky-toggle { position:fixed; right:0; top:var(--sn-top,80px); z-index:21; width:56px; height:56px; display:grid; place-items:center; padding:0; border:0; border-radius:10px 0 0 10px; background:var(--bg-elevated-none,#fff); box-shadow:0 0 0 1px var(--border-neutral-normal,#d0d9e3); cursor:pointer; transition:right .35s cubic-bezier(.2,.8,.2,1),background .2s; }
-#mod-sticky-toggle[aria-expanded=true] { right:min(var(--sn-width),calc(100vw - 56px)); }
+#mod-sticky-toggle { position:fixed; right:var(--sn-right,0px); top:var(--sn-top,80px); z-index:21; width:56px; height:56px; display:grid; place-items:center; padding:0; border:0; border-radius:10px 0 0 10px; background:var(--bg-elevated-none,#fff); box-shadow:0 0 0 1px var(--border-neutral-normal,#d0d9e3); cursor:pointer; transition:right .35s cubic-bezier(.2,.8,.2,1),background .2s; }
+#mod-sticky-toggle[aria-expanded=true] { right:calc(var(--sn-right,0px) + min(var(--sn-width),calc(var(--sn-available,100vw) - 56px))); }
 #mod-sticky-toggle:hover { background:color-mix(in srgb,#f5c542 12%,var(--bg-elevated-none,#fff)); }
 #mod-sticky-toggle svg { transition:transform .2s; }
 #mod-sticky-toggle:hover svg { transform:rotate(-8deg); }

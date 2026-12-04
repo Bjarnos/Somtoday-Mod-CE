@@ -1,3 +1,4 @@
+import { homeWidgetPosition } from "./features/ui/homeWidgetPosition";
 // MAIN FUNCTIONS
 import {
     browserSettings,
@@ -116,9 +117,11 @@ function christmasBookmark() {
         christmasTimer = undefined;
         return;
     }
-    const top = Math.max(0, document.querySelector("sl-header")?.getBoundingClientRect().bottom || 0);
+    const { top, left, width } = homeWidgetPosition();
     if (existing) {
         existing.style.top = `${top}px`;
+        existing.style.left = `${left}px`;
+        existing.style.maxWidth = `${width}px`;
         return;
     }
     if (!document.getElementById("mod-christmas-bookmark-style")) {
@@ -151,6 +154,8 @@ function christmasBookmark() {
     const bookmark = document.createElement("div");
     bookmark.id = "mod-christmas-bookmark";
     bookmark.style.top = `${top}px`;
+    bookmark.style.left = `${left}px`;
+    bookmark.style.maxWidth = `${width}px`;
     bookmark.innerHTML =
         '<button type="button" aria-label="Kerstcountdown" aria-expanded="false" aria-controls="mod-christmas-slide"><svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23C6 14 10.5 6 17.5 5c5.5-.8 9.5 3.5 10.5 10.5l-3 .8c-.8-3.8-2.4-5.8-4.4-5.6 1.6 3.6 2.4 7.6 2.4 12.3z" fill="#e53945" stroke="#ad2433" stroke-width=".7" stroke-linejoin="round"/><path d="M20.6 10.7c1.6 3.6 2.4 7.6 2.4 12.3h-3c0-4.6-.4-8.4.6-12.3z" fill="#c92d3a"/><circle cx="27" cy="17" r="3.4" fill="#fff" stroke="#c6d6e5" stroke-width=".7"/><rect x="3" y="21.5" width="22" height="6" rx="3" fill="#fff" stroke="#c6d6e5" stroke-width=".7"/></svg></button><div class="christmas-slide" id="mod-christmas-slide" aria-hidden="true"><div class="christmas-inner"><div class="christmas-content"><div class="christmas-label">Aftellen tot kerst</div><div class="christmas-value"></div></div></div></div>';
     const button = bookmark.querySelector("button") as HTMLElement;
@@ -191,6 +196,10 @@ function christmasBookmark() {
     if (christmasTimer !== undefined) window.clearInterval(christmasTimer);
     christmasTimer = window.setInterval(tick, 1000);
 }
+
+window.addEventListener("resize", () => {
+    if (document.getElementById("mod-christmas-bookmark")) christmasBookmark();
+});
 
 export function modInit() {
     // Make sure to have only one instance of Somtoday Mod CE active at a time
