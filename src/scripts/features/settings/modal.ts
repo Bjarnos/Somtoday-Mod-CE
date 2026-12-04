@@ -24,6 +24,7 @@ import {
     tryRemove,
 } from "../../shorthand_functions";
 import { startTheEscape } from "../../the_escape";
+import { startSom2048 } from "../../som2048";
 import { closeModMessage, modMessage } from "../extras/modMessage";
 import { showLetterbeoordelingenMessage } from "../grades/average";
 import { gradeGraphs } from "../grades/graphs";
@@ -845,7 +846,7 @@ export function openSettings() {
 
         for (const element of cn("mod-game")) {
             element.addEventListener("click", () => {
-                execute([startTheEscape]);
+                execute([element.dataset.game === "som2048" ? startSom2048 : startTheEscape]);
             });
         }
 
