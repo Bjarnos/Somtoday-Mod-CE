@@ -22,11 +22,6 @@
                 "communitySuggestion": true
             },
             {
-                "icon": "chart",
-                "title": "Cijferoverzicht",
-                "description": "Bekijk je gemiddelde, voldoende en onvoldoende cijfers en je cijferontwikkeling in een overzicht naast je cijfers."
-            },
-            {
                 "icon": "search",
                 "title": "Zoeken in instellingen",
                 "description": "Vind instellingen sneller met de nieuwe zoekbalk.",
@@ -37,6 +32,11 @@
                 "title": "Glaseffect voor tekst",
                 "description": "Geef tekst een glaseffect via de instellingen onder Kleuren.",
                 "communitySuggestion": true
+            },
+            {
+                "icon": "chart",
+                "title": "Cijferoverzicht",
+                "description": "Bekijk je gemiddelde, voldoende en onvoldoende cijfers en je cijferontwikkeling in een overzicht naast je cijfers."
             },
             {
                 "icon": "bug",
