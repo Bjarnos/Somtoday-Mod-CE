@@ -5,6 +5,9 @@ let observer: MutationObserver | undefined;
 let frame = 0;
 let styleSignature = "";
 let persistentBar: HTMLElement | undefined;
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+function revealDock() { clearTimeout(hideTimer); persistentBar?.classList.add("mod-dock-revealed"); }
+function scheduleHide() { clearTimeout(hideTimer); hideTimer = setTimeout(() => { if (!persistentBar?.matches(":hover,:focus-within") && !dragged) persistentBar?.classList.remove("mod-dock-revealed"); }, 350); }
 let dragged: HTMLElement | undefined;
 function clearDrag() {
     dragged = undefined;
@@ -52,7 +55,15 @@ function sync() {
         persistentBar.id = "mod-persistent-dock";
         persistentBar.className = "mod-dock-bar";
         document.body.append(persistentBar);
+        persistentBar.addEventListener("pointerenter", revealDock);
+        persistentBar.addEventListener("pointerleave", scheduleHide);
+        persistentBar.addEventListener("focusin", revealDock);
+        persistentBar.addEventListener("focusout", scheduleHide);
     }
+    if (enabled("dockAutoHide") && !document.getElementById("mod-dock-hover-zone")) {
+        const zone = document.createElement("div"); zone.id = "mod-dock-hover-zone";
+        zone.addEventListener("pointerenter", revealDock); zone.addEventListener("pointerleave", scheduleHide); document.body.append(zone);
+    } else if (!enabled("dockAutoHide")) document.getElementById("mod-dock-hover-zone")?.remove();
     const sourceItems = Array.from(selected.querySelectorAll<HTMLElement>("sl-tab-item"));
     const names = sourceItems.map(key);
     const existing = Array.from(persistentBar.querySelectorAll<HTMLElement>("sl-tab-item"));
@@ -90,6 +101,17 @@ function sync() {
         const activeSource = sourceItems.find(item => appsActive ? item.id === "mod-simple-apps-launcher" : item.id !== "mod-simple-apps-launcher" && (item.matches(".active,[aria-selected=true]") || !!item.querySelector(".active,[aria-selected=true],a[aria-current=page]") || Array.from(item.querySelectorAll("a[href]")).some(a => { try { return new URL((a as HTMLAnchorElement).href).pathname === location.pathname; } catch { return false; } })));
         const activeItem = items.find(item => key(item) === (activeSource ? key(activeSource) : ""));
         for (const item of items) item.classList.toggle("mod-dock-current", item === activeItem);
+        for (const item of items) {
+            const source = sourceItems.find(node => key(node) === key(item));
+            if (!source) continue;
+            const badge = source.querySelector("hmy-badge,.badge,.notification-badge,.unread-count,[class*=badge]");
+            const value = badge?.textContent?.trim() || "";
+            let copy = item.querySelector<HTMLElement>(".mod-dock-count");
+            if (value && /^\d+\+?$/.test(value)) {
+                if (!copy) { copy = document.createElement("span"); copy.className = "mod-dock-count"; item.append(copy); }
+                if (copy.textContent !== value) copy.textContent = value;
+            } else copy?.remove();
+        }
         const hidden = dockList("dockHidden");
         const apps = pinnedApps();
         const signature = JSON.stringify(apps);
@@ -195,6 +217,8 @@ export function somDock() {
     document.getElementById("mod-dock-style")?.remove();
     document.documentElement.classList.toggle("mod-dock", Number(get("layout")) === 6);
     if (Number(get("layout")) !== 6) {
+        clearTimeout(hideTimer);
+        document.getElementById("mod-dock-hover-zone")?.remove();
         persistentBar?.remove();
         persistentBar = undefined;
         for (const bar of document.querySelectorAll(".mod-dock-bar, .mod-dock-duplicate")) {
@@ -251,7 +275,7 @@ export function somDock() {
         html.mod-dock .mod-dock-bar sl-tab-item.mod-dock-current::after { content:""; position:absolute; bottom:2px; left:35%; width:30%; height:3px; border-radius:3px; background:var(--dock-accent); pointer-events:none; }
         html.mod-dock .mod-dock-bar sl-tab-item[data-dock-label]::before { content:attr(data-dock-label); position:absolute; bottom:calc(100% + 12px); left:50%; transform:translate(-50%,5px); opacity:0; pointer-events:none; padding:6px 10px; white-space:nowrap; border-radius:6px; background:var(--dock-surface); color:var(--dock-ink); box-shadow:0 3px 14px #0002; font-size:12px; transition:opacity .15s,transform .15s; }
         html.mod-dock .mod-dock-bar sl-tab-item:hover::before,html.mod-dock .mod-dock-bar sl-tab-item:focus-within::before { opacity:1; transform:translate(-50%,0); }
-        ${hide ? "html.mod-dock .mod-dock-bar:not(:hover):not(:focus-within){transform:translate(-50%,calc(100% - 8px));bottom:0 !important;}" : ""}
+        ${hide ? "html.mod-dock #mod-dock-hover-zone{position:fixed;bottom:0;left:0;right:0;height:12px;z-index:39;} html.mod-dock .mod-dock-bar:not(.mod-dock-revealed):not(:focus-within){transform:translate(-50%,calc(100% + 12px));}" : ""}
         html.mod-dock .mod-dock-bar,html.mod-dock .mod-dock-bar * { user-select:none !important; -webkit-user-select:none !important; }
         html.mod-dock .mod-dock-bar sl-tab-item[draggable="true"] { cursor:grab; }
         html.mod-dock .mod-dock-bar .mod-dock-dragging { opacity:.35; }
@@ -264,6 +288,7 @@ export function somDock() {
         html.mod-dock .mod-dock-bar [data-source-name="Apps"] .mod-app-nav-icon { width:${Math.round(size*.55)}px !important; height:${Math.round(size*.55)}px !important; margin:0 !important; }
         html.mod-dock .mod-dock-bar [data-source-name="Apps"] .mod-app-nav-icon svg { width:100% !important; height:100% !important; }
         html.mod-dock .mod-dock-bar [data-source-name="Apps"] .mod-app-nav-label { display:${labels ? "block" : "none"} !important; font-size:11px !important; font-weight:inherit !important; margin:0 !important; }
+        html.mod-dock .mod-dock-count { position:absolute;top:2px;right:5px;min-width:16px;height:16px;padding:0 3px;border-radius:10px;background:var(--dock-accent);color:#fff;font-size:10px;display:grid;place-items:center;pointer-events:none;z-index:3; }
         html.mod-dock .mod-dock-bar sl-tab-item.mod-dock-hidden { display:none !important; }
         html.mod-dock .mod-dock-app { order:9999; flex:0 1 36px; min-width:24px; height:36px; display:grid; place-items:center; border-radius:9px; background:var(--bg-primary-weakest,#e5f3ff); color:var(--dock-ink); font-size:12px; font-weight:700; text-decoration:none; transition:transform .2s; }
         html.mod-dock .mod-dock-app img { width:24px;height:24px;object-fit:contain;border-radius:4px; }
@@ -273,6 +298,6 @@ export function somDock() {
     `;
     document.head.append(style);
     sync();
-    observer = new MutationObserver(records => { if (records.some(record => record.type === "childList" || (record.target instanceof Element && record.target.closest("sl-tab-item") && !record.target.classList.contains("mod-dock-current")))) { if (!frame) frame = requestAnimationFrame(sync); } });
-    observer.observe(document.body, { childList:true, subtree:true, attributes:true, attributeFilter:["aria-selected","class"] });
+    observer = new MutationObserver(records => { if (records.some(record => record.type === "childList" || record.type === "characterData" || (record.target instanceof Element && record.target.closest("sl-tab-item") && !record.target.classList.contains("mod-dock-current")))) { if (!frame) frame = requestAnimationFrame(sync); } });
+    observer.observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["aria-selected","class"] });
 }
