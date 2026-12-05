@@ -804,10 +804,11 @@ function layoutOverlaps(day: HTMLElement) {
     placeGroup();
 }
 
-const extendedDays = new Map<HTMLElement, { before: number; height: number; minHeight: string; children: Map<HTMLElement, string> }>();
+const extendedDays = new Map<HTMLElement, { before: number; height: number; minHeight: string; children: Map<HTMLElement, string>; markers: HTMLElement[]; scale: number; origin: number }>();
 
 function restoreDayExtensions() {
     for (const [day, state] of extendedDays) {
+        state.markers.forEach(marker => marker.remove());
         day.style.minHeight = state.minHeight;
         for (const [child, translate] of state.children) child.style.translate = translate;
     }
@@ -815,6 +816,8 @@ function restoreDayExtensions() {
 }
 
 function timeGeometry(day: HTMLElement, days: HTMLElement[]) {
+    const cached = extendedDays.get(day);
+    if (cached) return { scale: cached.scale, origin: cached.origin };
     const hours = Array.from(day.querySelectorAll<HTMLElement>(":scope > .uur"));
     const anchors = days.flatMap(column =>
         Array.from(column.querySelectorAll<HTMLElement>(":scope > sl-rooster-item:not(.mod-local-appointment)"))
@@ -850,7 +853,7 @@ function extendDays(days: HTMLElement[], items: Appointment[]) {
     before = Math.ceil(before);
     after = Math.ceil(after);
     if (!before && !after) return;
-    for (const { day } of geometry) {
+    for (const { day, scale, origin } of geometry) {
         const height = day.clientHeight;
         const children = new Map<HTMLElement, string>();
         if (before) for (const child of Array.from(day.children)) {
@@ -858,8 +861,25 @@ function extendDays(days: HTMLElement[], items: Appointment[]) {
             children.set(child, child.style.translate);
             child.style.translate = "0 " + before + "px";
         }
-        extendedDays.set(day, { before, height, minHeight: day.style.minHeight, children });
+        const markers: HTMLElement[] = [];
+        extendedDays.set(day, { before, height, minHeight: day.style.minHeight, children, markers, scale, origin });
         day.style.minHeight = (height + before + after) + "px";
+        if (!Number.isFinite(scale) || scale <= 0) continue;
+        for (let hour = 0; hour <= 24; hour++) {
+            const originalTop = origin + hour * 60 * scale;
+            const top = originalTop + before;
+            if (top < 0 || top >= height + before + after || (originalTop >= 0 && originalTop < height)) continue;
+            const marker = document.createElement("div");
+            marker.className = "lp-extra-hour";
+            marker.style.top = top + "px";
+            if (day === days[0]) {
+                const label = document.createElement("span");
+                label.textContent = String(hour).padStart(2, "0") + ":00";
+                marker.append(label);
+            }
+            day.append(marker);
+            markers.push(marker);
+        }
     }
 }
 
@@ -1268,6 +1288,9 @@ function installStyles() {
     style.id = "mod-local-planning-css";
 
     style.textContent = `
+        .lp-extra-hour { position:absolute; left:0; right:0; height:0; border-top:var(--thinnest-solid-neutral-normal,1px solid #d0d6dc); pointer-events:none; z-index:0; }
+        .lp-extra-hour span { position:absolute; left:4px; top:2px; color:var(--text-weak); font:var(--body-content-smallest-regular,400 12px/1.4 "Open Sans"); }
+
         #mod-local-planning-toolbar {
             display: flex;
             justify-content: flex-end;
