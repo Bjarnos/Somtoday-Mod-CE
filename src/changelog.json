@@ -6,7 +6,8 @@
             {
                 "icon": "calendar",
                 "title": "Zelf plannen uitgebreid",
-                "description": "Kies een vakicoon of upload je eigen afbeelding bij een afspraak. Je kunt nu ook een docent toevoegen."
+                "description": "Kies een vakicoon of upload je eigen afbeelding bij een afspraak. Je kunt nu ook een docent toevoegen.",
+                "communitySuggestion": true
             },
             {
                 "icon": "folder",
@@ -17,7 +18,7 @@
             {
                 "icon": "gamepad",
                 "title": "Som2048",
-                "description": "Speel Som2048 met vloeiende animaties en een persoonlijke highscore. Kies tussen Som2048 en The Escape in het vernieuwde gamemenu.",
+                "description": "Speel Som2048 met een persoonlijke highscore. Kies tussen Som2048 en The Escape, gebruik /error achter een SOM link of ga naar games in de settings.",
                 "communitySuggestion": true
             },
             {
@@ -28,17 +29,19 @@
             {
                 "icon": "search",
                 "title": "Zoeken in instellingen",
-                "description": "Vind instellingen sneller met de nieuwe zoekbalk."
+                "description": "Vind instellingen sneller met de nieuwe zoekbalk.",
+                "communitySuggestion": true
             },
             {
                 "icon": "settings",
                 "title": "Glaseffect voor tekst",
-                "description": "Geef tekst een glaseffect via de instellingen onder Kleuren."
+                "description": "Geef tekst een glaseffect via de instellingen onder Kleuren.",
+                "communitySuggestion": true
             },
             {
                 "icon": "bug",
                 "title": "Layout- en bugfixes",
-                "description": "Sticky Notes en de kerstcountdown zijn beter gepositioneerd bij verschillende layouts. De gecentreerde layout is verwijderd en de overige layouts blijven beschikbaar."
+                "description": "Sticky Notes en de kerstcountdown zijn beter gepositioneerd bij verschillende layouts."
             }
         ]
     }
