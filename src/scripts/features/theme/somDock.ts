@@ -28,7 +28,22 @@ function sync() {
     if (Number(get("layout")) !== 6) return;
     let order: string[] = [];
     try { const saved = JSON.parse(get("dockOrder") || "[]"); if (Array.isArray(saved)) order = saved; } catch {}
-    for (const bar of document.querySelectorAll<HTMLElement>("sl-header sl-tab-bar, sl-tab-bar:first-of-type")) {
+    const bars = Array.from(document.querySelectorAll<HTMLElement>("sl-header sl-tab-bar, sl-tab-bar:first-of-type"))
+        .filter(bar => bar.querySelector("sl-tab-item"));
+    const selected = bars.filter(bar => {
+        for (let node = bar.parentElement; node; node = node.parentElement) {
+            if (getComputedStyle(node).display === "none" || getComputedStyle(node).visibility === "hidden") return false;
+        }
+        return true;
+    }).sort((a,b) => b.querySelectorAll("sl-tab-item").length - a.querySelectorAll("sl-tab-item").length)[0] || bars[0];
+    for (const bar of bars) {
+        bar.classList.toggle("mod-dock-duplicate", bar !== selected);
+        if (bar !== selected) {
+            bar.classList.remove("mod-dock-bar");
+            bar.querySelectorAll(".mod-dock-app").forEach(node => node.remove());
+            delete bar.dataset.dockApps;
+            continue;
+        }
         const items = Array.from(bar.querySelectorAll<HTMLElement>("sl-tab-item"));
         if (!items.length) continue;
         bar.classList.add("mod-dock-bar");
@@ -83,6 +98,8 @@ function sync() {
         }
     }
 }
+window.addEventListener("resize", () => { if (Number(get("layout")) === 6 && !frame) frame = requestAnimationFrame(sync); });
+
 export function somDock() {
     observer?.disconnect();
     cancelAnimationFrame(frame);
@@ -90,8 +107,8 @@ export function somDock() {
     document.getElementById("mod-dock-style")?.remove();
     document.documentElement.classList.toggle("mod-dock", Number(get("layout")) === 6);
     if (Number(get("layout")) !== 6) {
-        for (const bar of document.querySelectorAll(".mod-dock-bar")) {
-            bar.classList.remove("mod-dock-bar");
+        for (const bar of document.querySelectorAll(".mod-dock-bar, .mod-dock-duplicate")) {
+            bar.classList.remove("mod-dock-bar", "mod-dock-duplicate");
             bar.querySelectorAll(".mod-dock-app").forEach(node => node.remove());
             delete (bar as HTMLElement).dataset.dockApps;
             for (const item of bar.querySelectorAll<HTMLElement>("sl-tab-item")) {
@@ -116,6 +133,7 @@ export function somDock() {
         html.mod-dock { --safe-area-inset-bottom: ${hide ? 12 : height + 12}px !important; --min-content-vh:calc(100vh - var(--safe-area-inset-top) - var(--safe-area-inset-bottom)) !important; }
         html.mod-dock body { padding-bottom:var(--safe-area-inset-bottom); }
         html.mod-dock sl-header { overflow:visible !important; }
+        html.mod-dock .mod-dock-duplicate { display:none !important; }
         html.mod-dock .mod-dock-bar {
             position:fixed !important; top:auto !important; bottom:${full ? 0 : 10}px !important;
             left:50% !important; right:auto !important; transform:translateX(-50%);
