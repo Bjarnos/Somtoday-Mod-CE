@@ -462,7 +462,7 @@ export function openSettings() {
                 (get("layout") == 6 ? " layout-selected" : "") +
                 '" id="layout-6"><div style="width:94%;height:68%;top:4%;left:3%;"></div><div style="width:70%;height:15%;bottom:6%;left:15%;border-radius:8px;"></div><h3>SomDock</h3></div>',
             "{{dock_settings}}":
-                '<h3>SomDock instellingen</h3><p>Deze instellingen gelden alleen voor SomDock.</p><div id="mod-dock-preview"></div><div id="mod-dock-visibility"></div><button type="button" id="mod-dock-reset">Herstel dockinstellingen</button>' +
+                '<section id="mod-dock-settings" style="display:none"><h3>SomDock instellingen</h3><p>Deze instellingen gelden alleen voor SomDock.</p><div id="mod-dock-preview"></div><div id="mod-dock-visibility"></div><button type="button" id="mod-dock-reset">Herstel dockinstellingen</button>' +
                 addSlider("Icoongrootte", "dockSize", 36, 64, "px", 48) +
                 addSlider("Ondoorzichtigheid", "dockOpacity", 40, 100, "%", 95) +
                 addSetting("Volledige taakbalk", "Gebruik de volledige breedte in plaats van een zwevende dock.", "dockFull", "checkbox", false) +
@@ -470,7 +470,7 @@ export function openSettings() {
                 addSetting("Glaseffect", "Vervaag de achtergrond achter de dock.", "dockGlass", "checkbox", true) +
                 addSetting("Automatisch verbergen", "Beweeg naar de onderkant om de dock te openen.", "dockAutoHide", "checkbox", false) +
                 addSetting("Vastgezette Apps", "Toon vastgezette Apps ook in de dock.", "dockApps", "checkbox", false) +
-                addSetting("Iconen verslepen", "Versleep navigatie-iconen om de volgorde te wijzigen.", "dockReorder", "checkbox", false),
+                addSetting("Iconen verslepen", "Versleep navigatie-iconen om de volgorde te wijzigen.", "dockReorder", "checkbox", false) + "</section>",
             "{{glass_text_setting}}": addSetting(
                 "Glass-tekststijl",
                 "Geef tekst een subtiele glazen reflectie met behoud van de themakleuren.",
@@ -1689,6 +1689,27 @@ export function openSettings() {
             });
             update();
         }
+        const dockSettings = document.getElementById("mod-dock-settings");
+        let dockAnimation: Animation | undefined;
+        const showDockSettings = (show: boolean, animate = true) => {
+            if (!dockSettings) return;
+            dockAnimation?.cancel();
+            const wasVisible = dockSettings.style.display !== "none";
+            if (!animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                dockSettings.style.display = show ? "block" : "none";
+                return;
+            }
+            if (show === wasVisible) return;
+            dockSettings.style.display = "block";
+            const height = dockSettings.scrollHeight;
+            dockAnimation = dockSettings.animate(
+                show ? [{height:"0px",opacity:0,overflow:"hidden"},{height:height+"px",opacity:1,overflow:"hidden"}] :
+                    [{height:height+"px",opacity:1,overflow:"hidden"},{height:"0px",opacity:0,overflow:"hidden"}],
+                {duration:260,easing:"cubic-bezier(.2,.8,.2,1)"}
+            );
+            dockAnimation.onfinish = () => { dockSettings.style.display = show ? "block" : "none"; };
+        };
+        showDockSettings(Number(get("layout")) === 6, false);
         // Add event listeners to make layout boxes work
         for (const element of cn("layout-container")) {
             element.addEventListener("click", () => {
@@ -1696,6 +1717,7 @@ export function openSettings() {
                     element.classList.remove("layout-selected");
                 }
                 element.classList.add("layout-selected");
+                showDockSettings(element.id === "layout-6");
             });
         }
 
