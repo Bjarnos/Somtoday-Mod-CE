@@ -1,3 +1,4 @@
+import { getMenuColor, getHighlightColor } from "./themeManager";
 import { get, set } from "../../save_version_management";
 
 let observer: MutationObserver | undefined;
@@ -126,11 +127,13 @@ export function somDock() {
     const full = enabled("dockFull");
     const hide = enabled("dockAutoHide");
     const glass = get("dockGlass") !== false && get("dockGlass") !== "false";
+    const primary = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(get("primarycolor")) ? get("primarycolor") : "#0067c2";
+    const secondary = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(get("secondarycolor")) ? get("secondarycolor") : "#e69b22";
     const height = size + (labels ? 38 : 24);
     const style = document.createElement("style");
     style.id = "mod-dock-style";
     style.textContent = `
-        html.mod-dock { --safe-area-inset-bottom: ${hide ? 12 : height + 12}px !important; --min-content-vh:calc(100vh - var(--safe-area-inset-top) - var(--safe-area-inset-bottom)) !important; }
+        html.mod-dock { --dock-surface:${primary}; --dock-ink:${getMenuColor()}; --dock-hover:${getHighlightColor()}; --dock-accent:${secondary}; --safe-area-inset-bottom: ${hide ? 12 : height + 12}px !important; --min-content-vh:calc(100vh - var(--safe-area-inset-top) - var(--safe-area-inset-bottom)) !important; }
         html.mod-dock body { padding-bottom:var(--safe-area-inset-bottom); }
         html.mod-dock sl-header { overflow:visible !important; }
         html.mod-dock .mod-dock-duplicate { display:none !important; }
@@ -140,26 +143,28 @@ export function somDock() {
             width:${full ? "100%" : "max-content"} !important; max-width:calc(100vw - ${full ? 0 : 20}px);
             height:${height}px !important; box-sizing:border-box; display:flex !important;
             align-items:center; justify-content:center; gap:4px; padding:8px 12px;
-            border:1px solid var(--border-neutral-normal,#d0d6dc); border-radius:${full ? "0" : "20px"};
-            background:color-mix(in srgb,var(--bg-elevated-none,#fff) ${opacity}%,transparent) !important;
+            border:1px solid color-mix(in srgb,var(--dock-ink) 24%,transparent); border-radius:${full ? "0" : "20px"};
+            background:color-mix(in srgb,var(--dock-surface) ${opacity}%,transparent) !important;
             backdrop-filter:${glass ? "blur(18px) saturate(1.3)" : "none"};
             box-shadow:0 6px 28px #0002; overflow:visible !important; z-index:40 !important;
-            transition:transform .28s cubic-bezier(.2,.8,.2,1), background .2s;
+            color:var(--dock-ink) !important; --action-neutral-normal:var(--dock-ink); --action-primary-normal:var(--dock-ink); transition:transform .28s cubic-bezier(.2,.8,.2,1), background .2s;
         }
         html.mod-dock .mod-dock-bar sl-tab-item { position:relative !important; display:block !important; flex:0 1 ${size+12}px; width:${size+12}px !important; min-width:0; height:100% !important; }
         html.mod-dock .mod-dock-bar sl-tab-item .item { position:relative; display:flex !important; flex-direction:column; justify-content:center; align-items:center; gap:3px; height:100% !important; padding:4px !important; box-sizing:border-box; border-radius:12px; transition:transform .22s cubic-bezier(.2,.8,.2,1),background .2s; }
-        html.mod-dock .mod-dock-bar .item:hover,html.mod-dock .mod-dock-bar .item:focus-visible { transform:translateY(-8px) scale(1.12); background:var(--bg-primary-weakest,#e5f3ff); }
+        html.mod-dock .mod-dock-bar .item:hover,html.mod-dock .mod-dock-bar .item:focus-visible { transform:translateY(-8px) scale(1.12); background:var(--dock-hover); }
         html.mod-dock .mod-dock-bar .item:active { transform:translateY(-3px) scale(.93); }
         html.mod-dock .mod-dock-bar .item i { padding:0 !important; margin:0 !important; height:${Math.round(size*.55)}px !important; width:${Math.round(size*.55)}px !important; }
+        html.mod-dock .mod-dock-bar .item { color:var(--dock-ink) !important; }
+        html.mod-dock .mod-dock-bar .item i,html.mod-dock .mod-dock-bar .item svg { fill:var(--dock-ink) !important; color:var(--dock-ink) !important; }
         html.mod-dock .mod-dock-bar .item svg { width:100%; height:100%; }
         html.mod-dock .mod-dock-bar .item > span { display:${labels ? "block" : "none"} !important; font-size:11px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         html.mod-dock .mod-dock-bar .active-border,html.mod-dock .mod-dock-bar .active-border-top,html.mod-dock .mod-dock-bar .active-border-bottom { display:none !important; }
-        html.mod-dock .mod-dock-bar sl-tab-item:has(.active)::after,html.mod-dock .mod-dock-bar sl-tab-item.active::after { content:""; position:absolute; bottom:0; left:35%; width:30%; height:3px; border-radius:3px; background:var(--action-primary-normal,#0068cc); pointer-events:none; }
-        html.mod-dock .mod-dock-bar sl-tab-item[data-dock-label]::before { content:attr(data-dock-label); position:absolute; bottom:calc(100% + 12px); left:50%; transform:translate(-50%,5px); opacity:0; pointer-events:none; padding:6px 10px; white-space:nowrap; border-radius:6px; background:var(--bg-elevated-none,#fff); color:var(--text-strong,#263746); box-shadow:0 3px 14px #0002; font-size:12px; transition:opacity .15s,transform .15s; }
+        html.mod-dock .mod-dock-bar sl-tab-item:has(.active)::after,html.mod-dock .mod-dock-bar sl-tab-item.active::after { content:""; position:absolute; bottom:0; left:35%; width:30%; height:3px; border-radius:3px; background:var(--dock-accent); pointer-events:none; }
+        html.mod-dock .mod-dock-bar sl-tab-item[data-dock-label]::before { content:attr(data-dock-label); position:absolute; bottom:calc(100% + 12px); left:50%; transform:translate(-50%,5px); opacity:0; pointer-events:none; padding:6px 10px; white-space:nowrap; border-radius:6px; background:var(--dock-surface); color:var(--dock-ink); box-shadow:0 3px 14px #0002; font-size:12px; transition:opacity .15s,transform .15s; }
         html.mod-dock .mod-dock-bar sl-tab-item:hover::before,html.mod-dock .mod-dock-bar sl-tab-item:focus-within::before { opacity:1; transform:translate(-50%,0); }
         ${hide ? "html.mod-dock .mod-dock-bar:not(:hover):not(:focus-within){transform:translate(-50%,calc(100% - 8px));bottom:0 !important;}" : ""}
         html.mod-dock .mod-dock-hidden { display:none !important; }
-        html.mod-dock .mod-dock-app { order:9999; flex:0 1 36px; min-width:24px; height:36px; display:grid; place-items:center; border-radius:9px; background:var(--bg-primary-weakest,#e5f3ff); color:var(--fg-on-primary-weakest,#003466); font-size:12px; font-weight:700; text-decoration:none; transition:transform .2s; }
+        html.mod-dock .mod-dock-app { order:9999; flex:0 1 36px; min-width:24px; height:36px; display:grid; place-items:center; border-radius:9px; background:var(--bg-primary-weakest,#e5f3ff); color:var(--dock-ink); font-size:12px; font-weight:700; text-decoration:none; transition:transform .2s; }
         html.mod-dock .mod-dock-app:hover { transform:translateY(-7px); }
         @media(max-width:600px){html.mod-dock .mod-dock-bar{gap:0;padding:5px;max-width:100vw;}html.mod-dock .mod-dock-bar sl-tab-item{flex:1 1 0;min-width:28px;}html.mod-dock .mod-dock-bar .item:hover{transform:none;}}
         @media(prefers-reduced-motion:reduce){html.mod-dock .mod-dock-bar,html.mod-dock .mod-dock-bar *{transition:none !important;animation:none !important;}}
