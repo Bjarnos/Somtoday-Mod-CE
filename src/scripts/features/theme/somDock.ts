@@ -4,6 +4,7 @@ import { get, set } from "../../save_version_management";
 let observer: MutationObserver | undefined;
 let frame = 0;
 let styleSignature = "";
+let persistentBar: HTMLElement | undefined;
 let dragged: HTMLElement | undefined;
 function clearDrag() {
     dragged = undefined;
@@ -21,13 +22,16 @@ function key(item: HTMLElement) {
 export function dockList(name: string): string[] {
     try { const value = JSON.parse(get(name) || "[]"); return Array.isArray(value) ? value.filter(v => typeof v === "string") : []; } catch { return []; }
 }
-function pinnedApps(): {id:string; name:string; url:string}[] {
+function pinnedApps(): {id:string; name:string; url:string; icon?:string}[] {
     if (!enabled("dockApps") || get("appsEnabled") === false || get("appsEnabled") === "false") return [];
     try {
         const raw = get("simpleApps");
         const apps = typeof raw === "string" ? JSON.parse(raw || "[]") : raw;
         return Array.isArray(apps) ? apps.filter(a => a && a.pinned && typeof a.id === "string" && typeof a.name === "string" && typeof a.url === "string" && /^https?:\/\//i.test(a.url)).slice(0,8) : [];
     } catch { return []; }
+}
+function selectedSource() {
+    return Array.from(document.querySelectorAll<HTMLElement>("sl-tab-bar")).sort((a,b) => b.querySelectorAll("sl-tab-item").length-a.querySelectorAll("sl-tab-item").length)[0];
 }
 function sync() {
     frame = 0;
@@ -42,9 +46,38 @@ function sync() {
         }
         return true;
     }).sort((a,b) => b.querySelectorAll("sl-tab-item").length - a.querySelectorAll("sl-tab-item").length)[0] || bars[0];
+    if (!selected) return;
+    if (!persistentBar || !persistentBar.isConnected) {
+        persistentBar = document.createElement("div");
+        persistentBar.id = "mod-persistent-dock";
+        persistentBar.className = "mod-dock-bar";
+        document.body.append(persistentBar);
+    }
+    const sourceItems = Array.from(selected.querySelectorAll<HTMLElement>("sl-tab-item"));
+    const names = sourceItems.map(key);
+    const existing = Array.from(persistentBar.querySelectorAll<HTMLElement>("sl-tab-item"));
+    if (JSON.stringify(existing.map(key)) !== JSON.stringify(names)) {
+        existing.forEach(node => node.remove());
+        for (const source of sourceItems) {
+            const clone = source.cloneNode(true) as HTMLElement;
+            clone.removeAttribute("id");
+            clone.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
+            clone.dataset.sourceName = key(source);
+            clone.addEventListener("click", event => {
+                event.preventDefault();
+                const target = Array.from(document.querySelectorAll<HTMLElement>("sl-tab-bar sl-tab-item")).find(node => key(node) === clone.dataset.sourceName && node.closest("sl-tab-bar") === selectedSource());
+                (target?.querySelector<HTMLElement>("a,.item") || target)?.click();
+            });
+            persistentBar.append(clone);
+        }
+    }
     for (const bar of bars) {
-        bar.classList.toggle("mod-dock-duplicate", bar !== selected);
-        if (bar !== selected) {
+        bar.classList.remove("mod-dock-bar");
+        bar.classList.add("mod-dock-duplicate");
+    }
+    for (const bar of [persistentBar]) {
+        bar.classList.remove("mod-dock-duplicate");
+        if (!bar.isConnected) {
             bar.classList.remove("mod-dock-bar");
             bar.querySelectorAll(".mod-dock-app").forEach(node => node.remove());
             delete bar.dataset.dockApps;
@@ -54,7 +87,8 @@ function sync() {
         if (!items.length) continue;
         bar.classList.add("mod-dock-bar");
         const appsActive = document.getElementById("mod-simple-apps-launcher")?.classList.contains("active");
-        const activeItem = items.find(item => appsActive ? item.id === "mod-simple-apps-launcher" : item.id !== "mod-simple-apps-launcher" && (item.matches(".active,[aria-selected=true]") || !!item.querySelector(".active,[aria-selected=true],.active-border,.active-border-top,.active-border-bottom")));
+        const activeSource = sourceItems.find(item => appsActive ? item.id === "mod-simple-apps-launcher" : item.id !== "mod-simple-apps-launcher" && (item.matches(".active,[aria-selected=true]") || !!item.querySelector(".active,[aria-selected=true],a[aria-current=page]") || Array.from(item.querySelectorAll("a[href]")).some(a => { try { return new URL((a as HTMLAnchorElement).href).pathname === location.pathname; } catch { return false; } })));
+        const activeItem = items.find(item => key(item) === (activeSource ? key(activeSource) : ""));
         for (const item of items) item.classList.toggle("mod-dock-current", item === activeItem);
         const hidden = dockList("dockHidden");
         const apps = pinnedApps();
@@ -71,6 +105,12 @@ function sync() {
                 link.title = app.name;
                 link.setAttribute("aria-label", app.name);
                 link.textContent = app.name.slice(0,2).toUpperCase();
+                const img = document.createElement("img");
+                img.alt = "";
+                img.draggable = false;
+                img.src = app.icon && /^https?:\/\//i.test(app.icon) ? app.icon : "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(new URL(app.url).hostname) + "&sz=64";
+                img.onload = () => { link.replaceChildren(img); };
+                link.append(img);
                 bar.append(link);
             }
         }
@@ -155,6 +195,8 @@ export function somDock() {
     document.getElementById("mod-dock-style")?.remove();
     document.documentElement.classList.toggle("mod-dock", Number(get("layout")) === 6);
     if (Number(get("layout")) !== 6) {
+        persistentBar?.remove();
+        persistentBar = undefined;
         for (const bar of document.querySelectorAll(".mod-dock-bar, .mod-dock-duplicate")) {
             bar.classList.remove("mod-dock-bar", "mod-dock-duplicate");
             bar.querySelectorAll(".mod-dock-app").forEach(node => node.remove());
@@ -217,13 +259,14 @@ export function somDock() {
         html.mod-dock .mod-dock-bar .mod-dock-dragging::before,html.mod-dock .mod-dock-bar .mod-dock-drop-target::before { opacity:0 !important; }
         .mod-dock-drag-preview { position:fixed;left:-1000px;top:0;display:grid;place-items:center;box-sizing:border-box;border-radius:12px;background:var(--dock-hover);color:var(--dock-ink);box-shadow:0 8px 18px #0004;transform:scale(1.08) rotate(-5deg);pointer-events:none;user-select:none; }
         .mod-dock-drag-preview svg { width:28px;height:28px;fill:var(--dock-ink) !important; }
-        html.mod-dock .mod-dock-bar #mod-simple-apps-launcher { display:block !important; color:var(--dock-ink) !important; --mod-app-nav-highlight:var(--dock-ink) !important; }
-        html.mod-dock .mod-dock-bar #mod-simple-apps-launcher .item { display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:3px !important; padding:4px !important; width:100% !important; }
-        html.mod-dock .mod-dock-bar #mod-simple-apps-launcher .mod-app-nav-icon { width:${Math.round(size*.55)}px !important; height:${Math.round(size*.55)}px !important; margin:0 !important; }
-        html.mod-dock .mod-dock-bar #mod-simple-apps-launcher .mod-app-nav-icon svg { width:100% !important; height:100% !important; }
-        html.mod-dock .mod-dock-bar #mod-simple-apps-launcher .mod-app-nav-label { display:${labels ? "block" : "none"} !important; font-size:11px !important; font-weight:inherit !important; margin:0 !important; }
+        html.mod-dock .mod-dock-bar [data-source-name="Apps"] { display:block !important; color:var(--dock-ink) !important; --mod-app-nav-highlight:var(--dock-ink) !important; }
+        html.mod-dock .mod-dock-bar [data-source-name="Apps"] .item { display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:3px !important; padding:4px !important; width:100% !important; }
+        html.mod-dock .mod-dock-bar [data-source-name="Apps"] .mod-app-nav-icon { width:${Math.round(size*.55)}px !important; height:${Math.round(size*.55)}px !important; margin:0 !important; }
+        html.mod-dock .mod-dock-bar [data-source-name="Apps"] .mod-app-nav-icon svg { width:100% !important; height:100% !important; }
+        html.mod-dock .mod-dock-bar [data-source-name="Apps"] .mod-app-nav-label { display:${labels ? "block" : "none"} !important; font-size:11px !important; font-weight:inherit !important; margin:0 !important; }
         html.mod-dock .mod-dock-bar sl-tab-item.mod-dock-hidden { display:none !important; }
         html.mod-dock .mod-dock-app { order:9999; flex:0 1 36px; min-width:24px; height:36px; display:grid; place-items:center; border-radius:9px; background:var(--bg-primary-weakest,#e5f3ff); color:var(--dock-ink); font-size:12px; font-weight:700; text-decoration:none; transition:transform .2s; }
+        html.mod-dock .mod-dock-app img { width:24px;height:24px;object-fit:contain;border-radius:4px; }
         html.mod-dock .mod-dock-app:hover { transform:translateY(-7px); }
         @media(max-width:600px){html.mod-dock .mod-dock-bar{gap:0;padding:5px;max-width:100vw;}html.mod-dock .mod-dock-bar sl-tab-item{flex:1 1 0;min-width:28px;}html.mod-dock .mod-dock-bar .item:hover{transform:none;}}
         @media(prefers-reduced-motion:reduce){html.mod-dock .mod-dock-bar,html.mod-dock .mod-dock-bar *{transition:none !important;animation:none !important;}}
