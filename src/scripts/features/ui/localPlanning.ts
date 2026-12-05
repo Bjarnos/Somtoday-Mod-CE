@@ -890,7 +890,7 @@ function renderAppointments(roster: HTMLElement) {
 
     const heading = document.createElement("h3");
 
-    heading.textContent = "Eigen afspraken";
+    heading.textContent = "Eigen afspraken buiten de zichtbare roostertijden";
     list.append(heading);
 
     roster.after(list);
@@ -985,38 +985,24 @@ function renderAppointments(roster: HTMLElement) {
         const day = days.find((_, index) => dates[index] === item.date);
 
         if (day) {
-            const hours = Array.from(
-                day.querySelectorAll<HTMLElement>(":scope > .uur"),
+            const hours = Array.from(day.querySelectorAll<HTMLElement>(":scope > .uur"));
+            const anchors = days.flatMap(column =>
+                Array.from(column.querySelectorAll<HTMLElement>(":scope > sl-rooster-item:not(.mod-local-appointment)"))
+                    .filter(visible)
+                    .flatMap(lesson => {
+                        const time = lesson.querySelector("hmy-pill")?.textContent?.match(/\b(\d{1,2}:\d{2})\b/);
+                        return time ? [{ time: minutes(time[1]), top: lesson.offsetTop, column }] : [];
+                    })
             );
-            const anchors = Array.from(
-                day.querySelectorAll<HTMLElement>(
-                    ":scope > sl-rooster-item:not(.mod-local-appointment)",
-                ),
-            )
-                .filter(visible)
-                .flatMap((lesson) => {
-                    const time = lesson
-                        .querySelector("hmy-pill")
-                        ?.textContent?.match(/\b(\d{1,2}:\d{2})\b/);
-                    return time
-                        ? [{ time: minutes(time[1]), top: lesson.offsetTop }]
-                        : [];
-                })
-                .sort((a, b) => a.time - b.time);
-            const first = anchors[0];
-            const last = anchors[anchors.length - 1];
-            const scale =
-                hours.length > 1
-                    ? (hours[1].offsetTop - hours[0].offsetTop) / 60
-                    : first && last && last.time > first.time
-                      ? (last.top - first.top) / (last.time - first.time)
-                      : day.clientHeight / (12 * 60);
-            const origins = anchors
-                .map((anchor) => anchor.top - anchor.time * scale)
-                .sort((a, b) => a - b);
-            const origin = origins.length
-                ? origins[Math.floor(origins.length / 2)]
-                : (hours[0]?.offsetTop || 0) - 7 * 60 * scale;
+            const referenceHours = hours.length > 1 ? hours : days.map(column => Array.from(column.querySelectorAll<HTMLElement>(":scope > .uur"))).find(rows => rows.length > 1) || [];
+            const scale = referenceHours.length > 1
+                ? (referenceHours[1].offsetTop - referenceHours[0].offsetTop) / 60
+                : day.clientHeight / (12 * 60);
+            const localAnchors = anchors.filter(anchor => anchor.column === day);
+            const origins = (localAnchors.length ? localAnchors : anchors)
+                .map(anchor => anchor.top - anchor.time * scale + (hours[0]?.offsetTop || 0) - (anchor.column.querySelector<HTMLElement>(":scope > .uur")?.offsetTop || 0))
+                .sort((a,b) => a-b);
+            const origin = origins.length ? origins[Math.floor(origins.length / 2)] : (hours[0]?.offsetTop || 0) - 7 * 60 * scale;
             const startTop = origin + minutes(item.start) * scale;
             const endTop = origin + minutes(item.end) * scale;
             if (
@@ -1067,7 +1053,7 @@ function renderAppointments(roster: HTMLElement) {
         const date = document.createElement("span");
 
         date.className = "lp-card-date";
-        date.textContent = item.date;
+        date.textContent = `${item.date} · ${item.start}–${item.end}`;
 
         card.prepend(date);
         list.append(card);
