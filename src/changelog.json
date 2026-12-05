@@ -1,23 +1,44 @@
 {
-    "6.4.2": {
+    "6.4.3": {
         "title": "Nieuw in Somtoday Mod CE",
         "intro": "Bedankt dat je Somtoday Mod CE gebruikt!",
         "changes": [
             {
-                "icon": "bug",
-                "title": "Bugfix-patch",
-                "description": "In deze update zijn veel bugs opgelost op basis van jullie feedback. Onder andere Zelf plannen, Sticky Notes, Grade Privacy en de kerstcountdown zijn verbeterd."
-            },
-            {
-                "icon": "wifi",
-                "title": "Minder lag",
-                "description": "De mod is geoptimaliseerd, waardoor het wisselen tussen pagina’s soepeler verloopt, ook met feestelijke thema’s. Enige vertraging kan nog voorkomen door de werking van Somtoday zelf."
-            },
-            {
                 "icon": "calendar",
-                "title": "Eigen taken in Dagtaken",
-                "description": "Zelfgemaakte taken uit de mod worden nu rechtstreeks in het originele Dagtaken-menu van je rooster getoond. Ze tellen mee in de takenteller en kunnen vanuit het menu worden afgevinkt en bewerkt.",
+                "title": "Zelf plannen uitgebreid",
+                "description": "Kies een vakicoon of upload je eigen afbeelding bij een afspraak. Je kunt nu ook een docent toevoegen."
+            },
+            {
+                "icon": "folder",
+                "title": "Eigen studiemateriaal",
+                "description": "Voeg eigen links, bestanden tot 100 MB en mappen toe binnen of buiten vakken in het Studiemateriaal-menu. Beheer je materialen via het driepuntjesmenu. Alles wordt lokaal opgeslagen.",
                 "communitySuggestion": true
+            },
+            {
+                "icon": "gamepad",
+                "title": "Som2048",
+                "description": "Speel Som2048 met vloeiende animaties en een persoonlijke highscore. Kies tussen Som2048 en The Escape in het vernieuwde gamemenu.",
+                "communitySuggestion": true
+            },
+            {
+                "icon": "chart",
+                "title": "Cijferoverzicht",
+                "description": "Bekijk je gemiddelde, voldoende en onvoldoende cijfers en je cijferontwikkeling in een overzicht naast je cijfers."
+            },
+            {
+                "icon": "search",
+                "title": "Zoeken in instellingen",
+                "description": "Vind instellingen sneller met de nieuwe zoekbalk."
+            },
+            {
+                "icon": "settings",
+                "title": "Glaseffect voor tekst",
+                "description": "Geef tekst een glaseffect via de instellingen onder Kleuren."
+            },
+            {
+                "icon": "bug",
+                "title": "Layout- en bugfixes",
+                "description": "Sticky Notes en de kerstcountdown zijn beter gepositioneerd bij verschillende layouts. De gecentreerde layout is verwijderd en de overige layouts blijven beschikbaar."
             }
         ]
     }
