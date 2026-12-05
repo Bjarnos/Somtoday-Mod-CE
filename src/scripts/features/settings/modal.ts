@@ -457,6 +457,19 @@ export function openSettings() {
                 '<div tabindex="0" class="layout-container' +
                 (get("layout") == 5 ? " layout-selected" : "") +
                 '" id="layout-5"><div style="width:16%;height:92%;top:4%;left:3%;"></div><div style="width:75%;height:19%;right:3%;top:4%;"></div><div style="width:75%;height:69%;right:3%;top:27%;"></div><h3>Menu & sidebar</h3></div>',
+            "{{layout_6}}":
+                '<div tabindex="0" class="layout-container' +
+                (get("layout") == 6 ? " layout-selected" : "") +
+                '" id="layout-6"><div style="width:94%;height:68%;top:4%;left:3%;"></div><div style="width:70%;height:15%;bottom:6%;left:15%;border-radius:8px;"></div><h3>SomDock</h3></div>',
+            "{{dock_settings}}":
+                '<h3>SomDock instellingen</h3><p>Deze instellingen gelden alleen voor SomDock.</p>' +
+                addSlider("Icoongrootte", "dockSize", 36, 64, "px", 48) +
+                addSlider("Ondoorzichtigheid", "dockOpacity", 40, 100, "%", 95) +
+                addSetting("Volledige taakbalk", "Gebruik de volledige breedte in plaats van een zwevende dock.", "dockFull", "checkbox", false) +
+                addSetting("Paginanamen", "Toon namen onder de iconen.", "dockLabels", "checkbox", false) +
+                addSetting("Glaseffect", "Vervaag de achtergrond achter de dock.", "dockGlass", "checkbox", true) +
+                addSetting("Automatisch verbergen", "Beweeg naar de onderkant om de dock te openen.", "dockAutoHide", "checkbox", false) +
+                addSetting("Iconen verslepen", "Versleep navigatie-iconen om de volgorde te wijzigen.", "dockReorder", "checkbox", false),
             "{{glass_text_setting}}": addSetting(
                 "Glass-tekststijl",
                 "Geef tekst een subtiele glazen reflectie met behoud van de themakleuren.",
@@ -2000,6 +2013,8 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-countdown-setting-changed"),
             );
+        } else if (["dockFull", "dockLabels", "dockGlass", "dockAutoHide", "dockReorder"].includes(element.id)) {
+            set(element.id, element.checked);
         } else if (element.id === "glassTextEnabled") {
             set("glassTextEnabled", element.checked);
             window.dispatchEvent(new Event("somtoday-mod-glass-text-changed"));

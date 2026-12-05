@@ -114,7 +114,7 @@ export async function keyIsValid(key: string, value: any) {
     } else if (key == "blur") {
         return /^\d+(\.\d+)?px$/.test(value);
     } else if (key == "layout") {
-        return value >= 1 && value <= 5;
+        return [1, 2, 3, 5, 6].includes(Number(value));
     } else if (key == "nicknames") {
         const json = parseJSON(value);
         if (json === null || !Array.isArray(json)) {
