@@ -1,0 +1,117 @@
+import { get, set } from "../../save_version_management";
+
+let observer: MutationObserver | undefined;
+let frame = 0;
+let dragged: HTMLElement | undefined;
+const wired = new WeakSet<HTMLElement>();
+const enabled = (key: string) => get(key) === true || get(key) === "true";
+const number = (key: string, fallback: number, min: number, max: number) => {
+    const value = parseFloat(get(key));
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+};
+function key(item: HTMLElement) {
+    return item.querySelector(".item span")?.textContent?.trim() || item.textContent?.trim() || "";
+}
+function sync() {
+    frame = 0;
+    if (Number(get("layout")) !== 6) return;
+    let order: string[] = [];
+    try { const saved = JSON.parse(get("dockOrder") || "[]"); if (Array.isArray(saved)) order = saved; } catch {}
+    for (const bar of document.querySelectorAll<HTMLElement>("sl-header sl-tab-bar, sl-tab-bar:first-of-type")) {
+        const items = Array.from(bar.querySelectorAll<HTMLElement>("sl-tab-item"));
+        if (!items.length) continue;
+        bar.classList.add("mod-dock-bar");
+        for (const item of items) {
+            const name = key(item);
+            const index = order.indexOf(name);
+            item.style.order = String(index < 0 ? order.length + items.indexOf(item) : index);
+            if (name) item.dataset.dockLabel = name;
+            item.draggable = enabled("dockReorder");
+            if (wired.has(item)) continue;
+            wired.add(item);
+            item.addEventListener("dragstart", event => {
+                if (!enabled("dockReorder") || Number(get("layout")) !== 6) return;
+                dragged = item;
+                event.dataTransfer?.setData("text/plain", key(item));
+                if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+            });
+            item.addEventListener("dragover", event => { if (dragged && dragged !== item && dragged.parentElement === item.parentElement) event.preventDefault(); });
+            item.addEventListener("drop", event => {
+                if (!dragged || dragged === item || dragged.parentElement !== item.parentElement) return;
+                event.preventDefault();
+                const sorted = Array.from(bar.querySelectorAll<HTMLElement>("sl-tab-item")).sort((a,b) => Number(a.style.order) - Number(b.style.order));
+                const from = sorted.indexOf(dragged), to = sorted.indexOf(item);
+                if (from >= 0 && to >= 0) {
+                    sorted.splice(from, 1);
+                    sorted.splice(to, 0, dragged);
+                    set("dockOrder", JSON.stringify(sorted.map(key)));
+                    sync();
+                }
+                dragged = undefined;
+            });
+            item.addEventListener("dragend", () => { dragged = undefined; });
+        }
+    }
+}
+export function somDock() {
+    observer?.disconnect();
+    cancelAnimationFrame(frame);
+    frame = 0;
+    document.getElementById("mod-dock-style")?.remove();
+    document.documentElement.classList.toggle("mod-dock", Number(get("layout")) === 6);
+    if (Number(get("layout")) !== 6) {
+        for (const bar of document.querySelectorAll(".mod-dock-bar")) {
+            bar.classList.remove("mod-dock-bar");
+            for (const item of bar.querySelectorAll<HTMLElement>("sl-tab-item")) {
+                item.style.removeProperty("order");
+                item.removeAttribute("draggable");
+                delete item.dataset.dockLabel;
+            }
+        }
+        return;
+    }
+    const size = number("dockSize", 48, 36, 64);
+    const opacity = number("dockOpacity", 95, 40, 100);
+    const labels = enabled("dockLabels");
+    const full = enabled("dockFull");
+    const hide = enabled("dockAutoHide");
+    const glass = get("dockGlass") !== false && get("dockGlass") !== "false";
+    const height = size + (labels ? 38 : 24);
+    const style = document.createElement("style");
+    style.id = "mod-dock-style";
+    style.textContent = `
+        html.mod-dock { --safe-area-inset-bottom: ${hide ? 12 : height + 12}px !important; --min-content-vh:calc(100vh - var(--safe-area-inset-top) - var(--safe-area-inset-bottom)) !important; }
+        html.mod-dock body { padding-bottom:var(--safe-area-inset-bottom); }
+        html.mod-dock sl-header { overflow:visible !important; }
+        html.mod-dock .mod-dock-bar {
+            position:fixed !important; top:auto !important; bottom:${full ? 0 : 10}px !important;
+            left:50% !important; right:auto !important; transform:translateX(-50%);
+            width:${full ? "100%" : "max-content"} !important; max-width:calc(100vw - ${full ? 0 : 20}px);
+            height:${height}px !important; box-sizing:border-box; display:flex !important;
+            align-items:center; justify-content:center; gap:4px; padding:8px 12px;
+            border:1px solid var(--border-neutral-normal,#d0d6dc); border-radius:${full ? "0" : "20px"};
+            background:color-mix(in srgb,var(--bg-elevated-none,#fff) ${opacity}%,transparent) !important;
+            backdrop-filter:${glass ? "blur(18px) saturate(1.3)" : "none"};
+            box-shadow:0 6px 28px #0002; overflow:visible !important; z-index:40 !important;
+            transition:transform .28s cubic-bezier(.2,.8,.2,1), background .2s;
+        }
+        html.mod-dock .mod-dock-bar sl-tab-item { position:relative !important; display:block !important; flex:0 1 ${size+12}px; width:${size+12}px !important; min-width:0; height:100% !important; }
+        html.mod-dock .mod-dock-bar sl-tab-item .item { position:relative; display:flex !important; flex-direction:column; justify-content:center; align-items:center; gap:3px; height:100% !important; padding:4px !important; box-sizing:border-box; border-radius:12px; transition:transform .22s cubic-bezier(.2,.8,.2,1),background .2s; }
+        html.mod-dock .mod-dock-bar .item:hover,html.mod-dock .mod-dock-bar .item:focus-visible { transform:translateY(-8px) scale(1.12); background:var(--bg-primary-weakest,#e5f3ff); }
+        html.mod-dock .mod-dock-bar .item:active { transform:translateY(-3px) scale(.93); }
+        html.mod-dock .mod-dock-bar .item i { padding:0 !important; margin:0 !important; height:${Math.round(size*.55)}px !important; width:${Math.round(size*.55)}px !important; }
+        html.mod-dock .mod-dock-bar .item svg { width:100%; height:100%; }
+        html.mod-dock .mod-dock-bar .item > span { display:${labels ? "block" : "none"} !important; font-size:11px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        html.mod-dock .mod-dock-bar .active-border,html.mod-dock .mod-dock-bar .active-border-top,html.mod-dock .mod-dock-bar .active-border-bottom { display:none !important; }
+        html.mod-dock .mod-dock-bar sl-tab-item:has(.active)::after,html.mod-dock .mod-dock-bar sl-tab-item.active::after { content:""; position:absolute; bottom:0; left:35%; width:30%; height:3px; border-radius:3px; background:var(--action-primary-normal,#0068cc); pointer-events:none; }
+        html.mod-dock .mod-dock-bar sl-tab-item[data-dock-label]::before { content:attr(data-dock-label); position:absolute; bottom:calc(100% + 12px); left:50%; transform:translate(-50%,5px); opacity:0; pointer-events:none; padding:6px 10px; white-space:nowrap; border-radius:6px; background:var(--bg-elevated-none,#fff); color:var(--text-strong,#263746); box-shadow:0 3px 14px #0002; font-size:12px; transition:opacity .15s,transform .15s; }
+        html.mod-dock .mod-dock-bar sl-tab-item:hover::before,html.mod-dock .mod-dock-bar sl-tab-item:focus-within::before { opacity:1; transform:translate(-50%,0); }
+        ${hide ? "html.mod-dock .mod-dock-bar:not(:hover):not(:focus-within){transform:translate(-50%,calc(100% - 8px));bottom:0 !important;}" : ""}
+        @media(max-width:600px){html.mod-dock .mod-dock-bar{gap:0;padding:5px;max-width:100vw;}html.mod-dock .mod-dock-bar sl-tab-item{flex:1 1 0;min-width:28px;}html.mod-dock .mod-dock-bar .item:hover{transform:none;}}
+        @media(prefers-reduced-motion:reduce){html.mod-dock .mod-dock-bar,html.mod-dock .mod-dock-bar *{transition:none !important;animation:none !important;}}
+    `;
+    document.head.append(style);
+    sync();
+    observer = new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(sync); });
+    observer.observe(document.body, { childList:true, subtree:true });
+}
