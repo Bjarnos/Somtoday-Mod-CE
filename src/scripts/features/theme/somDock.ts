@@ -12,6 +12,17 @@ const number = (key: string, fallback: number, min: number, max: number) => {
 function key(item: HTMLElement) {
     return item.querySelector(".item span")?.textContent?.trim() || item.textContent?.trim() || "";
 }
+export function dockList(name: string): string[] {
+    try { const value = JSON.parse(get(name) || "[]"); return Array.isArray(value) ? value.filter(v => typeof v === "string") : []; } catch { return []; }
+}
+function pinnedApps(): {id:string; name:string; url:string}[] {
+    if (!enabled("dockApps") || get("appsEnabled") === false || get("appsEnabled") === "false") return [];
+    try {
+        const raw = get("simpleApps");
+        const apps = typeof raw === "string" ? JSON.parse(raw || "[]") : raw;
+        return Array.isArray(apps) ? apps.filter(a => a && a.pinned && typeof a.id === "string" && typeof a.name === "string" && typeof a.url === "string" && /^https?:\/\//i.test(a.url)).slice(0,8) : [];
+    } catch { return []; }
+}
 function sync() {
     frame = 0;
     if (Number(get("layout")) !== 6) return;
@@ -21,11 +32,30 @@ function sync() {
         const items = Array.from(bar.querySelectorAll<HTMLElement>("sl-tab-item"));
         if (!items.length) continue;
         bar.classList.add("mod-dock-bar");
+        const hidden = dockList("dockHidden");
+        const apps = pinnedApps();
+        const signature = JSON.stringify(apps);
+        if (bar.dataset.dockApps !== signature) {
+            bar.querySelectorAll(".mod-dock-app").forEach(node => node.remove());
+            bar.dataset.dockApps = signature;
+            for (const app of apps) {
+                const link = document.createElement("a");
+                link.className = "mod-dock-app";
+                link.href = app.url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.title = app.name;
+                link.setAttribute("aria-label", app.name);
+                link.textContent = app.name.slice(0,2).toUpperCase();
+                bar.append(link);
+            }
+        }
         for (const item of items) {
             const name = key(item);
             const index = order.indexOf(name);
             item.style.order = String(index < 0 ? order.length + items.indexOf(item) : index);
             if (name) item.dataset.dockLabel = name;
+            item.classList.toggle("mod-dock-hidden", hidden.includes(name) && items.some(other => !hidden.includes(key(other))));
             item.draggable = enabled("dockReorder");
             if (wired.has(item)) continue;
             wired.add(item);
@@ -62,8 +92,11 @@ export function somDock() {
     if (Number(get("layout")) !== 6) {
         for (const bar of document.querySelectorAll(".mod-dock-bar")) {
             bar.classList.remove("mod-dock-bar");
+            bar.querySelectorAll(".mod-dock-app").forEach(node => node.remove());
+            delete (bar as HTMLElement).dataset.dockApps;
             for (const item of bar.querySelectorAll<HTMLElement>("sl-tab-item")) {
                 item.style.removeProperty("order");
+                item.classList.remove("mod-dock-hidden");
                 item.removeAttribute("draggable");
                 delete item.dataset.dockLabel;
             }
@@ -107,6 +140,9 @@ export function somDock() {
         html.mod-dock .mod-dock-bar sl-tab-item[data-dock-label]::before { content:attr(data-dock-label); position:absolute; bottom:calc(100% + 12px); left:50%; transform:translate(-50%,5px); opacity:0; pointer-events:none; padding:6px 10px; white-space:nowrap; border-radius:6px; background:var(--bg-elevated-none,#fff); color:var(--text-strong,#263746); box-shadow:0 3px 14px #0002; font-size:12px; transition:opacity .15s,transform .15s; }
         html.mod-dock .mod-dock-bar sl-tab-item:hover::before,html.mod-dock .mod-dock-bar sl-tab-item:focus-within::before { opacity:1; transform:translate(-50%,0); }
         ${hide ? "html.mod-dock .mod-dock-bar:not(:hover):not(:focus-within){transform:translate(-50%,calc(100% - 8px));bottom:0 !important;}" : ""}
+        html.mod-dock .mod-dock-hidden { display:none !important; }
+        html.mod-dock .mod-dock-app { order:9999; flex:0 1 36px; min-width:24px; height:36px; display:grid; place-items:center; border-radius:9px; background:var(--bg-primary-weakest,#e5f3ff); color:var(--fg-on-primary-weakest,#003466); font-size:12px; font-weight:700; text-decoration:none; transition:transform .2s; }
+        html.mod-dock .mod-dock-app:hover { transform:translateY(-7px); }
         @media(max-width:600px){html.mod-dock .mod-dock-bar{gap:0;padding:5px;max-width:100vw;}html.mod-dock .mod-dock-bar sl-tab-item{flex:1 1 0;min-width:28px;}html.mod-dock .mod-dock-bar .item:hover{transform:none;}}
         @media(prefers-reduced-motion:reduce){html.mod-dock .mod-dock-bar,html.mod-dock .mod-dock-bar *{transition:none !important;animation:none !important;}}
     `;
