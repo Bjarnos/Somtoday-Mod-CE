@@ -753,8 +753,8 @@ function layoutOverlaps(day: HTMLElement) {
         .filter(visible)
         .map((card) => ({
             card,
-            start: card.offsetTop,
-            end: card.offsetTop + card.offsetHeight,
+            start: card.offsetTop + (card.classList.contains("mod-local-appointment") ? 0 : extendedDays.get(day)?.before || 0),
+            end: card.offsetTop + card.offsetHeight + (card.classList.contains("mod-local-appointment") ? 0 : extendedDays.get(day)?.before || 0),
             lane: 0,
         }))
         .filter((item) => item.end > item.start)
@@ -804,6 +804,65 @@ function layoutOverlaps(day: HTMLElement) {
     placeGroup();
 }
 
+const extendedDays = new Map<HTMLElement, { before: number; height: number; minHeight: string; children: Map<HTMLElement, string> }>();
+
+function restoreDayExtensions() {
+    for (const [day, state] of extendedDays) {
+        day.style.minHeight = state.minHeight;
+        for (const [child, translate] of state.children) child.style.translate = translate;
+    }
+    extendedDays.clear();
+}
+
+function timeGeometry(day: HTMLElement, days: HTMLElement[]) {
+    const hours = Array.from(day.querySelectorAll<HTMLElement>(":scope > .uur"));
+    const anchors = days.flatMap(column =>
+        Array.from(column.querySelectorAll<HTMLElement>(":scope > sl-rooster-item:not(.mod-local-appointment)"))
+            .filter(visible)
+            .flatMap(lesson => {
+                const time = lesson.querySelector("hmy-pill")?.textContent?.match(/\b(\d{1,2}:\d{2})\b/);
+                return time ? [{ time: minutes(time[1]), top: lesson.offsetTop, column }] : [];
+            })
+    );
+    const referenceHours = hours.length > 1 ? hours : days.map(column => Array.from(column.querySelectorAll<HTMLElement>(":scope > .uur"))).find(rows => rows.length > 1) || [];
+    const scale = referenceHours.length > 1
+        ? (referenceHours[1].offsetTop - referenceHours[0].offsetTop) / 60
+        : (extendedDays.get(day)?.height ?? day.clientHeight) / (12 * 60);
+    const localAnchors = anchors.filter(anchor => anchor.column === day);
+    const origins = (localAnchors.length ? localAnchors : anchors)
+        .map(anchor => anchor.top - anchor.time * scale + (hours[0]?.offsetTop || 0) - (anchor.column.querySelector<HTMLElement>(":scope > .uur")?.offsetTop || 0))
+        .sort((a,b) => a-b);
+    const origin = origins.length ? origins[Math.floor(origins.length / 2)] : (hours[0]?.offsetTop || 0) - 7 * 60 * scale;
+
+    return { scale, origin };
+}
+
+function extendDays(days: HTMLElement[], items: Appointment[]) {
+    const geometry = days.map(day => ({ day, ...timeGeometry(day, days) }));
+    let before = 0, after = 0;
+    for (const { day, scale, origin } of geometry) {
+        if (!Number.isFinite(scale) || scale <= 0) continue;
+        for (const item of items) {
+            before = Math.max(before, -(origin + minutes(item.start) * scale));
+            after = Math.max(after, origin + minutes(item.end) * scale - day.clientHeight);
+        }
+    }
+    before = Math.ceil(before);
+    after = Math.ceil(after);
+    if (!before && !after) return;
+    for (const { day } of geometry) {
+        const height = day.clientHeight;
+        const children = new Map<HTMLElement, string>();
+        if (before) for (const child of Array.from(day.children)) {
+            if (!(child instanceof HTMLElement)) continue;
+            children.set(child, child.style.translate);
+            child.style.translate = "0 " + before + "px";
+        }
+        extendedDays.set(day, { before, height, minHeight: day.style.minHeight, children });
+        day.style.minHeight = (height + before + after) + "px";
+    }
+}
+
 function renderAppointments(roster: HTMLElement) {
     const groups = Array.from(
         roster.querySelectorAll<HTMLElement>("sl-rooster-dag"),
@@ -850,7 +909,7 @@ function renderAppointments(roster: HTMLElement) {
         items,
         dates,
         days.map((day) => day.clientWidth),
-        days.map((day) => day.clientHeight),
+        days.map((day) => extendedDays.get(day)?.height ?? day.clientHeight),
         days.map((day) =>
             Array.from(
                 day.querySelectorAll<HTMLElement>(
@@ -876,6 +935,7 @@ function renderAppointments(roster: HTMLElement) {
 
     signature = next;
     restoreLayout();
+    restoreDayExtensions();
 
     document
         .querySelectorAll(".mod-local-appointment, #mod-local-planning-list")
@@ -894,6 +954,7 @@ function renderAppointments(roster: HTMLElement) {
     list.append(heading);
 
     roster.after(list);
+    extendDays(days, items);
 
     for (const item of items) {
         const template =
@@ -985,26 +1046,10 @@ function renderAppointments(roster: HTMLElement) {
         const day = days.find((_, index) => dates[index] === item.date);
 
         if (day) {
-            const hours = Array.from(day.querySelectorAll<HTMLElement>(":scope > .uur"));
-            const anchors = days.flatMap(column =>
-                Array.from(column.querySelectorAll<HTMLElement>(":scope > sl-rooster-item:not(.mod-local-appointment)"))
-                    .filter(visible)
-                    .flatMap(lesson => {
-                        const time = lesson.querySelector("hmy-pill")?.textContent?.match(/\b(\d{1,2}:\d{2})\b/);
-                        return time ? [{ time: minutes(time[1]), top: lesson.offsetTop, column }] : [];
-                    })
-            );
-            const referenceHours = hours.length > 1 ? hours : days.map(column => Array.from(column.querySelectorAll<HTMLElement>(":scope > .uur"))).find(rows => rows.length > 1) || [];
-            const scale = referenceHours.length > 1
-                ? (referenceHours[1].offsetTop - referenceHours[0].offsetTop) / 60
-                : day.clientHeight / (12 * 60);
-            const localAnchors = anchors.filter(anchor => anchor.column === day);
-            const origins = (localAnchors.length ? localAnchors : anchors)
-                .map(anchor => anchor.top - anchor.time * scale + (hours[0]?.offsetTop || 0) - (anchor.column.querySelector<HTMLElement>(":scope > .uur")?.offsetTop || 0))
-                .sort((a,b) => a-b);
-            const origin = origins.length ? origins[Math.floor(origins.length / 2)] : (hours[0]?.offsetTop || 0) - 7 * 60 * scale;
-            const startTop = origin + minutes(item.start) * scale;
-            const endTop = origin + minutes(item.end) * scale;
+            const { scale, origin } = timeGeometry(day, days);
+            const extension = extendedDays.get(day);
+            const startTop = origin + minutes(item.start) * scale + (extension?.before || 0);
+            const endTop = origin + minutes(item.end) * scale + (extension?.before || 0);
             if (
                 scale > 0 &&
                 startTop >= -2 &&
@@ -1138,6 +1183,7 @@ function openDetails(item: Appointment) {
 }
 
 function clearPlanning() {
+    restoreDayExtensions();
     restoreLayout();
     document
         .querySelectorAll(
