@@ -462,13 +462,14 @@ export function openSettings() {
                 (get("layout") == 6 ? " layout-selected" : "") +
                 '" id="layout-6"><div style="width:94%;height:68%;top:4%;left:3%;"></div><div style="width:70%;height:15%;bottom:6%;left:15%;border-radius:8px;"></div><h3>SomDock</h3></div>',
             "{{dock_settings}}":
-                '<h3>SomDock instellingen</h3><p>Deze instellingen gelden alleen voor SomDock.</p>' +
+                '<h3>SomDock instellingen</h3><p>Deze instellingen gelden alleen voor SomDock.</p><div id="mod-dock-preview"></div><div id="mod-dock-visibility"></div><button type="button" id="mod-dock-reset">Herstel dockinstellingen</button>' +
                 addSlider("Icoongrootte", "dockSize", 36, 64, "px", 48) +
                 addSlider("Ondoorzichtigheid", "dockOpacity", 40, 100, "%", 95) +
                 addSetting("Volledige taakbalk", "Gebruik de volledige breedte in plaats van een zwevende dock.", "dockFull", "checkbox", false) +
                 addSetting("Paginanamen", "Toon namen onder de iconen.", "dockLabels", "checkbox", false) +
                 addSetting("Glaseffect", "Vervaag de achtergrond achter de dock.", "dockGlass", "checkbox", true) +
                 addSetting("Automatisch verbergen", "Beweeg naar de onderkant om de dock te openen.", "dockAutoHide", "checkbox", false) +
+                addSetting("Vastgezette Apps", "Toon vastgezette Apps ook in de dock.", "dockApps", "checkbox", false) +
                 addSetting("Iconen verslepen", "Versleep navigatie-iconen om de volgorde te wijzigen.", "dockReorder", "checkbox", false),
             "{{glass_text_setting}}": addSetting(
                 "Glass-tekststijl",
@@ -1635,6 +1636,59 @@ export function openSettings() {
             });
         }
 
+        const dockPreview = document.getElementById("mod-dock-preview");
+        const dockVisibility = document.getElementById("mod-dock-visibility");
+        if (dockPreview && dockVisibility) {
+            const names = Array.from(new Set(Array.from(document.querySelectorAll("sl-tab-bar sl-tab-item")).map(item => item.querySelector(".item span")?.textContent?.trim() || "").filter(Boolean)));
+            let hidden: string[] = [];
+            try { const saved = JSON.parse(get("dockHidden") || "[]"); if (Array.isArray(saved)) hidden = saved; } catch {}
+            const read = (key: string) => document.getElementById(key) as HTMLInputElement | null;
+            const update = () => {
+                const size = Number(read("dockSize")?.value || 48);
+                const opacity = Number(read("dockOpacity")?.value || 95);
+                dockPreview.replaceChildren();
+                dockPreview.style.cssText = "display:flex;align-items:end;justify-content:center;min-height:110px;padding:12px;background:var(--bg-neutral-weakest);border-radius:12px;";
+                const bar = document.createElement("div");
+                bar.style.cssText = "display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;max-width:100%;flex-wrap:wrap;transition:all .2s;border:1px solid var(--border-neutral-normal);";
+                bar.style.width = read("dockFull")?.checked ? "100%" : "fit-content";
+                bar.style.borderRadius = read("dockFull")?.checked ? "4px" : "18px";
+                bar.style.background = "color-mix(in srgb,var(--bg-elevated-none,#fff) " + opacity + "%,transparent)";
+                bar.style.backdropFilter = read("dockGlass")?.checked ? "blur(12px)" : "none";
+                for (const name of (names.length ? names : ["Start","Rooster","Cijfers","Studiewijzer","Berichten","Apps"]).filter(n => !hidden.includes(n))) {
+                    const tile = document.createElement("div");
+                    tile.style.cssText = "display:grid;place-items:center;gap:3px;padding:4px;border-radius:8px;background:var(--bg-primary-weakest);color:var(--fg-on-primary-weakest);transition:transform .2s;";
+                    tile.style.minWidth = Math.round(size*.65) + "px";
+                    tile.style.minHeight = Math.round(size*.65) + "px";
+                    const original = Array.from(document.querySelectorAll("sl-tab-bar sl-tab-item")).find(item => item.querySelector(".item span")?.textContent?.trim() === name);
+                    const svg = original?.querySelector("svg")?.cloneNode(true) as SVGElement | undefined;
+                    if (svg) { svg.setAttribute("width","22"); svg.setAttribute("height","22"); tile.append(svg); } else tile.textContent = name.slice(0,1);
+                    if (read("dockLabels")?.checked) { const label = document.createElement("small"); label.textContent = name; tile.append(label); }
+                    tile.onmouseenter = () => { tile.style.transform = "translateY(-5px) scale(1.1)"; };
+                    tile.onmouseleave = () => { tile.style.transform = ""; };
+                    bar.append(tile);
+                }
+                dockPreview.append(bar);
+                dockPreview.dataset.hidden = JSON.stringify(hidden);
+            };
+            for (const name of names) {
+                const label = document.createElement("label");
+                label.style.cssText = "display:flex;gap:8px;align-items:center;padding:5px;";
+                const input = document.createElement("input");
+                input.type = "checkbox"; input.checked = !hidden.includes(name);
+                input.onchange = () => { hidden = hidden.filter(n => n !== name); if (!input.checked) hidden.push(name); if (hidden.length >= names.length) { hidden = hidden.filter(n => n !== name); input.checked = true; } update(); };
+                label.append(input, document.createTextNode(name)); dockVisibility.append(label);
+            }
+            for (const key of ["dockSize","dockOpacity","dockFull","dockLabels","dockGlass","dockAutoHide"]) read(key)?.addEventListener("input", update);
+            document.getElementById("mod-dock-reset")?.addEventListener("click", () => {
+                hidden = [];
+                dockPreview.dataset.resetOrder = "true";
+                for (const input of dockVisibility.querySelectorAll("input")) input.checked = true;
+                for (const key of ["dockFull","dockLabels","dockAutoHide","dockReorder","dockApps","dockGlass"]) { const input = read(key); if (input) input.checked = key === "dockGlass"; }
+                for (const [key,value] of [["dockSize","48"],["dockOpacity","95"]]) { const input = read(key); if (input) { input.value = value; input.dispatchEvent(new Event("input",{bubbles:true})); } }
+                update();
+            });
+            update();
+        }
         // Add event listeners to make layout boxes work
         for (const element of cn("layout-container")) {
             element.addEventListener("click", () => {
@@ -1959,6 +2013,9 @@ async function save() {
         }
     }
     set("nicknames", JSON.stringify(nicknames));
+    const dockPreview = document.getElementById("mod-dock-preview");
+    if (dockPreview?.dataset.hidden) set("dockHidden", dockPreview.dataset.hidden);
+    if (dockPreview?.dataset.resetOrder === "true") set("dockOrder", "[]");
     // Save all form elements added with addSetting()
     resetFilesProcessed();
     for (const element of cn("mod-slider")) {
@@ -2013,7 +2070,7 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-countdown-setting-changed"),
             );
-        } else if (["dockFull", "dockLabels", "dockGlass", "dockAutoHide", "dockReorder"].includes(element.id)) {
+        } else if (["dockFull", "dockLabels", "dockGlass", "dockAutoHide", "dockReorder", "dockApps"].includes(element.id)) {
             set(element.id, element.checked);
         } else if (element.id === "glassTextEnabled") {
             set("glassTextEnabled", element.checked);
