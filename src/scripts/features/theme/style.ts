@@ -62,10 +62,10 @@ export function style() {
     }
     // Make sure everything is readable with background with 100% ui transparency
     if (
-        ((get("backgroundtype") == "image" && !n(get("background"))) ||
-            get("backgroundtype") == "color" ||
-            (get("backgroundtype") == "slideshow" && !n(get("background0"))) ||
-            get("backgroundtype") == "live")
+        (get("backgroundtype") == "image" && !n(get("background"))) ||
+        get("backgroundtype") == "color" ||
+        (get("backgroundtype") == "slideshow" && !n(get("background0"))) ||
+        get("backgroundtype") == "live"
     ) {
         tn("head", 0).insertAdjacentHTML(
             "beforeend",
