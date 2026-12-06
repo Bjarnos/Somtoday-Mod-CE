@@ -347,5 +347,6 @@ set = (key: string, value: any) => {
     writeStoredValue(key, key === "layout" && Number(value) === 4 ? 1 : value);
 };
 void storageReady.then(() => {
-    if (!storageLoadFailed && Number(readStoredValue("layout")) === 4) set("layout", 1);
+    if (!storageLoadFailed && Number(readStoredValue("layout")) === 4)
+        set("layout", 1);
 });

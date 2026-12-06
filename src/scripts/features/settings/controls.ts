@@ -109,7 +109,7 @@ export function addSetting(
                 ((key === "appsEnabled" ||
                     key === "absenceStatisticsEnabled" ||
                     key === "gradePrivacyFeatureEnabled" ||
-                key === "gradeSummaryEnabled" ||
+                    key === "gradeSummaryEnabled" ||
                     key === "schoolDayCountdownEnabled" ||
                     key === "stickyNotesEnabled") &&
                     (get(key) === "" || get(key) == null))

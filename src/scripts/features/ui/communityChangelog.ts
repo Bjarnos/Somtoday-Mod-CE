@@ -23,7 +23,8 @@ const releases: Record<string, Release> = changelog;
 
 const icons: Record<string, string> = {
     folder: '<path d="M3 5h7l2 3h9v12H3z"/><path d="M3 11h18"/>',
-    gamepad: '<path d="M7 7h10c3 0 4 3 5 8l.5 2a2 2 0 0 1-3.5 2L15 15H9l-4 4a2 2 0 0 1-3.5-2L2 15c1-5 2-8 5-8Z"/><path d="M7 10v5m-2.5-2.5h5m7-1h.01m3 2h.01"/>',
+    gamepad:
+        '<path d="M7 7h10c3 0 4 3 5 8l.5 2a2 2 0 0 1-3.5 2L15 15H9l-4 4a2 2 0 0 1-3.5-2L2 15c1-5 2-8 5-8Z"/><path d="M7 10v5m-2.5-2.5h5m7-1h.01m3 2h.01"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
     settings: '<path d="M4 20 10 4h4l6 16M7 14h10M15 4l4 4m0-4-4 4"/>',
 
