@@ -1,4 +1,3 @@
-import { homeWidgetPosition } from "./features/ui/homeWidgetPosition";
 // MAIN FUNCTIONS
 import {
     browserSettings,
@@ -42,38 +41,207 @@ import {
 import { absenceStatistics } from "./features/ui/absenceStatistics";
 import { communityChangelog } from "./features/ui/communityChangelog";
 import { communityIdeas } from "./features/ui/communityIdeas";
+import { customStudyMaterials } from "./features/ui/customStudyMaterials";
+import { homeWidgetPosition } from "./features/ui/homeWidgetPosition";
 import { localPlanning } from "./features/ui/localPlanning";
 import { planningColors } from "./features/ui/planningColors";
 import { schoolDayCountdown } from "./features/ui/schoolDayCountdown";
-import { customStudyMaterials } from "./features/ui/customStudyMaterials";
 import { stickyNotes } from "./features/ui/stickyNotes";
 import { errorPage } from "./minigame";
-import { platform, version, get } from "./save_version_management";
+import { get, platform, version } from "./save_version_management";
 import { cn, execute, id, n, tn, tryRemove } from "./shorthand_functions";
+
+const glassScope = "sl-root, sl-header, sl-app, #mod-setting-panel";
+const glassExcluded =
+    ".cijfer, .weging, svg, i, input, textarea, select, [contenteditable], #legacy-game, #mod-som2048, #mod-grade-summary";
+const glassInteractive =
+    "button, [role=button], [role=tab], [role=menuitem], [role=option], summary";
+const glassHeadings =
+    "h1, h2, h3, h4, .titel, .title, .text-content-large-semi, .text-content-medium-semi";
+let glassObserver: MutationObserver | undefined;
+let glassFrame = 0;
+const glassPending = new Set<Node>();
+
+// Tags every element that directly holds visible text with data-mod-glass. Elements without
+// a background of their own get "sheen": only those can take the moving shine, which needs
+// background-clip: text and would otherwise hide button and card backgrounds.
+function markGlassText(root: Node) {
+    const parents = new Set<Element>();
+    const add = (node: Node) => {
+        if (node.parentElement && node.nodeValue?.trim())
+            parents.add(node.parentElement);
+    };
+    if (root.nodeType === Node.TEXT_NODE) add(root);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode())
+        add(node);
+    for (const el of parents) {
+        if (
+            el.hasAttribute("data-mod-glass") ||
+            !el.closest(glassScope) ||
+            el.closest(glassExcluded)
+        )
+            continue;
+        const style = getComputedStyle(el);
+        const plain =
+            style.backgroundImage === "none" &&
+            (style.backgroundColor === "transparent" ||
+                style.backgroundColor === "rgba(0, 0, 0, 0)") &&
+            !el.matches(glassInteractive);
+        el.setAttribute("data-mod-glass", plain ? "sheen" : "");
+    }
+}
+
+type GlassFilterOptions = {
+    edge: number;
+    rim: number;
+    body: number;
+    frost: number;
+    light: number;
+    shadow: number;
+};
+
+// An SVG filter that turns solid text into glass. The rim is the part of each letter near its
+// edge (the letter minus a blurred copy of itself), so it works at any font size. Inside the
+// rim the letter is see-through and frosted. A white highlight sits on the top-left edges,
+// a fainter one on the bottom-right, and a very soft shadow lifts the letter off the page.
+function glassFilter(id: string, o: GlassFilterOptions) {
+    const light = (azimuth: number, slope: number, name: string) => `
+        <feSpecularLighting in="bump" surfaceScale="2.5" specularConstant="1" specularExponent="22" lighting-color="#fff" result="${name}Raw">
+            <feDistantLight azimuth="${azimuth}" elevation="40"/>
+        </feSpecularLighting>
+        <feComposite in="${name}Raw" in2="SourceAlpha" operator="in" result="${name}In"/>
+        <feComponentTransfer in="${name}In" result="${name}"><feFuncA type="linear" slope="${slope}"/></feComponentTransfer>`;
+    return `<filter id="${id}" x="-4%" y="-25%" width="108%" height="160%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="${o.edge}" result="core"/>
+        <feComposite in="SourceAlpha" in2="core" operator="out" result="rimMask"/>
+        <feComposite in="SourceGraphic" in2="rimMask" operator="in" result="rimRaw"/>
+        <feComponentTransfer in="rimRaw" result="rim"><feFuncA type="linear" slope="${o.rim}"/></feComponentTransfer>
+        <feComponentTransfer in="SourceGraphic" result="body"><feFuncA type="linear" slope="${o.body}"/></feComponentTransfer>
+        <feFlood flood-color="#fff" flood-opacity="${o.frost}"/>
+        <feComposite in2="SourceAlpha" operator="in" result="frost"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="${o.edge}" result="bump"/>
+        ${light(235, o.light, "highlight")}
+        ${light(55, o.light * 0.45, "glow")}
+        <feGaussianBlur in="SourceAlpha" stdDeviation="${o.edge * 1.2}" result="shadowBlur"/>
+        <feOffset in="shadowBlur" dy="${o.edge}" result="shadowOffset"/>
+        <feComposite in="shadowOffset" in2="SourceAlpha" operator="out" result="shadowOut"/>
+        <feFlood flood-color="#0a1830" flood-opacity="${o.shadow}"/>
+        <feComposite in2="shadowOut" operator="in" result="shadow"/>
+        <feMerge>
+            <feMergeNode in="shadow"/><feMergeNode in="body"/><feMergeNode in="frost"/>
+            <feMergeNode in="rim"/><feMergeNode in="glow"/><feMergeNode in="highlight"/>
+        </feMerge>
+    </filter>`;
+}
+
+function glassFilters() {
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = `<svg id="mod-glass-text-filters" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+        ${glassFilter("mod-glass-filter", { edge: 0.55, rim: 2.2, body: 0.55, frost: 0.16, light: 0.55, shadow: 0.08 })}
+        ${glassFilter("mod-glass-filter-large", { edge: 1.3, rim: 2.4, body: 0.32, frost: 0.22, light: 0.8, shadow: 0.12 })}
+    </svg>`;
+    return wrapper.firstElementChild as SVGSVGElement;
+}
 
 function glassText() {
     const value = get("glassTextEnabled");
-    const enabled = value === true || value === "true" || value === 1 || value === "1";
+    const enabled =
+        value === true || value === "true" || value === 1 || value === "1";
     const root = document.documentElement;
     root.classList.toggle("mod-glass-text", enabled);
     if (!enabled) {
+        glassObserver?.disconnect();
+        glassObserver = undefined;
+        cancelAnimationFrame(glassFrame);
+        glassFrame = 0;
+        glassPending.clear();
+        for (const el of document.querySelectorAll("[data-mod-glass]"))
+            el.removeAttribute("data-mod-glass");
         document.getElementById("mod-glass-text-style")?.remove();
+        document.getElementById("mod-glass-text-filters")?.remove();
         return;
+    }
+    if (!document.getElementById("mod-glass-text-filters"))
+        (document.body ?? root).append(glassFilters());
+    if (!glassObserver) {
+        glassObserver = new MutationObserver((records) => {
+            for (const record of records) {
+                if (record.type === "characterData")
+                    glassPending.add(record.target);
+                else
+                    for (const node of record.addedNodes)
+                        glassPending.add(node);
+            }
+            if (glassFrame) return;
+            glassFrame = requestAnimationFrame(() => {
+                glassFrame = 0;
+                const nodes = [...glassPending];
+                glassPending.clear();
+                for (const node of nodes)
+                    if (node.isConnected) markGlassText(node);
+            });
+        });
+        glassObserver.observe(root, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+        });
+        markGlassText(root);
     }
     if (document.getElementById("mod-glass-text-style")) return;
     const sheet = document.createElement("style");
     sheet.id = "mod-glass-text-style";
+    const text = "html.mod-glass-text [data-mod-glass]";
+    const sheen = 'html.mod-glass-text [data-mod-glass="sheen"]';
+    // Text without its own background is drawn solid (text colour with a white-blue shine
+    // on top) and then turned into glass by the SVG filters from glassFilters(). Text on
+    // buttons, tabs and cards cannot take a filter without the filter also hitting the
+    // background, so it only becomes bold and slightly see-through.
     sheet.textContent = `
         @media (forced-colors: none) {
-            html.mod-glass-text :is(sl-root, sl-header, sl-app, #mod-setting-panel) :is(p, label, span, a, .text, .titel, .omschrijving, .subtitel, .title, h1, h2, h3, h4):not(:has(*)):not(:is(.cijfer, .cijfer *, .weging, .weging *, svg *, i *, #legacy-game *, #mod-som2048 *, #mod-grade-summary *, [contenteditable], [contenteditable] *)) {
-                text-shadow: 0 -1px 0 color-mix(in srgb, currentColor 45%, white), 0 1px 1px color-mix(in srgb, currentColor 55%, transparent), 0 2px 3px color-mix(in srgb, currentColor 25%, transparent) !important;
-            }
             @supports (background-clip: text) and (color: color-mix(in srgb, black, white)) {
-                html.mod-glass-text :is(sl-root, sl-header, sl-app, #mod-setting-panel) :is(h1,h2,h3,h4,.titel,.title,.text-content-large-semi,.text-content-medium-semi):not(:has(*)):not(:is(.cijfer, .cijfer *, svg *, #legacy-game *, #mod-som2048 *, #mod-grade-summary *, [contenteditable], [contenteditable] *)) {
-                    background-image: linear-gradient(180deg, currentColor 0%, color-mix(in srgb,currentColor 65%,white) 30%, currentColor 48%, color-mix(in srgb,currentColor 78%,white) 53%, currentColor 75%) !important;
-                    background-clip:text !important;
-                    -webkit-background-clip:text !important;
-                    -webkit-text-fill-color:transparent !important;
+                @keyframes mod-glass-sheen {
+                    0% { background-position: 100% 0, 0 0; }
+                    40%, 100% { background-position: 0% 0, 0 0; }
+                }
+                ${text} {
+                    font-weight: 700 !important;
+                    -webkit-text-fill-color: color-mix(in srgb, currentColor 78%, transparent) !important;
+                    -webkit-text-stroke: 0 currentColor !important;
+                    text-shadow: none !important;
+                }
+                ${sheen} {
+                    -webkit-text-fill-color: transparent !important;
+                    background-image:
+                        linear-gradient(110deg, transparent 40%, rgb(235 244 255 / .45) 47%, rgb(175 210 255 / .4) 50%, rgb(235 244 255 / .45) 53%, transparent 60%),
+                        linear-gradient(currentColor, currentColor) !important;
+                    background-size: 250vw 100vh, 100% 100% !important;
+                    background-attachment: fixed, scroll !important;
+                    background-repeat: no-repeat !important;
+                    background-clip: text !important;
+                    -webkit-background-clip: text !important;
+                    filter: url(#mod-glass-filter) !important;
+                    animation: mod-glass-sheen 9s ease-in-out infinite;
+                }
+                html.mod-glass-text :is(${glassHeadings})[data-mod-glass="sheen"] {
+                    filter: url(#mod-glass-filter-large) !important;
+                }
+                html.mod-glass-text [data-mod-glass] :is(${glassExcluded}), html.mod-glass-text [data-mod-glass] :is(${glassExcluded}) * {
+                    -webkit-text-fill-color: currentColor !important;
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    ${sheen} {
+                        animation: none;
+                        background-position: 50% 0, 0 0;
+                    }
+                }
+                @media (prefers-reduced-transparency: reduce) {
+                    html.mod-glass-text [data-mod-glass][data-mod-glass][data-mod-glass] {
+                        -webkit-text-fill-color: currentColor !important;
+                        background-image: none !important;
+                        filter: none !important;
+                    }
                 }
             }
         }
@@ -327,7 +495,7 @@ export function modInit() {
                 editGrades,
                 browserSettings,
                 initTheme,
-            glassText,
+                glassText,
             ]);
             if (updateStyle) execute([updateCssVariables]);
             if (updateLogo) execute([modLogo]);

@@ -1,11 +1,16 @@
 // MINIGAME
 // Platformer minigame
 import { id, tn } from "./shorthand_functions";
-import { startTheEscape } from "./the_escape";
 import { startSom2048 } from "./som2048";
+import { startTheEscape } from "./the_escape";
 
 export function chooseGame() {
-    if (document.getElementById("mod-game-picker") || document.getElementById("legacy-game") || document.getElementById("mod-som2048")) return;
+    if (
+        document.getElementById("mod-game-picker") ||
+        document.getElementById("legacy-game") ||
+        document.getElementById("mod-som2048")
+    )
+        return;
     const picker = document.createElement("dialog");
     picker.id = "mod-game-picker";
     picker.setAttribute("aria-labelledby", "mod-game-picker-title");
@@ -28,17 +33,40 @@ export function chooseGame() {
         @media(prefers-reduced-motion:reduce) { #mod-game-picker,#mod-game-picker * { animation:none!important; transition:none!important; } }
     </style><h2 id="mod-game-picker-title">Kies een game</h2><div class="game-grid">
         <button type="button" class="game-card" data-game="the-escape"><img class="game-cover" alt=""><span class="game-name">The Escape</span></button>
-        <button type="button" class="game-card" data-game="som2048"><svg class="game-cover" viewBox="0 0 240 240" aria-hidden="true"><rect width="240" height="240" fill="#a7bacb"/>${[2,4,0,0,8,16,2,0,32,64,4,0,128,256,512,2048].map((n,i)=>{const x=8+i%4*58,y=8+Math.floor(i/4)*58;const colors=["#e8f2fc","#d0e7fc","#a8d4fa","#79baf3","#4299e6","#1976c9","#0960a9","#07518d","#124474","#233c77","#4b3b8c"];return '<rect x="'+x+'" y="'+y+'" width="50" height="50" rx="6" fill="'+(n?colors[Math.log2(n)-1]:"#ffffff40")+'"/>'+(n?'<text x="'+(x+25)+'" y="'+(y+26)+'" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="'+(n>=1000?17:22)+'" fill="'+(n>=32?"white":"#18334b")+'">'+n+'</text>':"");}).join("")}</svg><span class="game-name">Som2048</span></button>
+        <button type="button" class="game-card" data-game="som2048"><svg class="game-cover" viewBox="0 0 240 240" aria-hidden="true"><rect width="240" height="240" fill="#a7bacb"/>${[
+            2, 4, 0, 0, 8, 16, 2, 0, 32, 64, 4, 0, 128, 256, 512, 2048,
+        ]
+            .map((n, i) => {
+                const x = 8 + (i % 4) * 58,
+                    y = 8 + Math.floor(i / 4) * 58;
+                const colors = [
+                    "#e8f2fc",
+                    "#d0e7fc",
+                    "#a8d4fa",
+                    "#79baf3",
+                    "#4299e6",
+                    "#1976c9",
+                    "#0960a9",
+                    "#07518d",
+                    "#124474",
+                    "#233c77",
+                    "#4b3b8c",
+                ];
+                return `<rect x="${x}" y="${y}" width="50" height="50" rx="6" fill="${n ? colors[Math.log2(n) - 1] : "#ffffff40"}"/>${n ? `<text x="${x + 25}" y="${y + 26}" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="${n >= 1000 ? 17 : 22}" fill="${n >= 32 ? "white" : "#18334b"}">${n}</text>` : ""}`;
+            })
+            .join("")}</svg><span class="game-name">Som2048</span></button>
     </div><button type="button" class="game-cancel" data-game="close">Annuleren</button>`;
     const cover = picker.querySelector<HTMLImageElement>("img.game-cover");
     if (cover) cover.src = window.getResource("images/the-escape.webp");
-    picker.querySelectorAll<HTMLButtonElement>("button").forEach(button => button.addEventListener("click", () => {
-        picker.close();
-        picker.remove();
-        if (button.dataset.game === "som2048") startSom2048();
-        else if (button.dataset.game === "the-escape") startTheEscape();
-    }));
-    picker.addEventListener("close", () => picker.remove(), {once:true});
+    picker.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
+        button.addEventListener("click", () => {
+            picker.close();
+            picker.remove();
+            if (button.dataset.game === "som2048") startSom2048();
+            else if (button.dataset.game === "the-escape") startTheEscape();
+        });
+    });
+    picker.addEventListener("close", () => picker.remove(), { once: true });
     document.body.append(picker);
     picker.showModal();
 }

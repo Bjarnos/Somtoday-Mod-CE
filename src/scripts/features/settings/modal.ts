@@ -23,8 +23,8 @@ import {
     toDataURL,
     tryRemove,
 } from "../../shorthand_functions";
-import { startTheEscape } from "../../the_escape";
 import { startSom2048 } from "../../som2048";
+import { startTheEscape } from "../../the_escape";
 import { closeModMessage, modMessage } from "../extras/modMessage";
 import { showLetterbeoordelingenMessage } from "../grades/average";
 import { gradeGraphs } from "../grades/graphs";
@@ -459,7 +459,7 @@ export function openSettings() {
                 '" id="layout-5"><div style="width:16%;height:92%;top:4%;left:3%;"></div><div style="width:75%;height:19%;right:3%;top:4%;"></div><div style="width:75%;height:69%;right:3%;top:27%;"></div><h3>Menu & sidebar</h3></div>',
             "{{glass_text_setting}}": addSetting(
                 "Glass-tekststijl",
-                "Geef tekst een subtiele glazen reflectie met behoud van de themakleuren.",
+                "Geef tekst een glazen reflectie (kan lag veroorzaken).",
                 "glassTextEnabled",
                 "checkbox",
                 false,
@@ -849,7 +849,11 @@ export function openSettings() {
 
         for (const element of cn("mod-game")) {
             element.addEventListener("click", () => {
-                execute([element.dataset.game === "som2048" ? startSom2048 : startTheEscape]);
+                execute([
+                    element.dataset.game === "som2048"
+                        ? startSom2048
+                        : startTheEscape,
+                ]);
             });
         }
 
@@ -1483,16 +1487,35 @@ export function openSettings() {
             });
             const search = document.createElement("div");
             search.className = "mod-settings-search";
-            search.innerHTML = '<div class="mod-settings-search-field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Zoek instellingen..." aria-label="Zoek instellingen" autocomplete="off"></div><div class="mod-settings-search-results" hidden></div>';
-            const input = search.querySelector("input")!;
-            const results = search.querySelector<HTMLElement>(".mod-settings-search-results")!;
-            const normalize = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            search.innerHTML =
+                '<div class="mod-settings-search-field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Zoek instellingen..." aria-label="Zoek instellingen" autocomplete="off"></div><div class="mod-settings-search-results" hidden></div>';
+            const input = search.querySelector("input") as HTMLInputElement;
+            const results = search.querySelector(
+                ".mod-settings-search-results",
+            ) as HTMLElement;
+            const normalize = (value: string) =>
+                value
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "");
             const entries = sections.flatMap((section, index) =>
-                Array.from(section.querySelectorAll<HTMLElement>(".mod-setting-item, .mod-slider")).map((item) => ({
-                    item, index,
-                    title: item.querySelector("h3, label, p")?.textContent?.trim() || buttons[index].textContent || "",
+                Array.from(
+                    section.querySelectorAll<HTMLElement>(
+                        ".mod-setting-item, .mod-slider",
+                    ),
+                ).map((item) => ({
+                    item,
+                    index,
+                    title:
+                        item
+                            .querySelector("h3, label, p")
+                            ?.textContent?.trim() ||
+                        buttons[index].textContent ||
+                        "",
                     category: buttons[index].textContent || "",
-                    text: normalize((item.textContent || "") + " " + buttons[index].textContent),
+                    text: normalize(
+                        `${item.textContent || ""} ${buttons[index].textContent}`,
+                    ),
                 })),
             );
             const clearSearch = () => {
@@ -1501,11 +1524,15 @@ export function openSettings() {
                 results.replaceChildren();
             };
             const showResults = () => {
-                const terms = normalize(input.value.trim()).split(/\s+/).filter(Boolean);
+                const terms = normalize(input.value.trim())
+                    .split(/\s+/)
+                    .filter(Boolean);
                 results.replaceChildren();
                 results.hidden = !terms.length;
                 if (!terms.length) return;
-                const matches = entries.filter((entry) => terms.every((term) => entry.text.includes(term)));
+                const matches = entries.filter((entry) =>
+                    terms.every((term) => entry.text.includes(term)),
+                );
                 if (!matches.length) {
                     const empty = document.createElement("p");
                     empty.textContent = "Geen instellingen gevonden";
@@ -1524,10 +1551,29 @@ export function openSettings() {
                         clearSearch();
                         select(entry.index);
                         requestAnimationFrame(() => {
-                            const top = entry.item.getBoundingClientRect().top - content.getBoundingClientRect().top + content.scrollTop - 12;
-                            const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-                            content.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
-                            if (!reduced) entry.item.animate([{ backgroundColor: "var(--bg-primary-weakest,#e2f1fc)" }, { backgroundColor: "transparent" }], { duration: 1400 });
+                            const top =
+                                entry.item.getBoundingClientRect().top -
+                                content.getBoundingClientRect().top +
+                                content.scrollTop -
+                                12;
+                            const reduced = matchMedia(
+                                "(prefers-reduced-motion: reduce)",
+                            ).matches;
+                            content.scrollTo({
+                                top,
+                                behavior: reduced ? "auto" : "smooth",
+                            });
+                            if (!reduced)
+                                entry.item.animate(
+                                    [
+                                        {
+                                            backgroundColor:
+                                                "var(--bg-primary-weakest,#e2f1fc)",
+                                        },
+                                        { backgroundColor: "transparent" },
+                                    ],
+                                    { duration: 1400 },
+                                );
                         });
                     });
                     results.append(result);
@@ -1543,7 +1589,9 @@ export function openSettings() {
                     results.querySelector("button")?.click();
                 }
             });
-            buttons.forEach((button) => button.addEventListener("click", clearSearch));
+            buttons.forEach((button) => {
+                button.addEventListener("click", clearSearch);
+            });
             navigation.prepend(search);
             const searchStyle = document.createElement("style");
             searchStyle.textContent = `
@@ -2005,7 +2053,9 @@ async function save() {
             window.dispatchEvent(new Event("somtoday-mod-glass-text-changed"));
         } else if (element.id === "gradeSummaryEnabled") {
             set("gradeSummaryEnabled", element.checked);
-            window.dispatchEvent(new Event("somtoday-mod-grade-summary-setting-changed"));
+            window.dispatchEvent(
+                new Event("somtoday-mod-grade-summary-setting-changed"),
+            );
         } else if (element.id === "gradePrivacyFeatureEnabled") {
             set("gradePrivacyFeatureEnabled", element.checked);
             window.dispatchEvent(
