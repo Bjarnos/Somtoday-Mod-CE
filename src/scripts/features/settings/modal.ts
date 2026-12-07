@@ -23,6 +23,7 @@ import {
     toDataURL,
     tryRemove,
 } from "../../shorthand_functions";
+import { startSomDash } from "../../somDash";
 import { startSom2048 } from "../../som2048";
 import { startTheEscape } from "../../the_escape";
 import { closeModMessage, modMessage } from "../extras/modMessage";
@@ -866,7 +867,9 @@ export function openSettings() {
                 execute([
                     element.dataset.game === "som2048"
                         ? startSom2048
-                        : startTheEscape,
+                        : element.dataset.game === "somdash"
+                          ? startSomDash
+                          : startTheEscape,
                 ]);
             });
         }
