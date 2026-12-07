@@ -8,7 +8,8 @@ export function chooseGame() {
     if (
         document.getElementById("mod-game-picker") ||
         document.getElementById("legacy-game") ||
-        document.getElementById("mod-som2048")
+        document.getElementById("mod-som2048") ||
+        document.getElementById("mod-escape-menu")
     )
         return;
     const picker = document.createElement("dialog");
@@ -74,10 +75,25 @@ export function chooseGame() {
 export function errorPage(): void {
     const button = tn("hmy-button", 0) as HTMLElement | null;
     if (button && !id("mod-play-game")) {
-        button.insertAdjacentHTML(
-            "afterend",
-            '<a id="mod-play-game">Of speel een game</a>',
-        );
+        const card = document.createElement("section");
+        card.id = "mod-error-card";
+        card.innerHTML = `<style>
+            #mod-error-card{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:var(--bg-neutral-weakest,#f2f6fa);color:var(--fg-on-neutral-none,#18334b);font:inherit}
+            #mod-error-card .error-card{width:min(420px,100%);box-sizing:border-box;padding:32px;border:1px solid var(--border-neutral-normal,#dce5ed);border-radius:20px;background:var(--bg-elevated-none,#fff);box-shadow:0 12px 40px #173a5812;text-align:center;animation:mod-error-in .28s ease}
+            #mod-error-card .error-icon{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 22px;border-radius:22px;background:var(--bg-primary-weakest,#e2f1fc);color:var(--fg-primary-normal,#0067c2)}
+            #mod-error-card h1{font-size:23px;margin:0 0 10px;color:inherit}
+            #mod-error-card p{font-size:14px;line-height:1.6;margin:0 0 24px;opacity:.8}
+            #mod-error-card button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;border:1px solid transparent;border-radius:10px;padding:12px;font:inherit;font-weight:600;cursor:pointer;transition:filter .15s,transform .15s}
+            #mod-error-card button:hover{filter:brightness(.94)}#mod-error-card button:active{transform:scale(.98)}
+            #mod-error-card button:focus-visible{outline:2px solid var(--fg-primary-normal,#0067c2);outline-offset:3px}
+            #mod-error-card .error-retry{background:var(--action-primary-normal,#0067c2);color:white}
+            #mod-play-game{margin-top:10px;background:var(--bg-primary-weakest,#e2f1fc);color:var(--fg-primary-normal,#0067c2)}
+            #mod-error-card small{display:block;margin-top:22px;opacity:.6;font-size:12px}
+            @keyframes mod-error-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+            @media(prefers-reduced-motion:reduce){#mod-error-card *{animation:none!important;transition:none!important}}
+        </style><div class="error-card"><div class="error-icon"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg></div><h1>Er gaat iets niet goed</h1><p>Er is een onverwachte fout opgetreden.<br>Probeer het opnieuw of speel ondertussen een game.</p><button type="button" class="error-retry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2 6"/></svg>Opnieuw proberen</button><button type="button" id="mod-play-game"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="M7 12h6m-3-3v6m6-4h.01m2 3h.01"/></svg>Speel een game</button><small>Somtoday Mod CE</small></div>`;
+        card.querySelector(".error-retry")?.addEventListener("click", () => button.click());
+        document.body.append(card);
 
         id("mod-play-game")?.addEventListener("click", () => {
             chooseGame();
