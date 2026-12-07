@@ -1,3 +1,4 @@
+import { somDock } from "./somDock";
 import { get } from "../../save_version_management";
 import { BOOL_INDEX, cn, n, safeDataUrl, tn } from "../../shorthand_functions";
 import { getGoogleFontsUrl } from "./fonts";
@@ -197,7 +198,7 @@ export function style() {
         );
     }
     // Position menu relatively
-    if (get("bools").charAt(BOOL_INDEX.MENU_ALWAYS_SHOW) == "0") {
+    if (get("layout") != 6 && get("bools").charAt(BOOL_INDEX.MENU_ALWAYS_SHOW) == "0") {
         tn("head", 0).insertAdjacentHTML(
             "beforeend",
             `<style class="mod-style">
@@ -393,6 +394,7 @@ export function style() {
                 "</style>",
         );
     }
+    somDock();
     // Custom CSS - inject at the end so it overrides mod and Somtoday CSS
     if (!n(get("customcss")) && get("customcss").trim() !== "") {
         // Sanitize CSS to prevent breaking out of style tag and potential code injection
