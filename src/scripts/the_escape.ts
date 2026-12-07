@@ -4,7 +4,7 @@
 import { get, set } from "./save_version_management";
 import { cn, id, n, tn } from "./shorthand_functions";
 
-export function startTheEscape(): void {
+function playTheEscape(): void {
     // Already running (e.g. auto-start plus a click on the link)
     if (id("legacy-game")) return;
     // All page-wide listeners are registered with this signal and removed
@@ -103,6 +103,7 @@ export function startTheEscape(): void {
     }
 
     let time = 0;
+    let started = performance.now();
     let timer: ReturnType<typeof setInterval> | undefined;
 
     function setTime() {
@@ -119,7 +120,7 @@ export function startTheEscape(): void {
     function setTimeInterval() {
         setTime();
         timer = setInterval(() => {
-            time++;
+            time = Math.floor((performance.now()-started)/1000);
             setTime();
         }, 1000);
     }
@@ -129,6 +130,10 @@ export function startTheEscape(): void {
         level = number;
         activeLevel = id(`legacy-level-${level.toString()}`);
         if (number === 11) {
+            const elapsed = Math.round(performance.now()-started);
+            time = Math.floor(elapsed/1000);
+            saveEscapeTime(elapsed);
+            setTime();
             if (!n(timer)) {
                 clearInterval(timer);
             }
@@ -218,7 +223,9 @@ export function startTheEscape(): void {
         openLevel(12);
     });
     id("legacy-play-again")?.addEventListener("click", () => {
+        clearInterval(timer);
         time = 0;
+        started = performance.now();
         setTimeInterval();
         openLevel(1);
     });
@@ -570,4 +577,69 @@ export function startTheEscape(): void {
             }
         }
     }, 10);
+}
+
+function escapeWeek(): string {
+    const date=new Date();
+    date.setHours(0,0,0,0);
+    date.setDate(date.getDate()-((date.getDay()+6)%7));
+    return date.getFullYear()+"-"+(date.getMonth()+1)+"-"+date.getDate();
+}
+function saveEscapeTime(ms:number):void {
+    try {
+        const old=JSON.parse(localStorage.getItem("somescape-week")||"null");
+        const week=escapeWeek();
+        if(!old||old.week!==week||ms<old.ms)localStorage.setItem("somescape-week",JSON.stringify({week,ms}));
+    } catch {}
+}
+export function startTheEscape():void {
+    if(id("legacy-game")||id("mod-escape-menu"))return;
+    const dialog=document.createElement("dialog");
+    dialog.id="mod-escape-menu";
+    dialog.innerHTML=`<style>
+    #mod-escape-menu{width:min(510px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;border:1px solid var(--border-neutral-normal,#d0d9e3);border-radius:20px;padding:24px;background:var(--bg-elevated-none,#fff);color:var(--fg-on-neutral-none,#18334b);font:inherit;overflow:auto}
+    #mod-escape-menu::backdrop{background:#14283d99}
+    #mod-escape-menu[open]{animation:escape-menu-in .24s ease}
+    #mod-escape-menu [hidden]{display:none!important}
+    #mod-escape-menu header{display:flex;align-items:center;justify-content:space-between}
+    #mod-escape-menu h2{margin:0;color:var(--fg-primary-normal,#0067c2);font-size:30px}
+    #mod-escape-menu section{display:grid;gap:12px;padding-top:20px;animation:escape-menu-in .24s ease}
+    #mod-escape-menu button{border:0;border-radius:10px;padding:13px 16px;font:inherit;color:var(--fg-primary-normal,#0067c2);background:var(--bg-primary-weakest,#e2f1fc);cursor:pointer;transition:transform .15s,filter .15s}
+    #mod-escape-menu button:hover{filter:brightness(.94)}#mod-escape-menu button:active{transform:scale(.97)}
+    #mod-escape-menu .e-primary{background:#0067c2;color:white;font-weight:600}
+    #mod-escape-menu .e-cover{width:100%;height:160px;object-fit:cover;border-radius:12px}
+    #mod-escape-menu .e-avatar{width:104px;height:104px;border-radius:50%;background:#d0e7fc;margin:auto;display:grid;place-items:center;color:#0067c2;font-size:32px;overflow:hidden}
+    #mod-escape-menu .e-avatar img{width:100%;height:100%;object-fit:cover}
+    #mod-escape-menu label{display:grid;gap:7px;font-size:13px;font-weight:600}
+    #mod-escape-menu input[type=text]{box-sizing:border-box;width:100%;padding:12px;border:1px solid #a7bacb;border-radius:8px;font:inherit;color:inherit;background:transparent}
+    #mod-escape-menu .e-actions{display:flex;gap:8px}#mod-escape-menu .e-actions button{flex:1}
+    #mod-escape-menu .e-record{padding:16px;border-radius:10px;background:var(--bg-neutral-weakest,#edf2f6)}
+    #mod-escape-menu .e-message:empty{display:none}
+    @keyframes escape-menu-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+    @media(prefers-reduced-motion:reduce){#mod-escape-menu *{animation:none!important;transition:none!important}}
+    </style><header><h2>The Escape</h2><button class="e-close" aria-label="Sluiten">✕</button></header>
+    <section class="e-menu"><img class="e-cover" alt=""><button class="e-primary e-play">Spelen</button><button class="e-rank">Leaderboards</button><button class="e-profile">Profiel</button></section>
+    <section class="e-rankpage" hidden><h3>Weekklassement</h3><p>De snelste voltooide runs van deze week.</p><div class="e-record"></div><p>Het online weekklassement is nog niet beschikbaar.</p><button class="e-back">Terug</button></section>
+    <section class="e-profilepage" hidden><h3>Profiel</h3><div class="e-avatar">?</div><label>Spelersnaam<input class="e-name" type="text" maxlength="24"></label><label>Profielfoto<input class="e-photo" type="file" accept="image/png,image/jpeg,image/webp"></label><div class="e-actions"><button class="e-remove">Foto verwijderen</button><button class="e-primary e-save">Opslaan</button></div><p class="e-message" aria-live="polite"></p><button class="e-back">Terug</button></section>`;
+    document.body.append(dialog);
+    const q=<T extends HTMLElement=HTMLElement>(s:string)=>dialog.querySelector<T>(s)!;
+    q<HTMLImageElement>(".e-cover").src=window.getResource("images/the-escape.webp");
+    const name=q<HTMLInputElement>(".e-name"),photo=q<HTMLInputElement>(".e-photo"),avatar=q(".e-avatar");
+    let draft="";
+    function preview(){avatar.replaceChildren();if(draft){const img=document.createElement("img");img.src=draft;img.alt="Profielfoto";avatar.append(img);}else avatar.textContent=(name.value.trim()[0]||"?").toUpperCase();}
+    function show(page:string){
+        q(".e-menu").hidden=page!=="menu";q(".e-rankpage").hidden=page!=="rank";q(".e-profilepage").hidden=page!=="profile";
+        if(page==="profile"){try{const p=JSON.parse(localStorage.getItem("som2048-profile")||"{}");name.value=p.name||"";draft=p.photo||"";}catch{name.value="";draft="";}photo.value="";preview();}
+        if(page==="rank"){let record="Nog geen voltooide run deze week.";try{const p=JSON.parse(localStorage.getItem("somescape-week")||"null");if(p?.week===escapeWeek())record="Jouw beste tijd: "+(p.ms/1000).toFixed(2)+" s";}catch{}q(".e-record").textContent=record;}
+    }
+    q(".e-close").onclick=()=>dialog.close();
+    q(".e-play").onclick=()=>{dialog.close();dialog.remove();playTheEscape();};
+    q(".e-rank").onclick=()=>show("rank");q(".e-profile").onclick=()=>show("profile");
+    dialog.querySelectorAll<HTMLButtonElement>(".e-back").forEach(b=>b.onclick=()=>show("menu"));
+    name.oninput=preview;
+    photo.onchange=()=>{const file=photo.files?.[0];if(!file)return;if(file.size>5*1024*1024){q(".e-message").textContent="Kies een afbeelding kleiner dan 5 MB.";return;}const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;const size=Math.min(img.width,img.height);canvas.getContext("2d")?.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,128,128);draft=canvas.toDataURL("image/jpeg",.85);URL.revokeObjectURL(url);preview();};img.onerror=()=>{URL.revokeObjectURL(url);q(".e-message").textContent="Afbeelding kan niet worden geopend.";};img.src=url;};
+    q(".e-remove").onclick=()=>{draft="";photo.value="";preview();};
+    q(".e-save").onclick=()=>{try{localStorage.setItem("som2048-profile",JSON.stringify({name:name.value.trim(),photo:draft}));q(".e-message").textContent="Profiel opgeslagen.";}catch{q(".e-message").textContent="Opslaan is niet gelukt.";}};
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    dialog.showModal();
 }
