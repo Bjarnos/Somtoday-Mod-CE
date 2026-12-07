@@ -43,7 +43,16 @@ import {
     saveSlideshowBackground,
 } from "./slideshow";
 
+export const discordInvite = "https://discord.gg/FmwAYCBaDW";
+
+export function discordIcon() {
+    return `<img src="${window.getResource("discord.png")}" alt="" style="width:20px;height:20px;object-fit:contain">`;
+}
+
 export function openSettings() {
+    document.getElementById("mod-discord-panel")?.remove();
+    document.getElementById("mod-discord-tab")?.classList.remove("active");
+
     const darkmode = Boolean(
         tn("html", 0)?.classList.contains("dark") ||
             tn("html", 0)?.classList.contains("night"),
@@ -846,7 +855,7 @@ export function openSettings() {
             "{{platform}}": `Somtoday ${platform}`,
             "{{contributors_list}}": contributorContent,
             "{{updateinfo}}": updateinfo,
-            "{{changelog_button}}": `<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"><button type="button" id="mod-view-changelog" class="mod-button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Bekijk nieuwste changelog</span></button></div>`,
+            "{{changelog_button}}": `<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"><button type="button" id="mod-view-changelog" class="mod-button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Bekijk nieuwste changelog</span></button><button type="button" id="mod-join-discord" class="mod-button">${discordIcon()}<span>Discord</span></button></div>`,
             "{{export_import_buttons}}": `<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;"><div id="export-settings" class="mod-button">${window.getIcon("export", null, "var(--fg-on-primary-weak)")}<span>Exporteer Mod-instellingen</span></div><div id="import-settings" class="mod-button">${window.getIcon("import", null, "var(--fg-on-primary-weak)")}<span>Importeer Mod-instellingen</span></div></div><input type="file" id="import-settings-json" class="hidden" accept="application/json">`,
         };
         for (const key in replacements) {
@@ -874,6 +883,8 @@ export function openSettings() {
         document
             .getElementById("mod-view-changelog")
             ?.addEventListener("click", () => showChangelog(true));
+
+        document.getElementById("mod-join-discord")?.addEventListener("click", () => window.open(discordInvite, "_blank", "noopener,noreferrer"));
 
         // Import/export settings
         if (
@@ -2050,6 +2061,8 @@ export function openSettings() {
 
 // Close modsettings
 export function closeSettings(element: any) {
+    document.getElementById("mod-discord-panel")?.remove();
+    document.getElementById("mod-discord-tab")?.classList.remove("active");
     id("mod-setting-button").classList.remove("active");
     tryRemove(id("mod-setting-panel"));
     if (tn("sl-account-modal", 0)) {
