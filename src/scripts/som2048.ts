@@ -37,7 +37,20 @@ export function startSom2048() {
     @keyframes s2048-pop { from { opacity:0; transform:scale(.5); } to { opacity:1; transform:scale(1); } }
     @keyframes s2048-merge { 50% { transform:scale(1.13); } }
     @media(prefers-reduced-motion:reduce) { #mod-som2048,#mod-som2048 * { animation:none!important; transition:none!important; } }
-    </style><div class="s-head"><h2>Som2048</h2><button type="button" class="s-close" aria-label="Spel sluiten">✕</button></div><div class="s-stats"><div class="s-stat">Score<strong class="s-score">0</strong></div><div class="s-stat">Record<strong class="s-best">0</strong></div><button type="button" class="s-reset">Nieuw spel</button></div><div class="s-actions"><button type="button" class="s-revert">↶ Revert · 1</button><button type="button" class="s-power">Power-up</button></div><div class="s-board" aria-label="2048 speelveld"></div><p class="s-status" aria-live="polite"></p><p class="s-help">Gebruik de pijltjestoetsen, WASD of veeg over het speelveld. Combineer gelijke tegels tot 2048.</p>`;
+    #mod-som2048 [hidden]{display:none!important}
+#mod-som2048 .s-menu,#mod-som2048 .s-profile{display:grid;gap:12px;padding:24px 0}
+#mod-som2048 .s-menu button{min-height:44px;font-weight:600}
+#mod-som2048 .s-newgame{background:#0067c2;color:white}
+#mod-som2048 .s-panel{padding:20px 0;animation:s2048-in .24s ease}
+#mod-som2048.s-playing{width:min(780px,calc(100vw - 32px))}
+#mod-som2048 .s-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px}
+#mod-som2048 .s-leader{border:1px solid var(--border-neutral-normal,#d0d9e3);border-radius:12px;padding:14px;align-self:start}
+#mod-som2048 .s-empty{font-size:13px;opacity:.75}
+#mod-som2048 .s-name{width:100%;box-sizing:border-box;padding:10px;border:1px solid #a7bacb;border-radius:8px;font:inherit;color:inherit;background:transparent}
+#mod-som2048 .s-avatar{width:80px;height:80px;border-radius:50%;background:#d0e7fc;margin:auto;display:grid;place-items:center;color:#0067c2;font-size:32px}
+#mod-som2048 .s-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+@media(max-width:680px){#mod-som2048 .s-layout{grid-template-columns:1fr}#mod-som2048 .s-leader{order:2}}
+</style><div class="s-head"><h2>Som2048</h2><button type="button" class="s-close" aria-label="Spel sluiten">✕</button></div><div class="s-menu"><button class="s-newgame">Nieuw spel</button><button class="s-load">Laad spel</button><button class="s-rank">Leaderboards</button><button class="s-editprofile">Profiel</button></div><section class="s-panel s-rankpage" hidden><h3>Weekklassement</h3><p class="s-empty">Het online weekklassement is nog niet beschikbaar.</p><button class="s-back">Terug</button></section><section class="s-panel s-profilepage" hidden><h3>Profiel</h3><div class="s-profile"><div class="s-avatar">?</div><label>Spelersnaam<input class="s-name" type="text" maxlength="24"></label><label>Profielfoto<input class="s-photo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="s-removephoto">Foto verwijderen</button><button class="s-saveprofile">Opslaan</button><p class="s-message" aria-live="polite"></p><button class="s-back">Terug</button></div></section><div class="s-layout" hidden><aside class="s-leader"><h3>Weekklassement</h3><p class="s-empty">Het online weekklassement is nog niet beschikbaar.</p><button class="s-home">Menu</button></aside><div class="s-game"><div class="s-stats"><div class="s-stat">Score<strong class="s-score">0</strong></div><div class="s-stat">Record<strong class="s-best">0</strong></div><button type="button" class="s-reset">Nieuw spel</button></div><div class="s-actions"><button type="button" class="s-revert">↶ Revert · 1</button><button type="button" class="s-power">Power-up</button></div><div class="s-board" aria-label="2048 speelveld"></div><p class="s-status" aria-live="polite"></p><p class="s-help">Gebruik de pijltjestoetsen, WASD of veeg over het speelveld. Combineer gelijke tegels tot 2048.</p></div></div>`;
     document.body.append(dialog);
     const board = dialog.querySelector<HTMLElement>(".s-board")!;
     const scoreEl = dialog.querySelector<HTMLElement>(".s-score")!;
@@ -50,6 +63,15 @@ export function startSom2048() {
     type Power = "remove" | "double" | "swap";
     let power: Power | null = null, selecting = false, picked: number | null = null, revertLeft = true;
     let previous: {tiles:Tile[];score:number;won:boolean} | null = null;
+    type Run = {tiles:Tile[];nextId:number;score:number;won:boolean;power:Power|null;revertLeft:boolean;previous:typeof previous};
+    const read = <T>(key:string,fallback:T):T => {try{return JSON.parse(localStorage.getItem(key)||"null") ?? fallback;}catch{return fallback;}};
+    const write = (key:string,value:unknown) => {try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}};
+    let run=read<Run|null>("som2048-run",null);
+    let profile=read("som2048-profile",{name:"",photo:""});
+    let active=false;
+    let pending:(()=>void)|null=null;
+    function saveRun(){if(active){run={tiles:tiles.map(t=>({...t})),nextId,score,won,power,revertLeft,previous};write("som2048-run",run);}}
+    function settle(){if(pending){window.clearTimeout(timer);const finish=pending;pending=null;finish();}}
     const revertButton = dialog.querySelector<HTMLButtonElement>(".s-revert")!;
     const powerButton = dialog.querySelector<HTMLButtonElement>(".s-power")!;
     const powerNames = {remove:"Verwijderen",double:"Verdubbelen",swap:"Verwisselen"};
@@ -88,8 +110,8 @@ export function startSom2048() {
         power=null; cancelSelection(); previous=null;
         if (used==="remove") {
             busy=true; controls();
-            const finish=()=>{tiles=tiles.filter(t=>t.id!==id);busy=false;status.textContent="Blokje verwijderd!";render();};
-            if (reduced) finish(); else { nodes.get(id)?.animate([{transform:"scale(1)",opacity:1},{transform:"scale(.15) rotate(15deg)",opacity:0}],{duration:250,fill:"forwards"});timer=window.setTimeout(finish,250); }
+            const finish=()=>{pending=null;tiles=tiles.filter(t=>t.id!==id);busy=false;status.textContent="Blokje verwijderd!";render();};
+            if (reduced) finish(); else { nodes.get(id)?.animate([{transform:"scale(1)",opacity:1},{transform:"scale(.15) rotate(15deg)",opacity:0}],{duration:250,fill:"forwards"});pending=finish;timer=window.setTimeout(finish,250); }
         } else {
             if (used==="double") tile.value*=2;
             else if(other) { const row=tile.row,col=tile.col;tile.row=other.row;tile.col=other.col;other.row=row;other.col=col; }
@@ -141,10 +163,10 @@ export function startSom2048() {
         bestEl.textContent = String(best);
         if (!won && tiles.some(t=>t.value>=2048)) { won=true; status.textContent="2048 bereikt! Je kunt verder spelen."; }
         if (tiles.length===16 && !tiles.some(t=>tiles.some(u=>u.value===t.value && Math.abs(u.row-t.row)+Math.abs(u.col-t.col)===1))) status.textContent="Geen zetten meer. Gebruik een beschikbare hulp of begin opnieuw.";
-        controls();
+        controls(); saveRun();
     }
     function reset() {
-        window.clearTimeout(timer);
+        window.clearTimeout(timer); pending=null;
         busy=false; won=false; score=0; tiles=[]; status.textContent="";
         previous=null; revertLeft=true; selecting=false; picked=null;
         const powers:Power[]=["remove","double","swap"];
@@ -152,7 +174,7 @@ export function startSom2048() {
         spawn(); spawn(); render();
     }
     function move(direction: Direction) {
-        if (busy || selecting) return;
+        if (!active || busy || selecting) return;
         const next: Tile[] = [], merged = new Set<number>();
         const destinations = new Map<number,Tile>();
         let gained=0, changed=false;
@@ -177,17 +199,17 @@ export function startSom2048() {
         if(!changed) return;
         snapshot(); busy=true; controls();
         for(const [id,target] of destinations) { const node=nodes.get(id); if(node) position(node,target.row,target.col); }
-        const finish=()=>{ tiles=next; score+=gained; spawn(); busy=false; render(merged); };
-        if(reduced) finish(); else timer=window.setTimeout(finish,140);
+        const finish=()=>{ pending=null;tiles=next; score+=gained; spawn(); busy=false; render(merged); };
+        if(reduced) finish(); else {pending=finish;timer=window.setTimeout(finish,140);}
     }
     dialog.querySelector(".s-reset")?.addEventListener("click",reset);
     dialog.querySelector(".s-close")?.addEventListener("click",()=>dialog.close());
-    dialog.addEventListener("close",()=>{ listeners.abort(); window.clearTimeout(timer); dialog.remove(); },{once:true});
+    dialog.addEventListener("close",()=>{ settle();saveRun();listeners.abort(); window.clearTimeout(timer); dialog.remove(); },{once:true});
     const keys: Record<string,Direction>={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down",a:"left",d:"right",w:"up",s:"down"};
     window.addEventListener("keydown",event=>{
         if(typeof event.key!=="string") return;
         const direction=keys[event.key]||keys[event.key.toLowerCase()];
-        if(!direction||!dialog.open||event.ctrlKey||event.metaKey||event.altKey) return;
+        if(!active||!direction||!dialog.open||event.ctrlKey||event.metaKey||event.altKey) return;
         event.preventDefault(); event.stopPropagation(); move(direction);
     },{signal:listeners.signal,capture:true});
     let start: {x:number;y:number;id:number}|null=null;
@@ -199,6 +221,28 @@ export function startSom2048() {
         if(Math.max(Math.abs(x),Math.abs(y))<20)return;
         move(Math.abs(x)>Math.abs(y)?(x>0?"right":"left"):(y>0?"down":"up"));
     });
-    reset();
+    const q = <T extends HTMLElement = HTMLElement>(selector:string) => dialog.querySelector<T>(selector)!;
+    const menu=q(".s-menu"),layout=q(".s-layout"),rank=q(".s-rankpage"),profilePage=q(".s-profilepage");
+    const load=q<HTMLButtonElement>(".s-load"),name=q<HTMLInputElement>(".s-name"),photo=q<HTMLInputElement>(".s-photo"),avatar=q(".s-avatar");
+    let draftPhoto=profile.photo;
+    function previewPhoto(){avatar.replaceChildren();if(draftPhoto){const img=document.createElement("img");img.src=draftPhoto;img.alt="Profielfoto";avatar.append(img);}else avatar.textContent=(name.value.trim()[0]||"?").toUpperCase();}
+    function showPage(page:string){
+        if(active){settle();cancelSelection();saveRun();}
+        active=page==="game";dialog.classList.toggle("s-playing",active);
+        menu.hidden=page!=="menu";layout.hidden=!active;rank.hidden=page!=="rank";profilePage.hidden=page!=="profile";
+        load.disabled=!run||!Array.isArray(run.tiles)||!run.tiles.length;
+        if(page==="profile"){name.value=profile.name;draftPhoto=profile.photo;photo.value="";previewPhoto();}
+    }
+    q(".s-newgame").onclick=()=>{if(run&&!confirm("Je opgeslagen spel vervangen?"))return;showPage("game");reset();};
+    load.onclick=()=>{if(!run)return;showPage("game");tiles=run.tiles.map(t=>({...t}));nextId=run.nextId;score=run.score;won=run.won;power=run.power;revertLeft=run.revertLeft;previous=run.previous;busy=false;selecting=false;picked=null;status.textContent="";render();};
+    q(".s-rank").onclick=()=>showPage("rank");
+    q(".s-editprofile").onclick=()=>showPage("profile");
+    q(".s-home").onclick=()=>showPage("menu");
+    dialog.querySelectorAll<HTMLButtonElement>(".s-back").forEach(b=>b.onclick=()=>showPage("menu"));
+    name.oninput=previewPhoto;
+    photo.onchange=()=>{const file=photo.files?.[0];if(!file)return;if(file.size>5*1024*1024){q(".s-message").textContent="Kies een afbeelding kleiner dan 5 MB.";return;}const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;const size=Math.min(img.width,img.height);canvas.getContext("2d")?.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,128,128);draftPhoto=canvas.toDataURL("image/jpeg",.85);URL.revokeObjectURL(url);previewPhoto();};img.onerror=()=>{URL.revokeObjectURL(url);q(".s-message").textContent="Afbeelding kan niet worden geopend.";};img.src=url;};
+    q(".s-removephoto").onclick=()=>{draftPhoto="";photo.value="";previewPhoto();};
+    q(".s-saveprofile").onclick=()=>{profile={name:name.value.trim(),photo:draftPhoto};q(".s-message").textContent=write("som2048-profile",profile)?"Profiel lokaal opgeslagen.":"Opslaan is niet gelukt.";};
+    showPage("menu");
     dialog.showModal();
 }
