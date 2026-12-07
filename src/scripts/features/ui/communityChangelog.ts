@@ -18,6 +18,7 @@ type Release = {
         description: string;
         communitySuggestion?: boolean;
         renewed?: boolean;
+        discord?: boolean;
     }[];
 };
 const releases: Record<string, Release> = changelog;
@@ -108,6 +109,12 @@ export function showChangelog(manual = false) {
             @keyframes cl-gold { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
             #mod-ce-changelog .cl-community-tag { display:inline-flex; align-items:center; gap:5px; margin-bottom:8px; padding:4px 8px; border:1px solid #d5a72e; border-radius:5px; background:#fff5ce; color:#694500; font-size:11px; font-weight:700; }
             #mod-ce-changelog .cl-community-tag svg { width:14px; height:14px; }
+            #mod-ce-changelog .cl-entry.cl-discord {border:2px solid #818bff;background:linear-gradient(120deg,#23243c,#353a80);color:#fff;animation:cl-discord-glow 3s ease-in-out infinite; }
+            #mod-ce-changelog .cl-discord p {color:#e3e5ff}
+            #mod-ce-changelog .cl-discord a {display:inline-block;margin-top:8px;color:#c9ceff;text-decoration:underline;overflow-wrap:anywhere}
+            #mod-ce-changelog .cl-discord .cl-icon {background:#5865f2}
+            @keyframes cl-discord-glow {0%,100%{box-shadow:0 0 5px #5865f255}50%{box-shadow:0 0 15px #818bff99}}
+            @media(prefers-reduced-motion:reduce){#mod-ce-changelog .cl-entry.cl-discord{animation:none}}
             #mod-ce-changelog .cl-entry.cl-renewed { border-color:${dark ? "#397c59" : "#8bc9a0"}; border-left-width:4px; background:${dark ? "#203d30" : "#eaf8ee"}; color:${dark ? "#d9f5e3" : "#245b39"}; }
             #mod-ce-changelog .cl-renewed .cl-icon { background:${dark ? "#315b43" : "#c9ebd4"}; color:${dark ? "#b8efc9" : "#247342"}; }
             #mod-ce-changelog .cl-renewed p { color:${dark ? "#c0ddca" : "#38654a"}; }
@@ -198,6 +205,16 @@ export function showChangelog(manual = false) {
             }
             const desc = document.createElement("p");
             desc.textContent = entry.description;
+            if (entry.discord) {
+                row.classList.add("cl-discord");
+                iconWrap.innerHTML = `<img src="${window.getResource("discord.png")}" alt="" style="width:24px;height:24px">`;
+                const link = document.createElement("a");
+                link.href = "https://discord.gg/FmwAYCBaDW";
+                link.textContent = link.href;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                desc.append(document.createElement("br"), link);
+            }
             if (entry.communitySuggestion) {
                 row.classList.add("cl-community");
                 const tag = document.createElement("span");
