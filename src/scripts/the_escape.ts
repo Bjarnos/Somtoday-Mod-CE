@@ -617,8 +617,20 @@ export function startTheEscape():void {
     #mod-escape-menu .e-message:empty{display:none}
     @keyframes escape-menu-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
     @media(prefers-reduced-motion:reduce){#mod-escape-menu *{animation:none!important;transition:none!important}}
+    #mod-escape-menu .e-menu{gap:10px;padding:24px 0 8px}
+    #mod-escape-menu .e-menu button{display:flex;align-items:center;gap:14px;text-align:left;padding:15px 18px;min-height:58px;border:1px solid var(--border-neutral-normal,#d0d9e3);border-radius:12px;font-weight:600}
+    #mod-escape-menu .e-menu button svg{width:22px;height:22px;flex-shrink:0}
+    #mod-escape-menu .e-menu button span{flex:1}
+    #mod-escape-menu .e-menu .e-primary{border-color:transparent}
+    #mod-escape-menu .e-cover{height:190px;margin-bottom:8px;box-shadow:0 3px 12px #0001}
+    #mod-escape-menu .e-profilepage{gap:16px}
+    #mod-escape-menu .e-avatar{border:3px solid var(--bg-primary-weakest,#e2f1fc);box-shadow:0 3px 12px #0001}
+    #mod-escape-menu .e-photo{max-width:100%;font:inherit;font-weight:400}
+    #mod-escape-menu .e-photo::file-selector-button{border:0;border-radius:8px;padding:9px 12px;margin-right:8px;background:var(--bg-primary-weakest,#e2f1fc);color:var(--fg-primary-normal,#0067c2);cursor:pointer}
+    #mod-escape-menu .e-rankpage h3,#mod-escape-menu .e-profilepage h3{margin:0}
+    #mod-escape-menu .e-record{font-weight:600;font-variant-numeric:tabular-nums}
     </style><header><h2>The Escape</h2><button class="e-close" aria-label="Sluiten">✕</button></header>
-    <section class="e-menu"><img class="e-cover" alt=""><button class="e-primary e-play">Spelen</button><button class="e-rank">Leaderboards</button><button class="e-profile">Profiel</button></section>
+    <section class="e-menu"><img class="e-cover" alt=""><button class="e-primary e-play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg><span>Spelen</span></button><button class="e-rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 14v5m-5 2h10"/></svg><span>Leaderboards</span></button><button class="e-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Profiel</span></button></section>
     <section class="e-rankpage" hidden><h3>Weekklassement</h3><p>De snelste voltooide runs van deze week.</p><div class="e-record"></div><p>Het online weekklassement is nog niet beschikbaar.</p><button class="e-back">Terug</button></section>
     <section class="e-profilepage" hidden><h3>Profiel</h3><div class="e-avatar">?</div><label>Spelersnaam<input class="e-name" type="text" maxlength="24"></label><label>Profielfoto<input class="e-photo" type="file" accept="image/png,image/jpeg,image/webp"></label><div class="e-actions"><button class="e-remove">Foto verwijderen</button><button class="e-primary e-save">Opslaan</button></div><p class="e-message" aria-live="polite"></p><button class="e-back">Terug</button></section>`;
     document.body.append(dialog);
