@@ -1,3 +1,4 @@
+import { get } from "../../save_version_management";
 import { homeWidgetPosition } from "./homeWidgetPosition";
 
 type Tool = "menu" | "calc" | "watch" | "clock";
@@ -42,7 +43,7 @@ function calculate(input: string): string {
 }
 export function somTools(): void {
     const existing = document.getElementById("mod-som-tools");
-    if (location.pathname.startsWith("/error")) { if(existing) existing.hidden=true; document.documentElement.classList.remove("mod-tools-open"); return; }
+    if (get("somToolsEnabled") === false || location.pathname.startsWith("/error")) { if(existing) existing.hidden=true; document.documentElement.classList.remove("mod-tools-open"); return; }
     const { left, width } = homeWidgetPosition();
     if (existing) { existing.hidden=false; document.documentElement.classList.toggle("mod-tools-open",state.open); existing.style.left=left+"px"; existing.style.maxWidth=width+"px"; return; }
     if (ticker !== undefined) window.clearInterval(ticker);
@@ -154,3 +155,5 @@ export function somTools(): void {
     render();
     ticker=window.setInterval(updateTime,100);
 }
+
+window.addEventListener("somtoday-mod-tools-setting-changed", somTools);

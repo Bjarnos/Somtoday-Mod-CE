@@ -685,6 +685,13 @@ export function openSettings() {
                     "stickyNotesEnabled",
                     "checkbox",
                     true,
+                ) +
+                addSetting(
+                    "SomTools",
+                    "Toon het uitschuifbare menu met rekenmachine, stopwatch en klok.",
+                    "somToolsEnabled",
+                    "checkbox",
+                    true,
                 ),
             "{{study_settings}}": addSetting(
                 "Taken toevoegen",
@@ -2157,6 +2164,9 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-absence-setting-changed"),
             );
+        } else if (element.id === "somToolsEnabled") {
+            set("somToolsEnabled", element.checked);
+            window.dispatchEvent(new Event("somtoday-mod-tools-setting-changed"));
         } else if (element.id === "stickyNotesEnabled") {
             set("stickyNotesEnabled", element.checked);
             window.dispatchEvent(
