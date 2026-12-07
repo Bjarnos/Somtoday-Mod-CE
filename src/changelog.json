@@ -6,12 +6,12 @@
             {
                 "icon": "gamepad",
                 "title": "Som2048 uitgebreid",
-                "description": "Maak je laatste zet één keer per potje ongedaan met Revert. Ontdek willekeurige power-ups waarmee je blokjes kunt verwijderen, verdubbelen of verwisselen. Ook zijn er nieuwe animaties toegevoegd."
+                "description": "Je kunt nu één keer per potje je laatste zet ongedaan maken. Ook zijn er power-ups waarmee je blokjes kunt verwijderen, verdubbelen of omwisselen en zijn de animaties verbeterd."
             },
             {
                 "icon": "settings",
                 "title": "Nieuwe layout: SomDock",
-                "description": "Een volledig aanpasbare navigatiebalk onderaan je scherm, met vloeiende animaties, versleepbare iconen, vastgezette Apps, eigen kleuren en automatisch verbergen. Kies SomDock bij de layoutinstellingen."
+                "description": "Er is een nieuwe layout waarbij de menubalk onderaan je scherm staat. Je kunt zelf de iconen verplaatsen, Apps vastzetten en de grootte, kleuren en andere instellingen aanpassen."
             }
         ]
     }
