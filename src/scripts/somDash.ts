@@ -1,0 +1,131 @@
+const levels = [
+    { name: "First Lesson", color: "#087bc4", stars: 1, speed: 280, count: 24 },
+    { name: "Break Time", color: "#168a78", stars: 2, speed: 310, count: 32 },
+    { name: "Homework", color: "#b76b24", stars: 3, speed: 340, count: 40 },
+    { name: "Exam Week", color: "#b84365", stars: 5, speed: 370, count: 48 },
+    { name: "Final Exam", color: "#7852b9", stars: 7, speed: 400, count: 56 },
+    { name: "System Error", color: "#394568", stars: 10, speed: 430, count: 64 },
+];
+type Save = { best: number[]; practice: number[]; attempts: number[]; color: string; hat: string; sound: boolean };
+export function startSomDash(): void {
+    if (document.getElementById("mod-somdash")) return;
+    const save: Save = { best: [], practice: [], attempts: [], color: "#168de2", hat: "Geen", sound: true };
+    try { Object.assign(save, JSON.parse(localStorage.getItem("somdash-save") || "{}")); } catch {}
+    const persist = () => { try { localStorage.setItem("somdash-save", JSON.stringify(save)); } catch {} };
+    const dialog = document.createElement("dialog");
+    dialog.id = "mod-somdash";
+    dialog.innerHTML = `<style>
+    #mod-somdash{width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:0;border:0;border-radius:20px;color:white;background:#123553;font:inherit;overflow:auto;box-shadow:0 24px 80px #0005}
+    #mod-somdash::backdrop{background:#0009} #mod-somdash[open]{animation:sd-in .3s ease}
+    #mod-somdash .sd-shell{position:relative;min-height:440px;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 0%,#3389bc66,transparent 70%),linear-gradient(145deg,#16466d,#10283f);overflow:hidden}
+    #mod-somdash .sd-shell:before{content:"";position:absolute;inset:-60px;background-image:linear-gradient(#fff08 1px,transparent 1px),linear-gradient(90deg,#fff08 1px,transparent 1px);background-size:48px 48px;animation:sd-grid 8s linear infinite;pointer-events:none}
+    #mod-somdash .sd-top,#mod-somdash .sd-page{position:relative} #mod-somdash .sd-top{display:flex;justify-content:space-between;align-items:center;gap:8px} #mod-somdash .sd-page{text-align:center;padding:24px 0;animation:sd-in .25s ease}
+    #mod-somdash button{font:inherit;color:white;border:1px solid #ffffff35;background:#ffffff16;border-radius:12px;padding:12px 20px;cursor:pointer;transition:transform .16s,background .16s} #mod-somdash button:hover{background:#ffffff30;transform:translateY(-3px)} #mod-somdash button:active{transform:scale(.96)} #mod-somdash button:disabled{opacity:.35;cursor:not-allowed;transform:none}
+    #mod-somdash .sd-primary{background:#168de2;font-weight:700;box-shadow:0 5px 0 #075d99;padding:16px 38px} #mod-somdash h1{font-size:clamp(36px,7vw,72px);margin:28px 0 8px;letter-spacing:-3px;font-weight:900;text-shadow:0 5px 0 #092d4a} #mod-somdash h2{margin:12px 0} #mod-somdash p{opacity:.8} #mod-somdash .sd-row{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+    #mod-somdash .sd-level{border-radius:18px;padding:24px;flex:1;min-width:160px;box-shadow:inset 0 0 0 1px #fff3,0 8px 20px #0002} #mod-somdash progress{width:min(420px,90%);height:12px;accent-color:#58dba5} #mod-somdash canvas{display:block;width:100%;aspect-ratio: 2/1;background:#10283f;border-radius:12px;touch-action:none} #mod-somdash .sd-avatar{width:80px;height:80px;margin:28px auto;display:grid;place-items:center;border:3px solid white;border-radius:16px;font-size:52px;font-weight:900;position:relative;box-shadow:0 8px 20px #0004} #mod-somdash .sd-hat{position:absolute;top:-29px;font-size:35px} #mod-somdash .sd-swatch{width:42px;height:42px;padding:0} #mod-somdash .sd-selected{outline:3px solid white;outline-offset:3px} @keyframes sd-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}} @keyframes sd-grid{to{transform:translate(48px,48px)}} @media(prefers-reduced-motion:reduce){#mod-somdash *{animation:none!important;transition:none!important}}
+    </style><div class="sd-shell"><div class="sd-top"><button data-act="home">SomDash</button><span class="sd-stars"></span><button data-act="close" aria-label="Sluiten">✕</button></div><div class="sd-page"></div></div>`;
+    document.body.append(dialog);
+    const page = dialog.querySelector<HTMLElement>(".sd-page")!;
+    let selected = 0, raf = 0, running = false, practice = false, audio: AudioContext | undefined;
+    let screen = "home";
+    const stars = () => levels.reduce((n, l, i) => n + ((save.best[i] || 0) >= 100 ? l.stars : 0), 0);
+    const completed = () => save.best.filter(n => n >= 100).length;
+    const sound = (frequency: number, duration = .12) => {
+        if (!save.sound) return;
+        try {
+            audio ||= new AudioContext();
+            void audio.resume();
+            const osc = audio.createOscillator(), gain = audio.createGain();
+            osc.frequency.value = frequency; gain.gain.setValueAtTime(.035, audio.currentTime);
+            gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + duration);
+            osc.connect(gain); gain.connect(audio.destination); osc.start(); osc.stop(audio.currentTime + duration);
+        } catch {}
+    };
+    const stop = () => { running = false; cancelAnimationFrame(raf); };
+    const show = (name: string) => {
+        stop(); screen = name;
+        dialog.querySelector(".sd-stars")!.textContent = "★ " + stars();
+        const l = levels[selected];
+        if (name === "home") page.innerHTML = '<h1>SomDash</h1><p>Spring door de schooldag.</p><div class="sd-row"><button data-act="locker">Avatar</button><button class="sd-primary" data-act="levels">▶ Spelen</button><button data-act="settings">Instellingen</button></div><p>Somtoday Mod CE · Arcade</p>';
+        if (name === "levels") page.innerHTML = `<h2>Kies een level</h2><div class="sd-row"><button data-act="prev">❮</button><div class="sd-level" style="background:${l.color}"><small>LEVEL ${selected + 1} / ${levels.length}</small><h2>${l.name}</h2><p>★ ${l.stars} · ${["Easy","Normal","Hard","Harder","Insane","Expert"][selected]}</p><button class="sd-primary" data-act="play">▶</button></div><button data-act="next">❯</button></div><p>Normal Mode · ${save.best[selected] || 0}%</p><progress max="100" value="${save.best[selected] || 0}"></progress><p>Practice Mode · ${save.practice[selected] || 0}%</p><progress max="100" value="${save.practice[selected] || 0}"></progress><div class="sd-row"><button data-act="practice">Oefenen</button><button data-act="home">Terug</button></div>`;
+        if (name === "locker") {
+            const colors = ["#168de2","#e65364","#43bd83","#a779ed","#f5bf42","#eeeeee"];
+            const requirements = [0,1,3,6,20,28];
+            const hats = ["Geen","Pet","Kerstmuts","Kroon"];
+            page.innerHTML = `<h2>Avatar Locker</h2><div class="sd-avatar" style="background:${colors.includes(save.color) ? save.color : colors[0]}"><span class="sd-hat">${({"Pet":"🧢","Kerstmuts":"🎅","Kroon":"👑"} as Record<string,string>)[save.hat] || ""}</span>S</div><p>Kleuren · sterren verzamelen</p><div class="sd-row">${colors.map((c,i)=>`<button class="sd-swatch ${save.color===c?"sd-selected":""}" style="background:${c}" data-act="color:${i}" title="${requirements[i]} sterren" ${stars()<requirements[i]?"disabled":""}>${stars()<requirements[i]?"🔒":""}</button>`).join("")}</div><p>Hoofddeksels</p><div class="sd-row">${hats.map((h,i)=>`<button data-act="hat:${i}" ${completed()<[0,2,4,6][i]?"disabled":""} class="${save.hat===h?"sd-selected":""}">${h}</button>`).join("")}</div><p>Voltooide levels: ${completed()} / 6</p><button data-act="home">Terug</button>`;
+        }
+        if (name === "settings") page.innerHTML = `<h2>Instellingen</h2><button data-act="sound">Geluid: ${save.sound?"Aan":"Uit"}</button><p>Spatie, pijltje omhoog of klik om te springen.</p><button data-act="home">Terug</button>`;
+    };
+    let jump = () => {};
+    const play = (isPractice: boolean) => {
+        stop(); screen = "game"; practice = isPractice;
+        const l = levels[selected];
+        save.attempts[selected] = (save.attempts[selected] || 0) + 1; persist();
+        page.innerHTML = '<div class="sd-row"><button data-act="levels">❮ Levels</button><b class="sd-percent">0%</b><button data-act="retry">Opnieuw</button></div><canvas width="840" height="420" tabindex="0" aria-label="SomDash speelveld"></canvas><p>Spatie / klik om te springen</p>';
+        const canvas = page.querySelector("canvas")!, ctx = canvas.getContext("2d")!;
+        const label = page.querySelector(".sd-percent")!;
+        const ground = 330, size = 32;
+        let x = 0, y = ground-size, vy = 0, angle = 0, last = 0, checkpoint = 0, held = false;
+        const obstacles: {x:number;w:number;h:number}[] = [];
+        for(let i=0;i<l.count;i++){
+            const start = 620+i*(l.speed*.94+65);
+            obstacles.push({x:start,w:30,h:30});
+            if(i%5===3) obstacles.push({x:start+32,w:30,h:30});
+        }
+        const finish = obstacles[obstacles.length-1].x+500;
+        const particles: {x:number;y:number;vx:number;vy:number;life:number}[] = [];
+        const burst = (px:number,py:number) => { for(let i=0;i<14;i++) particles.push({x:px,y:py,vx:(Math.random()-.5)*180,vy:-Math.random()*160,life:.45}); };
+        jump = () => { if(running && y>=ground-size-.1){vy=-650;burst(155,y+size);sound(440,.08);} };
+        canvas.addEventListener("pointerdown",()=>{held=true;jump();});
+        canvas.addEventListener("pointerup",()=>{held=false;});
+        canvas.addEventListener("pointercancel",()=>{held=false;});
+        canvas.addEventListener("pointerleave",()=>{held=false;});
+        const end = (win:boolean) => {
+            stop(); const percent=win?100:Math.min(99,Math.floor(x/finish*100));
+            const list=practice?save.practice:save.best;
+            list[selected]=Math.max(list[selected]||0,percent);persist();sound(win?880:130,.3);
+            page.innerHTML=`<h1>${win?"Level voltooid!":"Opnieuw?"}</h1><p>${l.name} · ${percent}% · Poging ${save.attempts[selected]}</p><p>${win&&!practice?"★ "+l.stars+" sterren voor dit level":""}</p><div class="sd-row"><button data-act="levels">Levels</button><button class="sd-primary" data-act="retry">▶ Opnieuw</button></div>`;
+        };
+        const frame = (t:number) => {
+            if(!running)return;
+            const dt=Math.min(.025,(t-last)/1000||.016);last=t;
+            x+=l.speed*dt;vy+=1900*dt;y+=vy*dt;
+            if(y>=ground-size){y=ground-size;vy=0;angle=Math.round(angle/(Math.PI/2))*Math.PI/2;if(held)jump();}else angle+=dt*6;
+            if(practice && x-checkpoint>1000 && y===ground-size && !obstacles.some(o=>Math.abs(o.x-x-140)<180))checkpoint=x;
+            for(const o of obstacles){
+                const ox=o.x-x;
+                if(ox<140+size-5 && ox+o.w>145 && y+size-4>ground-o.h+8){
+                    if(practice){x=checkpoint;y=ground-size;vy=0;angle=0;held=false;break;}end(false);return;
+                }
+            }
+            if(x>=finish){end(true);return;}
+            const gradient=ctx.createLinearGradient(0,0,0,420);gradient.addColorStop(0,l.color);gradient.addColorStop(1,"#10283f");ctx.fillStyle=gradient;ctx.fillRect(0,0,840,420);
+            ctx.strokeStyle="#ffffff15";ctx.lineWidth=1;
+            for(let i=-(x*.35%60);i<840;i+=60){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,ground);ctx.stroke();}
+            for(let i=30;i<ground;i+=60){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(840,i);ctx.stroke();}
+            ctx.fillStyle="#10283f";ctx.fillRect(0,ground,840,90);ctx.fillStyle="#ffffffa0";ctx.fillRect(0,ground,840,3);
+            ctx.fillStyle="#ffffff20";for(let i=-(x%48);i<840;i+=48)ctx.fillRect(i,ground+12,44,44);
+            for(const o of obstacles){const ox=o.x-x;if(ox<-40||ox>840)continue;ctx.beginPath();ctx.moveTo(ox,ground);ctx.lineTo(ox+o.w/2,ground-o.h);ctx.lineTo(ox+o.w,ground);ctx.closePath();ctx.fillStyle="#f5faff";ctx.fill();ctx.strokeStyle="#183a55";ctx.lineWidth=2;ctx.stroke();}
+            if(Math.random()<.7)particles.push({x:140,y:y+size*.7,vx:-120,vy:0,life:.25});
+            for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.min(1,p.life*3);ctx.fillStyle=save.color;ctx.fillRect(p.x,p.y,5,5);}ctx.globalAlpha=1;
+            ctx.save();ctx.translate(140+size/2,y+size/2);ctx.rotate(angle);ctx.shadowColor=save.color;ctx.shadowBlur=15;ctx.fillStyle=save.color;ctx.fillRect(-16,-16,32,32);ctx.shadowBlur=0;ctx.strokeStyle="white";ctx.lineWidth=2;ctx.strokeRect(-16,-16,32,32);ctx.fillStyle="white";ctx.font="bold 24px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("S",0,1);ctx.font="20px sans-serif";ctx.fillText(({"Pet":"🧢","Kerstmuts":"🎅","Kroon":"👑"} as Record<string,string>)[save.hat]||"",0,-23);ctx.restore();
+            const percent=Math.floor(x/finish*100);label.textContent=percent+"%";ctx.fillStyle="#ffffff30";ctx.fillRect(20,15,800,5);ctx.fillStyle="#fff";ctx.fillRect(20,15,8*percent,5);
+            raf=requestAnimationFrame(frame);
+        };
+        running=true;canvas.focus();raf=requestAnimationFrame(frame);
+    };
+    dialog.addEventListener("click",e=>{
+        const button=(e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");if(!button)return;
+        const act=button.dataset.act||"";sound(520,.05);
+        if(act==="close"){dialog.close();return;}
+        if(act==="prev"||act==="next"){selected=(selected+(act==="next"?1:levels.length-1))%levels.length;show("levels");}
+        else if(act==="play"||act==="practice"||act==="retry")play(act==="practice"||(act==="retry"&&practice));
+        else if(act==="sound"){save.sound=!save.sound;persist();show("settings");}
+        else if(act.startsWith("color:")){const i=Number(act.split(":")[1]);if(stars()>=[0,1,3,6,20,28][i])save.color=["#168de2","#e65364","#43bd83","#a779ed","#f5bf42","#eeeeee"][i];persist();show("locker");}
+        else if(act.startsWith("hat:")){const i=Number(act.split(":")[1]);if(completed()>=[0,2,4,6][i])save.hat=["Geen","Pet","Kerstmuts","Kroon"][i];persist();show("locker");}
+        else show(act);
+    });
+    dialog.addEventListener("keydown",e=>{if(screen==="game"&&(e.code==="Space"||e.code==="ArrowUp")){e.preventDefault();jump();}});
+    dialog.addEventListener("close",()=>{stop();void audio?.close();dialog.remove();},{once:true});
+    show("home");dialog.showModal();
+}
