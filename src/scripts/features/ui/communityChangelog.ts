@@ -17,6 +17,7 @@ type Release = {
         title: string;
         description: string;
         communitySuggestion?: boolean;
+        renewed?: boolean;
     }[];
 };
 const releases: Record<string, Release> = changelog;
@@ -107,6 +108,11 @@ export function showChangelog(manual = false) {
             @keyframes cl-gold { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
             #mod-ce-changelog .cl-community-tag { display:inline-flex; align-items:center; gap:5px; margin-bottom:8px; padding:4px 8px; border:1px solid #d5a72e; border-radius:5px; background:#fff5ce; color:#694500; font-size:11px; font-weight:700; }
             #mod-ce-changelog .cl-community-tag svg { width:14px; height:14px; }
+            #mod-ce-changelog .cl-entry.cl-renewed { border-color:${dark ? "#397c59" : "#8bc9a0"}; border-left-width:4px; background:${dark ? "#203d30" : "#eaf8ee"}; color:${dark ? "#d9f5e3" : "#245b39"}; }
+            #mod-ce-changelog .cl-renewed .cl-icon { background:${dark ? "#315b43" : "#c9ebd4"}; color:${dark ? "#b8efc9" : "#247342"}; }
+            #mod-ce-changelog .cl-renewed p { color:${dark ? "#c0ddca" : "#38654a"}; }
+            #mod-ce-changelog .cl-renewed strong { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+            #mod-ce-changelog .cl-renewed-tag { display:inline-block; margin-left:auto; padding:2px 7px; border:1px solid ${dark ? "#508e68" : "#9bd3ad"}; border-radius:5px; background:${dark ? "#315b43" : "#d1efda"}; color:${dark ? "#c9f5d6" : "#23643b"}; font-size:10px; font-weight:600; line-height:1.4; }
             #mod-ce-changelog .cl-feedback { margin:0; padding:4px 4px 0; text-align:center; font-size:13px; line-height:1.5; color:var(--cl-muted); animation:cl-row .35s .2s both; }
             #mod-ce-changelog .cl-feedback a { color:var(--cl-accent); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
             #mod-ce-changelog .cl-feedback a:hover { opacity:.8; }
@@ -181,6 +187,13 @@ export function showChangelog(manual = false) {
                 const tag = document.createElement("span");
                 tag.className = "cl-winter-tag";
                 tag.textContent = "Tijdelijk";
+                strong.append(tag);
+            }
+            if (entry.renewed) {
+                if (!entry.communitySuggestion) row.classList.add("cl-renewed");
+                const tag = document.createElement("span");
+                tag.className = "cl-renewed-tag";
+                tag.textContent = "Vernieuwd";
                 strong.append(tag);
             }
             const desc = document.createElement("p");
