@@ -132,5 +132,23 @@ export function communityIdeas() {
             openIdeas();
         }
     });
-    original.after(item);
+    const logout = Array.from(
+        original.parentElement?.querySelectorAll<HTMLElement>(".selector-option") ?? [],
+    ).find((element) => element.textContent?.trim().toLowerCase() === "uitloggen");
+    if (logout && logout.parentElement === original.parentElement) {
+        const separator = logout.previousElementSibling;
+        if (separator && !separator.matches(".selector-option")) {
+            const divider = separator.cloneNode(true) as HTMLElement;
+            divider.removeAttribute("id");
+            separator.before(item);
+            item.before(divider);
+        } else {
+            const divider = document.createElement("div");
+            divider.setAttribute("role", "separator");
+            divider.style.cssText = "height:1px;background:var(--border-neutral-normal,#8885);margin:8px 0;";
+            logout.before(divider, item, divider.cloneNode(true));
+        }
+    } else {
+        original.after(item);
+    }
 }
