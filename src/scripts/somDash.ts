@@ -1,10 +1,10 @@
 const levels = [
-    { name: "First Lesson", color: "#087bc4", stars: 1, speed: 280, count: 24 },
-    { name: "Break Time", color: "#168a78", stars: 2, speed: 310, count: 32 },
-    { name: "Homework", color: "#b76b24", stars: 3, speed: 340, count: 40 },
-    { name: "Exam Week", color: "#b84365", stars: 5, speed: 370, count: 48 },
-    { name: "Final Exam", color: "#7852b9", stars: 7, speed: 400, count: 56 },
-    { name: "System Error", color: "#394568", stars: 10, speed: 430, count: 64 },
+    { name: "Eerste les", color: "#087bc4", stars: 1, speed: 280, count: 24 },
+    { name: "Pauze", color: "#168a78", stars: 2, speed: 310, count: 32 },
+    { name: "Huiswerk", color: "#b76b24", stars: 3, speed: 340, count: 40 },
+    { name: "Toetsweek", color: "#b84365", stars: 5, speed: 370, count: 48 },
+    { name: "Eindexamen", color: "#7852b9", stars: 7, speed: 400, count: 56 },
+    { name: "Systeemfout", color: "#394568", stars: 10, speed: 430, count: 64 },
 ];
 type Save = { best: number[]; practice: number[]; attempts: number[]; color: string; hat: string; sound: boolean };
 export function startSomDash(): void {
@@ -15,13 +15,13 @@ export function startSomDash(): void {
     const dialog = document.createElement("dialog");
     dialog.id = "mod-somdash";
     dialog.innerHTML = `<style>
-    #mod-somdash{width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:0;border:0;border-radius:20px;color:white;background:#123553;font:inherit;overflow:auto;box-shadow:0 24px 80px #0005}
+    #mod-somdash{width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:0;border:0;border-radius:14px;color:white;background:#123553;font:inherit;overflow:auto;box-shadow:0 24px 80px #0005}
     #mod-somdash::backdrop{background:#0009} #mod-somdash[open]{animation:sd-in .3s ease}
     #mod-somdash .sd-shell{position:relative;min-height:440px;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 0%,#3389bc66,transparent 70%),linear-gradient(145deg,#16466d,#10283f);overflow:hidden}
-    #mod-somdash .sd-shell:before{content:"";position:absolute;inset:-60px;background-image:linear-gradient(#fff08 1px,transparent 1px),linear-gradient(90deg,#fff08 1px,transparent 1px);background-size:48px 48px;animation:sd-grid 8s linear infinite;pointer-events:none}
+    #mod-somdash .sd-shell:before{content:"";position:absolute;inset:-60px;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:48px 48px;animation:sd-grid 8s linear infinite;pointer-events:none}
     #mod-somdash .sd-top,#mod-somdash .sd-page{position:relative} #mod-somdash .sd-top{display:flex;justify-content:space-between;align-items:center;gap:8px} #mod-somdash .sd-page{text-align:center;padding:24px 0;animation:sd-in .25s ease}
     #mod-somdash button{font:inherit;color:white;border:1px solid #ffffff35;background:#ffffff16;border-radius:12px;padding:12px 20px;cursor:pointer;transition:transform .16s,background .16s} #mod-somdash button:hover{background:#ffffff30;transform:translateY(-3px)} #mod-somdash button:active{transform:scale(.96)} #mod-somdash button:disabled{opacity:.35;cursor:not-allowed;transform:none}
-    #mod-somdash .sd-primary{background:#168de2;font-weight:700;box-shadow:0 5px 0 #075d99;padding:16px 38px} #mod-somdash h1{font-size:clamp(36px,7vw,72px);margin:28px 0 8px;letter-spacing:-3px;font-weight:900;text-shadow:0 5px 0 #092d4a} #mod-somdash h2{margin:12px 0} #mod-somdash p{opacity:.8} #mod-somdash .sd-row{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+    #mod-somdash .sd-primary{background:#0067c2;font-weight:600;box-shadow:0 2px 6px #0002;padding:16px 38px} #mod-somdash h1{font-size:clamp(32px,5vw,52px);margin:28px 0 8px;letter-spacing:-1px;font-weight:700;text-shadow:none} #mod-somdash h2{margin:12px 0} #mod-somdash p{opacity:.8} #mod-somdash .sd-row{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
     #mod-somdash .sd-level{border-radius:18px;padding:24px;flex:1;min-width:160px;box-shadow:inset 0 0 0 1px #fff3,0 8px 20px #0002} #mod-somdash progress{width:min(420px,90%);height:12px;accent-color:#58dba5} #mod-somdash canvas{display:block;width:100%;aspect-ratio: 2/1;background:#10283f;border-radius:12px;touch-action:none} #mod-somdash .sd-avatar{width:80px;height:80px;margin:28px auto;display:grid;place-items:center;border:3px solid white;border-radius:16px;font-size:52px;font-weight:900;position:relative;box-shadow:0 8px 20px #0004} #mod-somdash .sd-hat{position:absolute;top:-29px;font-size:35px} #mod-somdash .sd-swatch{width:42px;height:42px;padding:0} #mod-somdash .sd-selected{outline:3px solid white;outline-offset:3px} @keyframes sd-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}} @keyframes sd-grid{to{transform:translate(48px,48px)}} @media(prefers-reduced-motion:reduce){#mod-somdash *{animation:none!important;transition:none!important}}
     </style><div class="sd-shell"><div class="sd-top"><button data-act="home">SomDash</button><span class="sd-stars"></span><button data-act="close" aria-label="Sluiten">✕</button></div><div class="sd-page"></div></div>`;
     document.body.append(dialog);
@@ -46,13 +46,13 @@ export function startSomDash(): void {
         stop(); screen = name;
         dialog.querySelector(".sd-stars")!.textContent = "★ " + stars();
         const l = levels[selected];
-        if (name === "home") page.innerHTML = '<h1>SomDash</h1><p>Spring door de schooldag.</p><div class="sd-row"><button data-act="locker">Avatar</button><button class="sd-primary" data-act="levels">▶ Spelen</button><button data-act="settings">Instellingen</button></div><p>Somtoday Mod CE · Arcade</p>';
-        if (name === "levels") page.innerHTML = `<h2>Kies een level</h2><div class="sd-row"><button data-act="prev">❮</button><div class="sd-level" style="background:${l.color}"><small>LEVEL ${selected + 1} / ${levels.length}</small><h2>${l.name}</h2><p>★ ${l.stars} · ${["Easy","Normal","Hard","Harder","Insane","Expert"][selected]}</p><button class="sd-primary" data-act="play">▶</button></div><button data-act="next">❯</button></div><p>Normal Mode · ${save.best[selected] || 0}%</p><progress max="100" value="${save.best[selected] || 0}"></progress><p>Practice Mode · ${save.practice[selected] || 0}%</p><progress max="100" value="${save.practice[selected] || 0}"></progress><div class="sd-row"><button data-act="practice">Oefenen</button><button data-act="home">Terug</button></div>`;
+        if (name === "home") page.innerHTML = '<h1>SomDash</h1><p>Kies een level en probeer het uit te spelen.</p><div class="sd-row"><button data-act="locker">Avatar</button><button class="sd-primary" data-act="levels">Spelen</button><button data-act="settings">Instellingen</button></div><p>Somtoday Mod CE</p>';
+        if (name === "levels") page.innerHTML = `<h2>Kies een level</h2><div class="sd-row"><button data-act="prev">❮</button><div class="sd-level" style="background:${l.color}"><small>LEVEL ${selected + 1} / ${levels.length}</small><h2>${l.name}</h2><p>★ ${l.stars} · ${["Makkelijk","Normaal","Moeilijk","Lastig","Zeer moeilijk","Expert"][selected]}</p><button class="sd-primary" data-act="play">▶</button></div><button data-act="next">❯</button></div><p>Normaal · ${save.best[selected] || 0}%</p><progress max="100" value="${save.best[selected] || 0}"></progress><p>Oefenmodus · ${save.practice[selected] || 0}%</p><progress max="100" value="${save.practice[selected] || 0}"></progress><div class="sd-row"><button data-act="practice">Oefenen</button><button data-act="home">Terug</button></div>`;
         if (name === "locker") {
             const colors = ["#168de2","#e65364","#43bd83","#a779ed","#f5bf42","#eeeeee"];
             const requirements = [0,1,3,6,20,28];
             const hats = ["Geen","Pet","Kerstmuts","Kroon"];
-            page.innerHTML = `<h2>Avatar Locker</h2><div class="sd-avatar" style="background:${colors.includes(save.color) ? save.color : colors[0]}"><span class="sd-hat">${({"Pet":"🧢","Kerstmuts":"🎅","Kroon":"👑"} as Record<string,string>)[save.hat] || ""}</span>S</div><p>Kleuren · sterren verzamelen</p><div class="sd-row">${colors.map((c,i)=>`<button class="sd-swatch ${save.color===c?"sd-selected":""}" style="background:${c}" data-act="color:${i}" title="${requirements[i]} sterren" ${stars()<requirements[i]?"disabled":""}>${stars()<requirements[i]?"🔒":""}</button>`).join("")}</div><p>Hoofddeksels</p><div class="sd-row">${hats.map((h,i)=>`<button data-act="hat:${i}" ${completed()<[0,2,4,6][i]?"disabled":""} class="${save.hat===h?"sd-selected":""}">${h}</button>`).join("")}</div><p>Voltooide levels: ${completed()} / 6</p><button data-act="home">Terug</button>`;
+            page.innerHTML = `<h2>Avatar aanpassen</h2><div class="sd-avatar" style="background:${colors.includes(save.color) ? save.color : colors[0]}"><span class="sd-hat">${({"Pet":"🧢","Kerstmuts":"🎅","Kroon":"👑"} as Record<string,string>)[save.hat] || ""}</span>S</div><p>Kleuren</p><div class="sd-row">${colors.map((c,i)=>`<button class="sd-swatch ${save.color===c?"sd-selected":""}" style="background:${c}" data-act="color:${i}" title="${requirements[i]} sterren" ${stars()<requirements[i]?"disabled":""}>${stars()<requirements[i]?"🔒":""}</button>`).join("")}</div><p>Hoofddeksels</p><div class="sd-row">${hats.map((h,i)=>`<button data-act="hat:${i}" ${completed()<[0,2,4,6][i]?"disabled":""} class="${save.hat===h?"sd-selected":""}">${h}</button>`).join("")}</div><p>Voltooide levels: ${completed()} / 6</p><button data-act="home">Terug</button>`;
         }
         if (name === "settings") page.innerHTML = `<h2>Instellingen</h2><button data-act="sound">Geluid: ${save.sound?"Aan":"Uit"}</button><p>Spatie, pijltje omhoog of klik om te springen.</p><button data-act="home">Terug</button>`;
     };
@@ -84,7 +84,7 @@ export function startSomDash(): void {
             stop(); const percent=win?100:Math.min(99,Math.floor(x/finish*100));
             const list=practice?save.practice:save.best;
             list[selected]=Math.max(list[selected]||0,percent);persist();sound(win?880:130,.3);
-            page.innerHTML=`<h1>${win?"Level voltooid!":"Opnieuw?"}</h1><p>${l.name} · ${percent}% · Poging ${save.attempts[selected]}</p><p>${win&&!practice?"★ "+l.stars+" sterren voor dit level":""}</p><div class="sd-row"><button data-act="levels">Levels</button><button class="sd-primary" data-act="retry">▶ Opnieuw</button></div>`;
+            page.innerHTML=`<h1>${win?"Level voltooid!":"Opnieuw?"}</h1><p>${l.name} · ${percent}% · Poging ${save.attempts[selected]}</p><p>${win&&!practice?"★ "+l.stars+" sterren voor dit level":""}</p><div class="sd-row"><button data-act="levels">Levels</button><button class="sd-primary" data-act="retry">Opnieuw spelen</button></div>`;
         };
         const frame = (t:number) => {
             if(!running)return;
