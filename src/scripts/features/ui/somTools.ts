@@ -6,7 +6,7 @@ const state: State = { open: false, tool: "menu", expression: "", elapsed: 0, st
 try { Object.assign(state, JSON.parse(sessionStorage.getItem("mod-som-tools") || "{}")); } catch {}
 const save = () => { try { sessionStorage.setItem("mod-som-tools", JSON.stringify(state)); } catch {} };
 const icons = {
-    menu: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    menu: '<path d="M4 4h6V3a2 2 0 0 1 4 0v1h6v6h-1a2 2 0 0 0 0 4h1v6h-6v-1a2 2 0 0 0-4 0v1H4v-6h1a2 2 0 0 0 0-4H4z"/>',
     calc: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h1m6 0h1m-8 4h1m6 0h1m-8 4h1m6 0h1"/>',
     watch: '<circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2M9 2h6m-3 0v4m6 1 2-2"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
@@ -82,6 +82,21 @@ export function somTools(): void {
     #mod-som-tools .st-head{padding-bottom:10px;border-bottom:1px solid var(--border-neutral-normal,#d0d9e3)}
     @media(min-width:1000px){sl-root{transition:padding-left .3s ease;box-sizing:border-box}:root.mod-tools-open:not(.mod-apps-open) sl-root{padding-left:290px}}
     @media(prefers-reduced-motion:reduce){sl-root{transition:none!important}}
+    #mod-som-tools .st-toggle{transition:background .2s ease,color .2s ease}
+    #mod-som-tools .st-toggle svg{transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+    #mod-som-tools .st-toggle:hover{background:#dff3e5;color:#247348}
+    #mod-som-tools .st-toggle:hover svg{transform:rotate(-12deg) scale(1.12)}
+    #mod-som-tools .st-panel:has(.st-keys){width:min(330px,calc(100vw - 80px))}
+    #mod-som-tools .st-keys{gap:8px}
+    #mod-som-tools .st-keys button{min-height:46px;font-size:18px;border:1px solid var(--border-neutral-normal,#d0d9e3)}
+    #mod-som-tools .st-keys button[data-key="0"]{grid-column:span 2}
+    #mod-som-tools .st-keys button[data-key="="]{grid-column:4;grid-row:4 / span 2}
+    #mod-som-tools .st-keys button[data-key="C"]{grid-column:span 1}
+    #mod-som-tools .st-keys button[data-key=":"] ,#mod-som-tools .st-keys button[data-key="×"],#mod-som-tools .st-keys button[data-key="−"],#mod-som-tools .st-keys button[data-key="+"]{font-weight:600;background:var(--bg-primary-weakest,#dceefa)}
+    #mod-som-tools .st-display{min-height:54px;display:flex;align-items:center;justify-content:flex-end;font-size:30px;padding:12px;border:1px solid var(--border-neutral-normal,#d0d9e3)}
+    #mod-som-tools .st-keys .st-primary{background:var(--action-primary-normal,#0067c2);color:white}
+    @media(min-width:1000px){:root.mod-tools-open:has(#mod-som-tools .st-keys):not(.mod-apps-open) sl-root{padding-left:340px}}
+    @media(prefers-reduced-motion:reduce){#mod-som-tools .st-toggle:hover svg{transform:none}}
     </style><button class="st-toggle" type="button" aria-label="Tools" title="Tools">${icon("menu")}</button><div class="st-slide"><div class="st-inner"><div class="st-panel"></div></div></div>`;
     document.body.append(root);
     const panel = root.querySelector<HTMLElement>(".st-panel")!;
@@ -110,8 +125,8 @@ export function somTools(): void {
         panel.innerHTML = '<div class="st-head"><span>'+title+'</span><button type="button" data-action="'+(state.tool==="menu"?"close":"back")+'">'+(state.tool==="menu"?"×":"‹ Terug")+'</button></div>';
         if(state.tool==="menu") panel.innerHTML += '<div class="st-cards">'+(["calc","watch","clock"] as const).map(t=>'<button type="button" data-action="'+t+'">'+icon(t)+'<span>'+({calc:"Rekenmachine",watch:"Stopwatch",clock:"Klok"}[t])+'</span></button>').join("")+'</div>';
         if(state.tool==="calc"){
-            panel.innerHTML += '<div class="st-display" aria-live="polite"></div><div class="st-keys">'+["C","⌫","÷","×","7","8","9","−","4","5","6","+","1","2","3","=","0","."].map(k=>'<button type="button" data-key="'+k+'" '+(k==="="?'class="st-primary"':'')+'>'+k+'</button>').join("")+'</div>';
-            panel.querySelector(".st-display")!.textContent=state.expression||"0";
+            panel.innerHTML += '<div class="st-display" aria-live="polite"></div><div class="st-keys">'+["C","⌫",":","×","7","8","9","−","4","5","6","+","1","2","3","0",",","="].map(k=>'<button type="button" data-key="'+k+'" '+(k==="="?'class="st-primary"':'')+'>'+k+'</button>').join("")+'</div>';
+            panel.querySelector(".st-display")!.textContent=state.expression.replaceAll("*","×").replaceAll("/",":").replaceAll("-","−").replaceAll(".",",")||"0";
         }
         if(state.tool==="watch") panel.innerHTML += '<div class="st-time"></div><div class="st-actions"><button type="button" class="st-primary" data-action="start">'+(state.started?"Pauze":"Start")+'</button><button type="button" data-action="reset">Reset</button></div>';
         if(state.tool==="clock") panel.innerHTML += '<div class="st-time"></div><div class="st-date"></div>';
@@ -132,7 +147,7 @@ export function somTools(): void {
             if(key==="C")state.expression="";
             else if(key==="⌫")state.expression=state.expression.slice(0,-1);
             else if(key==="="){try{state.expression=calculate(state.expression);}catch{state.expression="Fout";}}
-            else {if(state.expression==="Fout")state.expression="";if(state.expression.length<80)state.expression+=({"÷":"/","×":"*","−":"-"} as Record<string,string>)[key]||key;}
+            else {if(state.expression==="Fout")state.expression="";if(state.expression.length<80)state.expression+=({":":"/","×":"*","−":"-",",":"."} as Record<string,string>)[key]||key;}
         }
         render();
     };
