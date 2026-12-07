@@ -8,7 +8,7 @@ import {
 } from "../../save_version_management";
 import { cn, execute, id, n, tn, tryRemove } from "../../shorthand_functions";
 import { reset } from "./backup";
-import { closeSettings, openSettings } from "./modal";
+import { closeSettings, discordIcon, discordInvite, openSettings } from "./modal";
 
 export function checkNewUser() {
     if (
@@ -213,8 +213,30 @@ export function insertModSettingLink() {
         tn("sl-account-modal", 0)
             .getElementsByTagName("nav")[0]
             .appendChild(modbtn);
+        const discordTab = modbtn.cloneNode(true) as HTMLElement;
+        discordTab.id = "mod-discord-tab";
+        discordTab.getElementsByTagName("span")[0].textContent = "Discord";
+        discordTab.getElementsByTagName("i")[0].style.background = "#5865f222";
+        discordTab.getElementsByTagName("i")[0].innerHTML = discordIcon();
+        modbtn.after(discordTab);
+        discordTab.addEventListener("click", () => {
+            closeSettings(discordTab);
+            const modal = document.querySelector("sl-account-modal");
+            const host = modal?.querySelector(".content")?.firstElementChild;
+            if (!host) return;
+            modal?.querySelectorAll("sl-account-modal-tab.active").forEach(tab => tab.classList.remove("active"));
+            discordTab.classList.add("active");
+            const native = host.firstElementChild as HTMLElement | null;
+            if (native) native.inert = true;
+            const panel = document.createElement("section");
+            panel.id = "mod-discord-panel";
+            panel.style.cssText = "position:absolute;inset:0;z-index:2;overflow:auto;padding:28px;box-sizing:border-box;background:var(--bg-elevated-none,#fff);color:var(--fg-on-neutral-none,#18334b)";
+            panel.innerHTML = `<div style="max-width:640px;margin:0 auto"><div style="display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border-neutral-normal,#d8dfe6);padding-bottom:16px">${discordIcon()}<h2 style="margin:0">Discord</h2></div><h3 style="margin-top:24px">Word lid van onze community</h3><p style="line-height:1.6">Join de Somtoday Mod CE Discord-server voor het laatste nieuws, updates, hulp en contact met de developers.</p><a href="${discordInvite}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;background:#5865f2;color:white;border-radius:8px;padding:12px 20px;text-decoration:none;font-weight:600">${discordIcon()} Join de Discord-server</a><p style="font-size:12px;opacity:.8;margin-top:16px">Je wordt doorgestuurd naar Discord, een externe dienst. Deel geen persoonlijke gegevens of schoolgegevens.</p></div>`;
+            (host as HTMLElement).style.position = "relative";
+            host.append(panel);
+        });
         for (const element of tn("sl-account-modal-tab")) {
-            if (element.id != "mod-setting-button") {
+            if (element.id !== "mod-setting-button" && element.id !== "mod-discord-tab") {
                 element.addEventListener("click", () => {
                     closeSettings(element);
                 });
