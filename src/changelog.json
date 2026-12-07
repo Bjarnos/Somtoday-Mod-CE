@@ -13,6 +13,12 @@
                 "icon": "settings",
                 "title": "Nieuwe layout: SomDock",
                 "description": "Er is een nieuwe layout waarbij de menubalk onderaan je scherm staat. Je kunt zelf de iconen verplaatsen, Apps vastzetten en de grootte, kleuren en andere instellingen aanpassen."
+            },
+            {
+                "icon": "discord",
+                "title": "Onze Discord-server",
+                "description": "Volg het laatste nieuws, praat met de developers en deel je ideeën. Je vindt Discord nu ook bij de instellingen.",
+                "discord": true
             }
         ]
     }
