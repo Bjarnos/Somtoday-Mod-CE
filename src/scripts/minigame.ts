@@ -1,7 +1,6 @@
 // MINIGAME
 // Platformer minigame
 import { id, tn } from "./shorthand_functions";
-import { startSomDash } from "./somDash";
 import { startSom2048 } from "./som2048";
 import { startTheEscape } from "./the_escape";
 
@@ -9,8 +8,7 @@ export function chooseGame() {
     if (
         document.getElementById("mod-game-picker") ||
         document.getElementById("legacy-game") ||
-        document.getElementById("mod-som2048") ||
-        document.getElementById("mod-somdash")
+        document.getElementById("mod-som2048")
     )
         return;
     const picker = document.createElement("dialog");
@@ -21,7 +19,7 @@ export function chooseGame() {
         #mod-game-picker::backdrop { background:#0008; }
         #mod-game-picker[open] { animation:mod-picker-enter .28s cubic-bezier(.2,.8,.2,1); }
         #mod-game-picker h2 { margin:0 0 20px; font-size:24px; }
-        #mod-game-picker .game-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+        #mod-game-picker .game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
         #mod-game-picker .game-card { display:flex; flex-direction:column; gap:16px; align-items:center; padding:12px 12px 20px; border:1px solid var(--border-neutral-normal,#dce1e6); border-radius:18px; background:var(--bg-elevated-none,#fff); color:inherit; font:inherit; cursor:pointer; box-shadow:0 2px 6px #00000012; transition:transform .2s,box-shadow .2s,border-color .2s; min-width:0; }
         #mod-game-picker .game-card:hover { transform:translateY(-4px); box-shadow:0 8px 18px #0002; border-color:var(--fg-primary-normal,#0067c2); }
         #mod-game-picker .game-card:active { transform:scale(.98); }
@@ -57,7 +55,6 @@ export function chooseGame() {
                 return `<rect x="${x}" y="${y}" width="50" height="50" rx="6" fill="${n ? colors[Math.log2(n) - 1] : "#ffffff40"}"/>${n ? `<text x="${x + 25}" y="${y + 26}" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="${n >= 1000 ? 17 : 22}" fill="${n >= 32 ? "white" : "#18334b"}">${n}</text>` : ""}`;
             })
             .join("")}</svg><span class="game-name">Som2048</span></button>
-        <button type="button" class="game-card" data-game="somdash"><svg class="game-cover" viewBox="0 0 240 240" aria-hidden="true"><rect width="240" height="240" fill="#16466d"/><path d="M0 180H240M0 120H240M0 60H240M60 0V240M120 0V240M180 0V240" stroke="#ffffff22"/><g transform="translate(88 98) rotate(-25)"><rect x="-32" y="-32" width="64" height="64" rx="8" fill="#168de2" stroke="white" stroke-width="4"/><text y="15" text-anchor="middle" fill="white" font-size="46" font-weight="bold">S</text></g><path d="M135 180L160 135L185 180L210 135L235 180Z" fill="#fff"/><path d="M0 182H240" stroke="#fff" stroke-width="4"/></svg><span class="game-name">SomDash</span></button>
     </div><button type="button" class="game-cancel" data-game="close">Annuleren</button>`;
     const cover = picker.querySelector<HTMLImageElement>("img.game-cover");
     if (cover) cover.src = window.getResource("images/the-escape.webp");
@@ -66,7 +63,6 @@ export function chooseGame() {
             picker.close();
             picker.remove();
             if (button.dataset.game === "som2048") startSom2048();
-            else if (button.dataset.game === "somdash") startSomDash();
             else if (button.dataset.game === "the-escape") startTheEscape();
         });
     });
@@ -96,7 +92,6 @@ export function errorPage(): void {
 
         if (autoGame || window.location.hash === "#mod-play") {
             if (autoGame === "som2048") startSom2048();
-            else if (autoGame === "somdash") startSomDash();
             else if (autoGame === "the-escape") startTheEscape();
             else chooseGame();
             if (window.location.hash === "#mod-play") {
