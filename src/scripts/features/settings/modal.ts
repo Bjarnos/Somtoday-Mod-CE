@@ -1433,6 +1433,18 @@ export function openSettings() {
                 autologin: "Browser en autologin",
                 about: "Over de mod",
             };
+            const categoryIcons: Record<string, string> = {
+                "Uiterlijk": '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 3a9 9 0 0 1 0 18" fill="currentColor"/>',
+                "Navigatie": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M8 17.5h8"/>',
+                "Profiel en personalisatie": '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+                "Startpagina": '<path d="m3 10 9-7 9 7v11H3zM9 21v-7h6v7"/>',
+                "Rooster": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+                "Cijfers": '<path d="M4 20V12m8 8V4m8 16V8"/>',
+                "Studiewijzer en afwezigheid": '<path d="M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15"/>',
+                "Overige instellingen": '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>',
+                "Browser en autologin": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.5h.01M9 6.5h.01"/>',
+                "Over de mod": '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+            };
             const grouped = new Map<string, HTMLElement>();
             const navigation = document.createElement("nav");
             navigation.className = "mod-settings-navigation";
@@ -1487,7 +1499,13 @@ export function openSettings() {
                 wrapper.className = "mod-settings-section";
                 const button = document.createElement("button");
                 button.type = "button";
-                button.textContent = name;
+                const symbol = categoryIcons[name];
+                if (symbol) {
+                    button.innerHTML = '<svg class="mod-settings-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + symbol + '</svg>';
+                }
+                const label = document.createElement("span");
+                label.textContent = name;
+                button.append(label);
                 button.setAttribute("aria-controls", section.id);
                 button.addEventListener("click", () => select(index));
                 heading.classList.remove("category", "collapsed");
