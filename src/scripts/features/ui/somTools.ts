@@ -42,9 +42,9 @@ function calculate(input: string): string {
 }
 export function somTools(): void {
     const existing = document.getElementById("mod-som-tools");
-    if (location.pathname.startsWith("/error")) { if(existing) existing.hidden=true; return; }
+    if (location.pathname.startsWith("/error")) { if(existing) existing.hidden=true; document.documentElement.classList.remove("mod-tools-open"); return; }
     const { left, width } = homeWidgetPosition();
-    if (existing) { existing.hidden=false; existing.style.left=left+"px"; existing.style.maxWidth=width+"px"; return; }
+    if (existing) { existing.hidden=false; document.documentElement.classList.toggle("mod-tools-open",state.open); existing.style.left=left+"px"; existing.style.maxWidth=width+"px"; return; }
     if (ticker !== undefined) window.clearInterval(ticker);
     const root = document.createElement("aside");
     root.id = "mod-som-tools";
@@ -73,6 +73,15 @@ export function somTools(): void {
     #mod-som-tools .st-time{text-align:center;font-size:32px;font-variant-numeric:tabular-nums;font-weight:600;padding:18px 0}
     #mod-som-tools .st-date{text-align:center;font-size:13px;padding-bottom:12px}
     @media(prefers-reduced-motion:reduce){#mod-som-tools *{transition:none!important}}
+    #mod-som-tools{align-items:flex-end}
+    #mod-som-tools .st-panel{width:min(280px,calc(100vw - 80px));padding:16px;margin-left:8px;box-shadow:0 4px 16px #0001}
+    #mod-som-tools .st-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    #mod-som-tools .st-cards button{aspect-ratio:1;min-height:0;font-size:12px;border:1px solid var(--border-neutral-normal,#d0d9e3);background:var(--bg-elevated-none,#fff)}
+    #mod-som-tools .st-cards button:hover{background:var(--bg-primary-weakest,#e2f1fc)}
+    #mod-som-tools .st-cards svg{width:32px;height:32px}
+    #mod-som-tools .st-head{padding-bottom:10px;border-bottom:1px solid var(--border-neutral-normal,#d0d9e3)}
+    @media(min-width:1000px){sl-root{transition:padding-left .3s ease;box-sizing:border-box}:root.mod-tools-open:not(.mod-apps-open) sl-root{padding-left:290px}}
+    @media(prefers-reduced-motion:reduce){sl-root{transition:none!important}}
     </style><button class="st-toggle" type="button" aria-label="Tools" title="Tools">${icon("menu")}</button><div class="st-slide"><div class="st-inner"><div class="st-panel"></div></div></div>`;
     document.body.append(root);
     const panel = root.querySelector<HTMLElement>(".st-panel")!;
@@ -94,6 +103,7 @@ export function somTools(): void {
     };
     const render = () => {
         root.classList.toggle("open",state.open);
+        document.documentElement.classList.toggle("mod-tools-open",state.open);
         toggle.setAttribute("aria-expanded",String(state.open));
         inner.inert = !state.open;
         const title = {menu:"Tools",calc:"Rekenmachine",watch:"Stopwatch",clock:"Klok"}[state.tool];
