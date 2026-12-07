@@ -1,10 +1,7 @@
 const levels = [
     { name: "Eerste les", color: "#087bc4", stars: 1, speed: 280, count: 24 },
     { name: "Pauze", color: "#168a78", stars: 2, speed: 310, count: 32 },
-    { name: "Huiswerk", color: "#b76b24", stars: 3, speed: 340, count: 40 },
-    { name: "Toetsweek", color: "#b84365", stars: 5, speed: 370, count: 48 },
-    { name: "Eindexamen", color: "#7852b9", stars: 7, speed: 400, count: 56 },
-    { name: "Systeemfout", color: "#394568", stars: 10, speed: 430, count: 64 },
+    { name: "Huiswerk", color: "#b84365", stars: 3, speed: 340, count: 40 },
 ];
 type Save = { best: number[]; practice: number[]; attempts: number[]; color: string; hat: string; sound: boolean; theme?: string };
 export function startSomDash(): void {
@@ -39,13 +36,18 @@ export function startSomDash(): void {
     #mod-somdash .sd-shell[data-theme="light"] button:not(.sd-primary):not(.sd-cosmetic){color:#18334b;background:#ffffff90;border-color:#7899b455}
     #mod-somdash .sd-shell[data-theme="purple"]{background:linear-gradient(145deg,#514177,#211c3b)}
     #mod-somdash .sd-shell[data-theme="dark"]{background:linear-gradient(145deg,#263746,#101820)}
+    #mod-somdash .sd-cover{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 0%,#ffffff38,transparent 65%),linear-gradient(145deg,var(--level-color),#10283f);min-height:280px}
+    #mod-somdash .sd-cover:before{content:"";position:absolute;inset:-70px;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 46px,#ffffff18 47px 48px),repeating-linear-gradient(90deg,transparent 0 46px,#ffffff18 47px 48px);transform:rotate(-12deg);animation:sd-grid 6s linear infinite}
+    #mod-somdash .sd-cover:after{content:"";position:absolute;bottom:0;left:0;right:0;height:65px;z-index:-1;background:linear-gradient(transparent,#0006);border-bottom:3px solid #ffffff80}
+    #mod-somdash .sd-dot{padding:0;width:10px;height:10px;border-radius:50%;margin:16px 3px;background:#ffffff55}
+    #mod-somdash .sd-dot.sd-selected{background:white;outline:none}
     </style><div class="sd-shell"><div class="sd-top"><button data-act="home">SomDash</button><span class="sd-stars"></span><button data-act="close" aria-label="Sluiten">✕</button></div><div class="sd-page"></div></div>`;
     document.body.append(dialog);
     const page = dialog.querySelector<HTMLElement>(".sd-page")!;
     let selected = 0, raf = 0, running = false, practice = false, audio: AudioContext | undefined;
     let screen = "home";
     const stars = () => levels.reduce((n, l, i) => n + ((save.best[i] || 0) >= 100 ? l.stars : 0), 0);
-    const completed = () => save.best.filter(n => n >= 100).length;
+    const completed = () => levels.filter((_,i) => (save.best[i] || 0) >= 100).length;
     const sound = (frequency: number, duration = .12) => {
         if (!save.sound) return;
         try {
@@ -62,14 +64,17 @@ export function startSomDash(): void {
         stop(); screen = name;
         (dialog.querySelector(".sd-shell") as HTMLElement).dataset.theme = "blue";
         dialog.querySelector(".sd-stars")!.textContent = "★ " + stars();
-        const l = levels[selected];
+        const l = levels[selected] || levels[0];
         if (name === "home") page.innerHTML = '<h1>SomDash</h1><p>Kies een level en probeer het uit te spelen.</p><div class="sd-row"><button data-act="locker">Avatar</button><button class="sd-primary" data-act="levels">Spelen</button><button data-act="settings">Instellingen</button></div><p>Somtoday Mod CE</p>';
-        if (name === "levels") page.innerHTML = `<h2>Kies een level</h2><div class="sd-row"><button data-act="prev">❮</button><div class="sd-level" style="background:${l.color}"><small>LEVEL ${selected + 1} / ${levels.length}</small><h2>${l.name}</h2><p>★ ${l.stars} · ${["Makkelijk","Normaal","Moeilijk","Lastig","Zeer moeilijk","Expert"][selected]}</p><button class="sd-primary" data-act="play">▶</button></div><button data-act="next">❯</button></div><p>Normaal · ${save.best[selected] || 0}%</p><progress max="100" value="${save.best[selected] || 0}"></progress><p>Oefenmodus · ${save.practice[selected] || 0}%</p><progress max="100" value="${save.practice[selected] || 0}"></progress><div class="sd-row"><button data-act="practice">Oefenen</button><button data-act="home">Terug</button></div>`;
+        if (name === "levels") {
+            const upcoming = selected === levels.length;
+            page.innerHTML = `<h2>Kies een level</h2><div class="sd-row"><button data-act="prev" aria-label="Vorig level">❮</button><div class="sd-level sd-cover" style="--level-color:${upcoming?"#6353a5":l.color}"><small>LEVEL ${selected+1} / 4</small><h2>${upcoming?"Binnenkort":l.name}</h2><p>${upcoming?"Een nieuw level is in ontwikkeling.":"★ "+l.stars+" · "+["Makkelijk","Gemiddeld","Moeilijk"][selected]}</p><button class="sd-primary" data-act="play" ${upcoming?"disabled":""}>${upcoming?"Binnenkort":"▶ Spelen"}</button></div><button data-act="next" aria-label="Volgend level">❯</button></div>${upcoming?"<p>Meer levels volgen later.</p>":`<p>Normaal · ${save.best[selected]||0}%</p><progress max="100" value="${save.best[selected]||0}"></progress><p>Oefenmodus · ${save.practice[selected]||0}%</p><progress max="100" value="${save.practice[selected]||0}"></progress>`}<div class="sd-row">${Array.from({length:4},(_,i)=>`<button class="sd-dot ${i===selected?"sd-selected":""}" data-act="level:${i}" aria-label="Level ${i+1}"></button>`).join("")}</div><div class="sd-row"><button data-act="practice" ${upcoming?"disabled":""}>Oefenen</button><button data-act="home">Terug</button></div>`;
+        }
         if (name === "locker") {
             const colors = ["#168de2","#e65364","#43bd83","#a779ed","#f5bf42","#eeeeee"];
-            const requirements = [0,1,3,6,20,28];
+            const requirements = [0,1,2,3,5,6];
             const hats = ["Geen","Pet","Kerstmuts","Kroon"];
-            page.innerHTML = `<h2>Avatar aanpassen</h2><div class="sd-avatar" style="background:${colors.includes(save.color) ? save.color : colors[0]}"><span class="sd-hat">${({"Pet":"🧢","Kerstmuts":"🎅","Kroon":"👑"} as Record<string,string>)[save.hat] || ""}</span>${logo(colors.includes(save.color) ? save.color : colors[0])}</div><p>Kleuren</p><div class="sd-row">${colors.map((c,i)=>`<button class="sd-cosmetic ${save.color===c?"sd-selected":""}" data-act="color:${i}" title="${requirements[i]} sterren" ${stars()<requirements[i]?"disabled":""}>${logo(c)}<span>${stars()<requirements[i]?requirements[i]+" sterren":"Beschikbaar"}</span></button>`).join("")}</div><p>Hoofddeksels</p><div class="sd-row">${hats.map((h,i)=>`<button data-act="hat:${i}" ${completed()<[0,2,4,6][i]?"disabled":""} class="sd-cosmetic ${save.hat===h?"sd-selected":""}"><span style="font-size:32px">${["–","🧢","🎅","👑"][i]}</span><span>${h}</span></button>`).join("")}</div><p>Voltooide levels: ${completed()} / 6</p><button data-act="home">Terug</button>`;
+            page.innerHTML = `<h2>Avatar aanpassen</h2><div class="sd-avatar" style="background:${colors.includes(save.color) ? save.color : colors[0]}"><span class="sd-hat">${({"Pet":"🧢","Kerstmuts":"🎅","Kroon":"👑"} as Record<string,string>)[save.hat] || ""}</span>${logo(colors.includes(save.color) ? save.color : colors[0])}</div><p>Kleuren</p><div class="sd-row">${colors.map((c,i)=>`<button class="sd-cosmetic ${save.color===c?"sd-selected":""}" data-act="color:${i}" title="${requirements[i]} sterren" ${stars()<requirements[i]?"disabled":""}>${logo(c)}<span>${stars()<requirements[i]?requirements[i]+" sterren":"Beschikbaar"}</span></button>`).join("")}</div><p>Hoofddeksels</p><div class="sd-row">${hats.map((h,i)=>`<button data-act="hat:${i}" ${completed()<[0,1,2,3][i]?"disabled":""} class="sd-cosmetic ${save.hat===h?"sd-selected":""}"><span style="font-size:32px">${["–","🧢","🎅","👑"][i]}</span><span>${h}</span></button>`).join("")}</div><p>Voltooide levels: ${completed()} / 3</p><button data-act="home">Terug</button>`;
         }
         if (name === "settings") page.innerHTML = `<h2>Instellingen</h2><button data-act="sound">Geluid: ${save.sound?"Aan":"Uit"}</button><p>Spatie, pijltje omhoog of klik om te springen.</p><button data-act="home">Terug</button>`;
     };
@@ -77,6 +82,7 @@ export function startSomDash(): void {
     const play = (isPractice: boolean) => {
         stop(); screen = "game"; practice = isPractice;
         const l = levels[selected];
+        if (!l) { show("levels"); return; }
         save.attempts[selected] = (save.attempts[selected] || 0) + 1; persist();
         page.innerHTML = '<div class="sd-row"><button data-act="levels">❮ Levels</button><b class="sd-percent">0%</b><button data-act="retry">Opnieuw</button></div><canvas width="840" height="420" tabindex="0" aria-label="SomDash speelveld"></canvas><p>Spatie / klik om te springen</p>';
         const canvas = page.querySelector("canvas")!, ctx = canvas.getContext("2d")!;
@@ -146,11 +152,12 @@ export function startSomDash(): void {
         const button=(e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");if(!button)return;
         const act=button.dataset.act||"";sound(520,.05);
         if(act==="close"){dialog.close();return;}
-        if(act==="prev"||act==="next"){selected=(selected+(act==="next"?1:levels.length-1))%levels.length;show("levels");}
+        if(act==="prev"||act==="next"){selected=(selected+(act==="next"?1:levels.length))%(levels.length+1);show("levels");}
+        else if(act.startsWith("level:")){selected=Number(act.slice(6));show("levels");}
         else if(act==="play"||act==="practice"||act==="retry")play(act==="practice"||(act==="retry"&&practice));
         else if(act==="sound"){save.sound=!save.sound;persist();show("settings");}
-        else if(act.startsWith("color:")){const i=Number(act.split(":")[1]);if(stars()>=[0,1,3,6,20,28][i])save.color=["#168de2","#e65364","#43bd83","#a779ed","#f5bf42","#eeeeee"][i];refreshLogo();persist();show("locker");}
-        else if(act.startsWith("hat:")){const i=Number(act.split(":")[1]);if(completed()>=[0,2,4,6][i])save.hat=["Geen","Pet","Kerstmuts","Kroon"][i];persist();show("locker");}
+        else if(act.startsWith("color:")){const i=Number(act.split(":")[1]);if(stars()>=[0,1,2,3,5,6][i])save.color=["#168de2","#e65364","#43bd83","#a779ed","#f5bf42","#eeeeee"][i];refreshLogo();persist();show("locker");}
+        else if(act.startsWith("hat:")){const i=Number(act.split(":")[1]);if(completed()>=[0,1,2,3][i])save.hat=["Geen","Pet","Kerstmuts","Kroon"][i];persist();show("locker");}
         else show(act);
     });
     dialog.addEventListener("keydown",e=>{if(screen==="game"&&(e.code==="Space"||e.code==="ArrowUp")){e.preventDefault();jump();}});
