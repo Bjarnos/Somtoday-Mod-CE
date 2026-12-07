@@ -62,8 +62,9 @@ export function startSom2048() {
     let timer: number | undefined;
     type Power = "remove" | "double" | "swap";
     let power: Power | null = null, selecting = false, picked: number | null = null, revertLeft = true;
-    let previous: {tiles:Tile[];score:number;won:boolean} | null = null;
-    type Run = {tiles:Tile[];nextId:number;score:number;won:boolean;power:Power|null;revertLeft:boolean;previous:typeof previous};
+    type Snapshot = {tiles:Tile[];score:number;won:boolean};
+    let previous: Snapshot | null = null;
+    type Run = {tiles:Tile[];nextId:number;score:number;won:boolean;power:Power|null;revertLeft:boolean;previous:Snapshot|null};
     const read = <T>(key:string,fallback:T):T => {try{return JSON.parse(localStorage.getItem(key)||"null") ?? fallback;}catch{return fallback;}};
     const write = (key:string,value:unknown) => {try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}};
     let run=read<Run|null>("som2048-run",null);
