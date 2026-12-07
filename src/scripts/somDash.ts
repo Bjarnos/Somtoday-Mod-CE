@@ -60,7 +60,7 @@ export function startSomDash(): void {
     const stop = () => { running = false; cancelAnimationFrame(raf); };
     const show = (name: string) => {
         stop(); screen = name;
-        (dialog.querySelector(".sd-shell") as HTMLElement).dataset.theme = save.theme || "blue";
+        (dialog.querySelector(".sd-shell") as HTMLElement).dataset.theme = "blue";
         dialog.querySelector(".sd-stars")!.textContent = "★ " + stars();
         const l = levels[selected];
         if (name === "home") page.innerHTML = '<h1>SomDash</h1><p>Kies een level en probeer het uit te spelen.</p><div class="sd-row"><button data-act="locker">Avatar</button><button class="sd-primary" data-act="levels">Spelen</button><button data-act="settings">Instellingen</button></div><p>Somtoday Mod CE</p>';
@@ -71,7 +71,7 @@ export function startSomDash(): void {
             const hats = ["Geen","Pet","Kerstmuts","Kroon"];
             page.innerHTML = `<h2>Avatar aanpassen</h2><div class="sd-avatar" style="background:${colors.includes(save.color) ? save.color : colors[0]}"><span class="sd-hat">${({"Pet":"🧢","Kerstmuts":"🎅","Kroon":"👑"} as Record<string,string>)[save.hat] || ""}</span>${logo(colors.includes(save.color) ? save.color : colors[0])}</div><p>Kleuren</p><div class="sd-row">${colors.map((c,i)=>`<button class="sd-cosmetic ${save.color===c?"sd-selected":""}" data-act="color:${i}" title="${requirements[i]} sterren" ${stars()<requirements[i]?"disabled":""}>${logo(c)}<span>${stars()<requirements[i]?requirements[i]+" sterren":"Beschikbaar"}</span></button>`).join("")}</div><p>Hoofddeksels</p><div class="sd-row">${hats.map((h,i)=>`<button data-act="hat:${i}" ${completed()<[0,2,4,6][i]?"disabled":""} class="sd-cosmetic ${save.hat===h?"sd-selected":""}"><span style="font-size:32px">${["–","🧢","🎅","👑"][i]}</span><span>${h}</span></button>`).join("")}</div><p>Voltooide levels: ${completed()} / 6</p><button data-act="home">Terug</button>`;
         }
-        if (name === "settings") page.innerHTML = `<h2>Instellingen</h2><button data-act="sound">Geluid: ${save.sound?"Aan":"Uit"}</button><p>Thema</p><div class="sd-row">${["blue","light","dark","purple"].map((t,i)=>`<button data-act="theme:${t}" class="${(save.theme||"blue")===t?"sd-selected":""}">${["Blauw","Licht","Donker","Paars"][i]}</button>`).join("")}</div><p>Spatie, pijltje omhoog of klik om te springen.</p><button data-act="home">Terug</button>`;
+        if (name === "settings") page.innerHTML = `<h2>Instellingen</h2><button data-act="sound">Geluid: ${save.sound?"Aan":"Uit"}</button><p>Spatie, pijltje omhoog of klik om te springen.</p><button data-act="home">Terug</button>`;
     };
     let jump = () => {};
     const play = (isPractice: boolean) => {
@@ -121,14 +121,19 @@ export function startSomDash(): void {
                 }
             }
             if(x>=finish){end(true);return;}
-            const gradient=ctx.createLinearGradient(0,0,0,420);gradient.addColorStop(0,l.color);gradient.addColorStop(1,"#10283f");ctx.fillStyle=gradient;ctx.fillRect(0,0,840,420);
+            const progress=x/finish;
+            const hue=(205+selected*32+progress*250+Math.sin(progress*Math.PI*4)*18)%360;
+            const glow="hsl("+hue+", 85%, 70%)";
+            const gradient=ctx.createLinearGradient(0,0,0,420);gradient.addColorStop(0,"hsl("+hue+", 72%, 32%)");gradient.addColorStop(1,"hsl("+hue+", 85%, 13%)");ctx.fillStyle=gradient;ctx.fillRect(0,0,840,420);
+            ctx.fillStyle="hsla("+hue+", 85%, 70%, .09)";
+            for(let i=0;i<8;i++){const bx=i*145-(x*.18%145);ctx.fillRect(bx,35+(i%3)*55,125,155);}
             ctx.strokeStyle="#ffffff15";ctx.lineWidth=1;
             for(let i=-(x*.35%60);i<840;i+=60){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,ground);ctx.stroke();}
             for(let i=30;i<ground;i+=60){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(840,i);ctx.stroke();}
-            ctx.fillStyle="#10283f";ctx.fillRect(0,ground,840,90);ctx.fillStyle="#ffffffa0";ctx.fillRect(0,ground,840,3);
+            ctx.fillStyle="hsl("+hue+", 70%, 12%)";ctx.fillRect(0,ground,840,90);ctx.shadowColor=glow;ctx.shadowBlur=12;ctx.fillStyle=glow;ctx.fillRect(0,ground,840,3);ctx.shadowBlur=0;
             ctx.fillStyle="#ffffff20";for(let i=-(x%48);i<840;i+=48)ctx.fillRect(i,ground+12,44,44);
-            for(const p of platforms){const px=p.x-x;if(px+p.w<0||px>840)continue;ctx.fillStyle="#183a55";ctx.fillRect(px,ground-p.h,p.w,p.h);ctx.strokeStyle="#ffffff99";ctx.lineWidth=2;ctx.strokeRect(px,ground-p.h,p.w,p.h);ctx.fillStyle="#ffffff30";ctx.fillRect(px,ground-p.h,p.w,5);}
-            for(const o of obstacles){const ox=o.x-x;if(ox<-40||ox>840)continue;ctx.beginPath();ctx.moveTo(ox,ground);ctx.lineTo(ox+o.w/2,ground-o.h);ctx.lineTo(ox+o.w,ground);ctx.closePath();ctx.fillStyle="#f5faff";ctx.fill();ctx.strokeStyle="#183a55";ctx.lineWidth=2;ctx.stroke();}
+            for(const p of platforms){const px=p.x-x;if(px+p.w<0||px>840)continue;ctx.fillStyle="hsl("+hue+", 65%, 18%)";ctx.fillRect(px,ground-p.h,p.w,p.h);ctx.strokeStyle=glow;ctx.lineWidth=2;ctx.strokeRect(px,ground-p.h,p.w,p.h);ctx.fillStyle="#ffffff30";ctx.fillRect(px,ground-p.h,p.w,5);}
+            for(const o of obstacles){const ox=o.x-x;if(ox<-40||ox>840)continue;ctx.beginPath();ctx.moveTo(ox,ground);ctx.lineTo(ox+o.w/2,ground-o.h);ctx.lineTo(ox+o.w,ground);ctx.closePath();ctx.fillStyle="hsl("+hue+", 70%, 9%)";ctx.fill();ctx.strokeStyle=glow;ctx.shadowColor=glow;ctx.shadowBlur=9;ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;}
             if(Math.random()<.7)particles.push({x:140,y:y+size*.7,vx:-120,vy:0,life:.25});
             for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.min(1,p.life*3);ctx.fillStyle=save.color;ctx.fillRect(p.x,p.y,5,5);}ctx.globalAlpha=1;
             ctx.save();ctx.translate(140+size/2,y+size/2);ctx.rotate(angle);ctx.shadowColor=save.color;ctx.shadowBlur=15;ctx.fillStyle="#10283f";ctx.fillRect(-16,-16,32,32);ctx.shadowBlur=0;ctx.strokeStyle="white";ctx.lineWidth=2;ctx.strokeRect(-16,-16,32,32);ctx.fillStyle="white";ctx.font="bold 24px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";if(logoImage.complete&&logoImage.naturalWidth)ctx.drawImage(logoImage,-16,-16,32,32);else ctx.fillText("S",0,1);ctx.font="20px sans-serif";ctx.fillText(({"Pet":"🧢","Kerstmuts":"🎅","Kroon":"👑"} as Record<string,string>)[save.hat]||"",0,-23);ctx.restore();
@@ -144,7 +149,6 @@ export function startSomDash(): void {
         if(act==="prev"||act==="next"){selected=(selected+(act==="next"?1:levels.length-1))%levels.length;show("levels");}
         else if(act==="play"||act==="practice"||act==="retry")play(act==="practice"||(act==="retry"&&practice));
         else if(act==="sound"){save.sound=!save.sound;persist();show("settings");}
-        else if(act.startsWith("theme:")){save.theme=act.slice(6);persist();show("settings");}
         else if(act.startsWith("color:")){const i=Number(act.split(":")[1]);if(stars()>=[0,1,3,6,20,28][i])save.color=["#168de2","#e65364","#43bd83","#a779ed","#f5bf42","#eeeeee"][i];refreshLogo();persist();show("locker");}
         else if(act.startsWith("hat:")){const i=Number(act.split(":")[1]);if(completed()>=[0,2,4,6][i])save.hat=["Geen","Pet","Kerstmuts","Kroon"][i];persist();show("locker");}
         else show(act);
