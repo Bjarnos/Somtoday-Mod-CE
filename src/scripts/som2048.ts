@@ -69,7 +69,21 @@ export function startSom2048() {
 #mod-som2048 .s-leader h3{margin:0 0 12px}
 #mod-som2048 .s-menu-art{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:210px;margin:0 auto 12px;transform:rotate(-3deg)}
 #mod-som2048 .s-menu-art span{display:grid;place-items:center;aspect-ratio:1;border-radius:8px;font-size:19px;font-weight:800}
+#mod-som2048.s-playing{display:grid;grid-template-columns:250px minmax(0,510px);gap:18px;align-items:start;justify-content:center;width:min(830px,calc(100vw - 32px));padding:0;border:0;border-radius:0;background:transparent;overflow:auto}
+#mod-som2048.s-playing .s-main-frame{min-width:0;background:var(--bg-elevated-none,#fff);border:1px solid var(--border-neutral-normal,#d0d9e3);border-radius:20px;padding:24px;box-sizing:border-box}
+#mod-som2048.s-playing .s-layout{display:block}
+#mod-som2048.s-playing .s-leader{background:var(--bg-elevated-none,#fff);border-radius:20px;padding:20px;box-sizing:border-box;min-height:180px;animation:s2048-in .24s ease-out}
+#mod-som2048.s-playing .s-leader .s-home{width:100%;margin-top:12px}
+@media(max-width:720px){#mod-som2048.s-playing{grid-template-columns:minmax(0,510px)}#mod-som2048.s-playing .s-leader{grid-row:2}}
 </style><div class="s-head"><h2>Som2048</h2><button type="button" class="s-close" aria-label="Spel sluiten">✕</button></div><div class="s-menu"><div class="s-menu-art" aria-hidden="true"><span style="background:#e8f2fc;color:#18334b">2</span><span style="background:#d0e7fc;color:#18334b">4</span><span style="background:#a8d4fa;color:#18334b">8</span><span style="background:#79baf3;color:#18334b">16</span><span style="background:#4299e6;color:white">32</span><span style="background:#1976c9;color:white">64</span><span style="background:#0960a9;color:white">128</span><span style="background:#4b3b8c;color:white;font-size:15px">2048</span></div><button class="s-newgame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg><span>Nieuw spel</span></button><button class="s-load"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12l3 3v13H4V4zM8 4v6h8V4M8 20v-6h8v6"/></svg><span>Laad spel</span></button><button class="s-rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 14v5m-5 2h10"/></svg><span>Leaderboards</span></button><button class="s-editprofile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Profiel</span></button></div><section class="s-panel s-rankpage" hidden><h3>Weekklassement</h3><p class="s-empty">Het online weekklassement is nog niet beschikbaar.</p><button class="s-back">Terug</button></section><section class="s-panel s-profilepage" hidden><h3>Profiel</h3><div class="s-profile"><div class="s-avatar">?</div><label>Spelersnaam<input class="s-name" type="text" maxlength="24"></label><label>Profielfoto<input class="s-photo" type="file" accept="image/png,image/jpeg,image/webp"></label><div class="s-profile-actions"><button class="s-removephoto">Foto verwijderen</button><button class="s-saveprofile">Opslaan</button></div><p class="s-message" aria-live="polite"></p><button class="s-back">Terug</button></div></section><div class="s-layout" hidden><aside class="s-leader"><h3>Weekklassement</h3><p class="s-empty">Het online weekklassement is nog niet beschikbaar.</p><button class="s-home">Menu</button></aside><div class="s-game"><div class="s-stats"><div class="s-stat">Score<strong class="s-score">0</strong></div><div class="s-stat">Record<strong class="s-best">0</strong></div><button type="button" class="s-reset">Nieuw spel</button></div><div class="s-actions"><button type="button" class="s-revert">↶ Revert · 1</button><button type="button" class="s-power">Power-up</button></div><div class="s-board" aria-label="2048 speelveld"></div><p class="s-status" aria-live="polite"></p><p class="s-help">Gebruik de pijltjestoetsen, WASD of veeg over het speelveld. Combineer gelijke tegels tot 2048.</p></div></div>`;
+    const mainFrame=document.createElement("div");
+    mainFrame.className="s-main-frame";
+    const leader=dialog.querySelector<HTMLElement>(".s-leader")!;
+    leader.hidden=true;
+    for(const child of Array.from(dialog.children)) {
+        if(child.tagName!=="STYLE") mainFrame.append(child);
+    }
+    dialog.append(leader,mainFrame);
     document.body.append(dialog);
     const board = dialog.querySelector<HTMLElement>(".s-board")!;
     const scoreEl = dialog.querySelector<HTMLElement>(".s-score")!;
@@ -248,7 +262,7 @@ export function startSom2048() {
     function previewPhoto(){avatar.replaceChildren();if(draftPhoto){const img=document.createElement("img");img.src=draftPhoto;img.alt="Profielfoto";avatar.append(img);}else avatar.textContent=(name.value.trim()[0]||"?").toUpperCase();}
     function showPage(page:string){
         if(active){settle();cancelSelection();saveRun();}
-        active=page==="game";dialog.classList.toggle("s-playing",active);
+        active=page==="game";dialog.classList.toggle("s-playing",active);leader.hidden=!active;
         menu.hidden=page!=="menu";layout.hidden=!active;rank.hidden=page!=="rank";profilePage.hidden=page!=="profile";
         load.disabled=!run||!Array.isArray(run.tiles)||!run.tiles.length;
         if(page==="profile"){name.value=profile.name;draftPhoto=profile.photo;photo.value="";previewPhoto();}
