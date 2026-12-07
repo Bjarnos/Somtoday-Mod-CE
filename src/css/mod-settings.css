@@ -1419,3 +1419,25 @@ sl-account-modal
 #mod-setting-panel .mod-settings-navigation::-webkit-scrollbar-thumb:hover {
     background: var(--bg-primary-normal, #0067c2);
 }
+
+#mod-setting-panel .mod-settings-navigation button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding-inline: 5px;
+    min-width: 0;
+}
+#mod-setting-panel .mod-settings-navigation button .mod-settings-nav-icon {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    opacity: .8;
+    pointer-events: none;
+}
+#mod-setting-panel .mod-settings-navigation button.active .mod-settings-nav-icon {
+    opacity: 1;
+}
+#mod-setting-panel .mod-settings-navigation button span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
