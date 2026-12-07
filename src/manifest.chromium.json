@@ -48,7 +48,8 @@
                 "images/*",
                 "fonts/*",
                 "data/*",
-                "icon128.png"
+                "icon128.png",
+                "discord.png"
             ],
             "matches": ["*://*.somtoday.nl/*", "*://som.today/*"]
         }
