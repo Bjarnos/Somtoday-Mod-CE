@@ -26,11 +26,18 @@ export function startSom2048() {
     #mod-som2048 .s-tile.s-merged { animation:s2048-merge .2s ease-out; }
     #mod-som2048 .s-status { min-height:22px; margin:12px 0 0; font-weight:600; }
     #mod-som2048 .s-help { font-size:13px; opacity:.75; margin:8px 0 0; }
+    #mod-som2048 .s-actions {display:flex;gap:8px;margin:0 0 12px;}
+    #mod-som2048 .s-actions button {flex:1;font-size:13px;}
+    #mod-som2048 button:disabled {opacity:.45;cursor:default;}
+    #mod-som2048 .s-selecting .s-tile {cursor:pointer;outline:2px solid #fff;outline-offset:-3px;animation:s2048-glow 1s infinite alternate;}
+    #mod-som2048 .s-selecting .s-tile:hover {filter:brightness(1.15);z-index:2;}
+    #mod-som2048 .s-tile.s-picked {outline:3px solid #e69b22;outline-offset:-3px;}
+    @keyframes s2048-glow {to {box-shadow:inset 0 0 16px #fff8;}}
     @keyframes s2048-in { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:none; } }
     @keyframes s2048-pop { from { opacity:0; transform:scale(.5); } to { opacity:1; transform:scale(1); } }
     @keyframes s2048-merge { 50% { transform:scale(1.13); } }
     @media(prefers-reduced-motion:reduce) { #mod-som2048,#mod-som2048 * { animation:none!important; transition:none!important; } }
-    </style><div class="s-head"><h2>Som2048</h2><button type="button" class="s-close" aria-label="Spel sluiten">✕</button></div><div class="s-stats"><div class="s-stat">Score<strong class="s-score">0</strong></div><div class="s-stat">Record<strong class="s-best">0</strong></div><button type="button" class="s-reset">Nieuw spel</button></div><div class="s-board" aria-label="2048 speelveld"></div><p class="s-status" aria-live="polite"></p><p class="s-help">Gebruik de pijltjestoetsen, WASD of veeg over het speelveld. Combineer gelijke tegels tot 2048.</p>`;
+    </style><div class="s-head"><h2>Som2048</h2><button type="button" class="s-close" aria-label="Spel sluiten">✕</button></div><div class="s-stats"><div class="s-stat">Score<strong class="s-score">0</strong></div><div class="s-stat">Record<strong class="s-best">0</strong></div><button type="button" class="s-reset">Nieuw spel</button></div><div class="s-actions"><button type="button" class="s-revert">↶ Revert · 1</button><button type="button" class="s-power">Power-up</button></div><div class="s-board" aria-label="2048 speelveld"></div><p class="s-status" aria-live="polite"></p><p class="s-help">Gebruik de pijltjestoetsen, WASD of veeg over het speelveld. Combineer gelijke tegels tot 2048.</p>`;
     document.body.append(dialog);
     const board = dialog.querySelector<HTMLElement>(".s-board")!;
     const scoreEl = dialog.querySelector<HTMLElement>(".s-score")!;
@@ -40,6 +47,56 @@ export function startSom2048() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let tiles: Tile[] = [], nextId = 0, score = 0, busy = false, won = false;
     let timer: number | undefined;
+    type Power = "remove" | "double" | "swap";
+    let power: Power | null = null, selecting = false, picked: number | null = null, revertLeft = true;
+    let previous: {tiles:Tile[];score:number;won:boolean} | null = null;
+    const revertButton = dialog.querySelector<HTMLButtonElement>(".s-revert")!;
+    const powerButton = dialog.querySelector<HTMLButtonElement>(".s-power")!;
+    const powerNames = {remove:"Verwijderen",double:"Verdubbelen",swap:"Verwisselen"};
+    function controls() {
+        revertButton.disabled = busy || !revertLeft || !previous || selecting;
+        revertButton.textContent = "↶ Revert · " + (revertLeft ? 1 : 0);
+        powerButton.disabled = busy || !power;
+        powerButton.textContent = selecting ? "Annuleren" : power ? powerNames[power] + " · 1" : "Geen power-up";
+        board.classList.toggle("s-selecting",selecting);
+    }
+    function snapshot() { previous = {tiles:tiles.map(t=>({...t})),score,won}; }
+    function cancelSelection() { selecting=false; picked=null; nodes.forEach(node=>node.classList.remove("s-picked")); controls(); }
+    revertButton.onclick = () => {
+        if (!previous || !revertLeft || busy || selecting) return;
+        tiles=previous.tiles.map(t=>({...t})); score=previous.score; won=previous.won;
+        previous=null; revertLeft=false; status.textContent="Laatste zet ongedaan gemaakt.";
+        render();
+        if (!reduced) board.animate([{transform:"scale(.97)",opacity:.75},{transform:"none",opacity:1}],{duration:260});
+    };
+    powerButton.onclick = () => {
+        if (!power || busy) return;
+        if (selecting) { cancelSelection(); status.textContent=""; return; }
+        selecting=true; picked=null;
+        status.textContent=power==="swap"?"Kies twee blokjes om te verwisselen.":power==="remove"?"Kies een blokje om definitief te verwijderen.":"Kies een blokje om te verdubbelen.";
+        controls();
+    };
+    function usePower(id:number) {
+        if (!selecting || !power || busy) return;
+        const tile=tiles.find(t=>t.id===id);
+        if (!tile) return;
+        if (power==="swap" && picked===null) { picked=id; nodes.get(id)?.classList.add("s-picked"); return; }
+        if (power==="swap" && picked===id) { picked=null; nodes.get(id)?.classList.remove("s-picked"); return; }
+        const used=power;
+        const other=tiles.find(t=>t.id===picked);
+        if (used==="swap" && !other) return;
+        power=null; cancelSelection(); previous=null;
+        if (used==="remove") {
+            busy=true; controls();
+            const finish=()=>{tiles=tiles.filter(t=>t.id!==id);busy=false;status.textContent="Blokje verwijderd!";render();};
+            if (reduced) finish(); else { nodes.get(id)?.animate([{transform:"scale(1)",opacity:1},{transform:"scale(.15) rotate(15deg)",opacity:0}],{duration:250,fill:"forwards"});timer=window.setTimeout(finish,250); }
+        } else {
+            if (used==="double") tile.value*=2;
+            else if(other) { const row=tile.row,col=tile.col;tile.row=other.row;tile.col=other.col;other.row=row;other.col=col; }
+            status.textContent="Power-up gebruikt!";
+            render(new Set([id]));
+        }
+    }
     let best = Math.max(0, Number(get("som2048Best")) || 0);
     const nodes = new Map<number, HTMLElement>();
     const colors = ["#e8f2fc","#d0e7fc","#a8d4fa","#79baf3","#4299e6","#1976c9","#0960a9","#07518d","#124474","#233c77","#4b3b8c"];
@@ -68,6 +125,7 @@ export function startSom2048() {
             if (!node) {
                 node = document.createElement("div");
                 node.className = "s-tile s-new";
+                node.addEventListener("click",()=>usePower(tile.id));
                 nodes.set(tile.id,node);
                 board.append(node);
             } else node.className = "s-tile" + (merged.has(tile.id)?" s-merged":"");
@@ -77,19 +135,24 @@ export function startSom2048() {
             node.style.background = colors[Math.min(level,colors.length-1)];
             node.style.color = level>=4?"#fff":"#18334b";
         }
+        if (scoreEl.textContent !== String(score) && !reduced) scoreEl.animate([{transform:"scale(1.18)"},{transform:"scale(1)"}],{duration:230});
         scoreEl.textContent = String(score);
         if (score>best) { best=score; set("som2048Best",best); }
         bestEl.textContent = String(best);
         if (!won && tiles.some(t=>t.value>=2048)) { won=true; status.textContent="2048 bereikt! Je kunt verder spelen."; }
-        if (tiles.length===16 && !tiles.some(t=>tiles.some(u=>u.value===t.value && Math.abs(u.row-t.row)+Math.abs(u.col-t.col)===1))) status.textContent="Geen zetten meer. Probeer een nieuw spel!";
+        if (tiles.length===16 && !tiles.some(t=>tiles.some(u=>u.value===t.value && Math.abs(u.row-t.row)+Math.abs(u.col-t.col)===1))) status.textContent="Geen zetten meer. Gebruik een beschikbare hulp of begin opnieuw.";
+        controls();
     }
     function reset() {
         window.clearTimeout(timer);
         busy=false; won=false; score=0; tiles=[]; status.textContent="";
+        previous=null; revertLeft=true; selecting=false; picked=null;
+        const powers:Power[]=["remove","double","swap"];
+        power=Math.random()<.75?powers[Math.floor(Math.random()*powers.length)]:null;
         spawn(); spawn(); render();
     }
     function move(direction: Direction) {
-        if (busy) return;
+        if (busy || selecting) return;
         const next: Tile[] = [], merged = new Set<number>();
         const destinations = new Map<number,Tile>();
         let gained=0, changed=false;
@@ -112,9 +175,9 @@ export function startSom2048() {
             }
         }
         if(!changed) return;
-        busy=true;
+        snapshot(); busy=true; controls();
         for(const [id,target] of destinations) { const node=nodes.get(id); if(node) position(node,target.row,target.col); }
-        const finish=()=>{ tiles=next; score+=gained; spawn(); render(merged); busy=false; };
+        const finish=()=>{ tiles=next; score+=gained; spawn(); busy=false; render(merged); };
         if(reduced) finish(); else timer=window.setTimeout(finish,140);
     }
     dialog.querySelector(".s-reset")?.addEventListener("click",reset);
@@ -122,12 +185,13 @@ export function startSom2048() {
     dialog.addEventListener("close",()=>{ listeners.abort(); window.clearTimeout(timer); dialog.remove(); },{once:true});
     const keys: Record<string,Direction>={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down",a:"left",d:"right",w:"up",s:"down"};
     window.addEventListener("keydown",event=>{
+        if(typeof event.key!=="string") return;
         const direction=keys[event.key]||keys[event.key.toLowerCase()];
         if(!direction||!dialog.open||event.ctrlKey||event.metaKey||event.altKey) return;
         event.preventDefault(); event.stopPropagation(); move(direction);
     },{signal:listeners.signal,capture:true});
     let start: {x:number;y:number;id:number}|null=null;
-    board.addEventListener("pointerdown",event=>{ start={x:event.clientX,y:event.clientY,id:event.pointerId}; board.setPointerCapture(event.pointerId); });
+    board.addEventListener("pointerdown",event=>{ if(selecting)return; start={x:event.clientX,y:event.clientY,id:event.pointerId}; board.setPointerCapture(event.pointerId); });
     board.addEventListener("pointercancel",()=>{start=null;});
     board.addEventListener("pointerup",event=>{
         if(!start||start.id!==event.pointerId)return;
