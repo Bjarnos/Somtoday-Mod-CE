@@ -231,7 +231,20 @@ export function insertModSettingLink() {
             const panel = document.createElement("section");
             panel.id = "mod-discord-panel";
             panel.style.cssText = "position:absolute;inset:0;z-index:2;overflow:auto;padding:28px;box-sizing:border-box;background:var(--bg-elevated-none,#fff);color:var(--fg-on-neutral-none,#18334b)";
-            panel.innerHTML = `<div style="max-width:640px;margin:0 auto"><div style="display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border-neutral-normal,#d8dfe6);padding-bottom:16px">${discordIcon()}<h2 style="margin:0">Discord</h2></div><h3 style="margin-top:24px">Word lid van onze community</h3><p style="line-height:1.6">Join de Somtoday Mod CE Discord-server voor het laatste nieuws, updates, hulp en contact met de developers.</p><a href="${discordInvite}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;background:#5865f2;color:white;border-radius:8px;padding:12px 20px;text-decoration:none;font-weight:600">${discordIcon()} Join de Discord-server</a><p style="font-size:12px;opacity:.8;margin-top:16px">Je wordt doorgestuurd naar Discord, een externe dienst. Deel geen persoonlijke gegevens of schoolgegevens.</p></div>`;
+            panel.innerHTML = `<style>
+#mod-discord-panel .dc-wrap{max-width:850px;margin:12px auto}
+#mod-discord-panel .dc-hero{position:relative;overflow:hidden;border-radius:18px;padding:32px;background:linear-gradient(125deg,#23243c,#353a80 65%,#5865f2);color:#fff}
+#mod-discord-panel .dc-hero:after{content:"";position:absolute;width:260px;height:260px;border:35px solid #ffffff0b;border-radius:50%;right:-65px;top:-95px;pointer-events:none}
+#mod-discord-panel .dc-logo img{width:64px!important;height:64px!important}
+#mod-discord-panel .dc-join{display:inline-flex;align-items:center;gap:10px;background:#5865f2;color:#fff;padding:13px 22px;border-radius:9px;text-decoration:none;font-weight:600;transition:background .2s,transform .2s}
+#mod-discord-panel .dc-join:hover{background:#4752c4;transform:translateY(-2px)}
+#mod-discord-panel .dc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+#mod-discord-panel .dc-card{border:1px solid var(--border-neutral-normal,#d8dfe6);border-radius:12px;padding:18px;background:var(--bg-elevated-none,#fff)}
+#mod-discord-panel .dc-card svg{color:#5865f2;width:26px;height:26px;margin-bottom:12px}
+#mod-discord-panel .dc-card p{font-size:13px;line-height:1.5;margin:8px 0 0}
+#mod-discord-panel .dc-note{border-radius:10px;background:var(--bg-primary-weakest,#edf0ff);padding:14px;font-size:12px;line-height:1.6}
+@media(prefers-reduced-motion:reduce){#mod-discord-panel .dc-join{transition:none;transform:none}}
+</style><div class="dc-wrap"><div class="dc-hero"><div class="dc-logo">${discordIcon()}</div><p style="font-size:12px;letter-spacing:1px;margin:16px 0 6px">SOMTODAY MOD CE</p><h2 style="font-size:28px;color:white;margin:0 0 12px">Onze Discord-community</h2><p style="max-width:480px;line-height:1.6;color:#e3e5ff">Blijf op de hoogte van de laatste ontwikkelingen, praat met de developers en denk mee over de toekomst van de mod.</p><a class="dc-join" href="${discordInvite}" target="_blank" rel="noopener noreferrer">${discordIcon()} Join de Discord-server ↗</a></div><div class="dc-grid">${[{title:"Nieuws & updates",desc:"Volg nieuwe versies en aankondigingen.",path:"M3 11v2h4l10 5V6L7 11H3zm4 2 2 6h3l-2-5"},{title:"Hulp & support",desc:"Stel vragen en meld problemen met de mod.",path:"M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"},{title:"Ideeën & feedback",desc:"Deel suggesties voor nieuwe functies.",path:"M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0l-1 2H9z"}].map(item=>'<div class="dc-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="'+item.path+'"/></svg><strong>'+item.title+'</strong><p>'+item.desc+'</p></div>').join("")}</div><div class="dc-note"><strong>Externe website</strong><br>Je wordt doorgestuurd naar Discord. Deel geen persoonlijke gegevens of schoolgegevens.</div></div>`;
             (host as HTMLElement).style.position = "relative";
             host.append(panel);
         });
