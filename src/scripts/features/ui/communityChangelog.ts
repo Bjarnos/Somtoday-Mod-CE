@@ -27,6 +27,9 @@ const icons: Record<string, string> = {
     folder: '<path d="M3 5h7l2 3h9v12H3z"/><path d="M3 11h18"/>',
     gamepad:
         '<path d="M7 7h10c3 0 4 3 5 8l.5 2a2 2 0 0 1-3.5 2L15 15H9l-4 4a2 2 0 0 1-3.5-2L2 15c1-5 2-8 5-8Z"/><path d="M7 10v5m-2.5-2.5h5m7-1h.01m3 2h.01"/>',
+    som2048:
+        '<rect x="3" y="3" width="8" height="8" rx="2" fill="currentColor" fill-opacity=".22"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="m17 12.8 1.25 2.95L21.2 17l-2.95 1.25L17 21.2l-1.25-2.95L12.8 17l2.95-1.25Z" fill="currentColor" stroke="none"/>',
+    dock: '<rect x="2.5" y="3.5" width="19" height="17" rx="3"/><path d="M6.5 8h7M6.5 11h4"/><rect x="6" y="14.5" width="12" height="3" rx="1.5" fill="currentColor" stroke="none"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
     settings: '<path d="M4 20 10 4h4l6 16M7 14h10M15 4l4 4m0-4-4 4"/>',
 

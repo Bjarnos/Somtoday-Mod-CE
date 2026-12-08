@@ -1041,7 +1041,10 @@ function updatePageOffset(tab: HTMLElement) {
             }
         }
     } else if (layout === 6) {
-        top = Math.ceil(document.querySelector("sl-header")?.getBoundingClientRect().height || 64);
+        top = Math.ceil(
+            document.querySelector("sl-header")?.getBoundingClientRect()
+                .height || 64,
+        );
     } else {
         const tabRect = tab.getBoundingClientRect();
         const navigation = tab.closest<HTMLElement>(

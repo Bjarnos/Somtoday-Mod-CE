@@ -1,7 +1,7 @@
-import { somDock } from "./somDock";
 import { get } from "../../save_version_management";
 import { BOOL_INDEX, cn, n, safeDataUrl, tn } from "../../shorthand_functions";
 import { getGoogleFontsUrl } from "./fonts";
+import { somDock } from "./somDock";
 import { highLightColor, menuColor, updateMenuColors } from "./themeManager";
 
 // Apply style
@@ -198,7 +198,10 @@ export function style() {
         );
     }
     // Position menu relatively
-    if (get("layout") != 6 && get("bools").charAt(BOOL_INDEX.MENU_ALWAYS_SHOW) == "0") {
+    if (
+        get("layout") != 6 &&
+        get("bools").charAt(BOOL_INDEX.MENU_ALWAYS_SHOW) == "0"
+    ) {
         tn("head", 0).insertAdjacentHTML(
             "beforeend",
             `<style class="mod-style">

@@ -1431,10 +1431,13 @@ sl-account-modal
     flex: 0 0 14px;
     width: 14px;
     height: 14px;
-    opacity: .8;
+    opacity: 0.8;
     pointer-events: none;
 }
-#mod-setting-panel .mod-settings-navigation button.active .mod-settings-nav-icon {
+#mod-setting-panel
+    .mod-settings-navigation
+    button.active
+    .mod-settings-nav-icon {
     opacity: 1;
 }
 #mod-setting-panel .mod-settings-navigation button span {

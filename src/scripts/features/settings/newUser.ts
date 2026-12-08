@@ -8,7 +8,12 @@ import {
 } from "../../save_version_management";
 import { cn, execute, id, n, tn, tryRemove } from "../../shorthand_functions";
 import { reset } from "./backup";
-import { closeSettings, discordIcon, discordInvite, openSettings } from "./modal";
+import {
+    closeSettings,
+    discordIcon,
+    discordInvite,
+    openSettings,
+} from "./modal";
 
 export function checkNewUser() {
     if (
@@ -215,22 +220,33 @@ export function insertModSettingLink() {
             .appendChild(modbtn);
         const discordTab = modbtn.cloneNode(true) as HTMLElement;
         discordTab.id = "mod-discord-tab";
-        discordTab.getElementsByTagName("span")[0].textContent = "Discord";
+        discordTab.getElementsByTagName("span")[0].textContent = "Mod Discord";
         discordTab.getElementsByTagName("i")[0].style.background = "#5865f222";
-        discordTab.getElementsByTagName("i")[0].innerHTML = discordIcon();
+        // Match the 16px gear icon of the Mod-instellingen tab; the 2px bottom
+        // padding copied from that tab is only there to center the gear.
+        discordTab.getElementsByTagName("i")[0].style.paddingBottom = "";
+        // Same structure as Somtoday's own tab icons (<div><svg display="block">):
+        // an inline <img> would size the icon circle to the text line height.
+        discordTab.getElementsByTagName("i")[0].innerHTML =
+            `<div>${discordIcon(16).replace('style="', 'style="display:block;')}</div>`;
         modbtn.after(discordTab);
         discordTab.addEventListener("click", () => {
             closeSettings(discordTab);
             const modal = document.querySelector("sl-account-modal");
             const host = modal?.querySelector(".content")?.firstElementChild;
             if (!host) return;
-            modal?.querySelectorAll("sl-account-modal-tab.active").forEach(tab => tab.classList.remove("active"));
+            modal
+                ?.querySelectorAll("sl-account-modal-tab.active")
+                .forEach((tab) => {
+                    tab.classList.remove("active");
+                });
             discordTab.classList.add("active");
             const native = host.firstElementChild as HTMLElement | null;
             if (native) native.inert = true;
             const panel = document.createElement("section");
             panel.id = "mod-discord-panel";
-            panel.style.cssText = "position:absolute;inset:0;z-index:2;overflow:auto;padding:28px;box-sizing:border-box;background:var(--bg-elevated-none,#fff);color:var(--fg-on-neutral-none,#18334b)";
+            panel.style.cssText =
+                "position:absolute;inset:0;z-index:2;overflow:auto;padding:28px;box-sizing:border-box;background:var(--bg-elevated-none,#fff);color:var(--fg-on-neutral-none,#18334b)";
             panel.innerHTML = `<style>
 sl-account-modal:has(#mod-discord-panel) footer,sl-account-modal:has(#mod-discord-panel) sl-account-modal-footer,sl-account-modal:has(#mod-discord-panel) .footer{display:none!important}
 #mod-discord-panel .dc-wrap{max-width:850px;margin:12px auto}
@@ -241,28 +257,54 @@ sl-account-modal:has(#mod-discord-panel) footer,sl-account-modal:has(#mod-discor
 #mod-discord-panel .dc-join:hover{background:#4752c4;transform:translateY(-2px)}
 #mod-discord-panel .dc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
 #mod-discord-panel .dc-card{border:1px solid var(--border-neutral-normal,#d8dfe6);border-radius:12px;padding:18px;background:var(--bg-elevated-none,#fff)}
-#mod-discord-panel .dc-card svg{color:#5865f2;width:26px;height:26px;margin-bottom:12px}
+#mod-discord-panel .dc-card-head{display:flex;align-items:center;gap:10px}
+#mod-discord-panel .dc-card svg{flex:0 0 26px;color:#5865f2;width:26px;height:26px}
 #mod-discord-panel .dc-card p{font-size:13px;line-height:1.5;margin:8px 0 0}
 #mod-discord-panel .dc-note{border-radius:10px;background:var(--bg-primary-weakest,#edf0ff);padding:14px;font-size:12px;line-height:1.6}
 @media(prefers-reduced-motion:reduce){#mod-discord-panel .dc-join{transition:none;transform:none}}
-</style><div class="dc-wrap"><div class="dc-hero"><div class="dc-logo">${discordIcon()}</div><p style="font-size:12px;letter-spacing:1px;margin:16px 0 6px">SOMTODAY MOD CE</p><h2 style="font-size:28px;color:white;margin:0 0 12px">Onze Discord-community</h2><p style="max-width:480px;line-height:1.6;color:#e3e5ff">Blijf op de hoogte van de laatste ontwikkelingen, praat met de developers en denk mee over de toekomst van de mod.</p><a class="dc-join" href="${discordInvite}" target="_blank" rel="noopener noreferrer">${discordIcon()} Join de Discord-server ↗</a></div><div class="dc-grid">${[{title:"Nieuws & updates",desc:"Volg nieuwe versies en aankondigingen.",path:"M3 11v2h4l10 5V6L7 11H3zm4 2 2 6h3l-2-5"},{title:"Hulp & support",desc:"Stel vragen en meld problemen met de mod.",path:"M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"},{title:"Ideeën & feedback",desc:"Deel suggesties voor nieuwe functies.",path:"M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0l-1 2H9z"}].map(item=>'<div class="dc-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="'+item.path+'"/></svg><strong>'+item.title+'</strong><p>'+item.desc+'</p></div>').join("")}</div><div class="dc-note"><strong>Externe website</strong><br>Je wordt doorgestuurd naar Discord. Deel geen persoonlijke gegevens of schoolgegevens.</div></div>`;
+</style><div class="dc-wrap"><div class="dc-hero"><div class="dc-logo">${discordIcon()}</div><p style="font-size:12px;letter-spacing:1px;margin:16px 0 6px">SOMTODAY MOD CE</p><h2 style="font-size:28px;color:white;margin:0 0 12px">Onze Discord-community</h2><p style="max-width:480px;line-height:1.6;color:#e3e5ff">Blijf op de hoogte van de laatste ontwikkelingen, praat met de developers en denk mee over de toekomst van de mod.</p><a class="dc-join" href="${discordInvite}" target="_blank" rel="noopener noreferrer">${discordIcon()} Join de Discord-server ↗</a></div><div class="dc-grid">${[
+                {
+                    title: "Nieuws & updates",
+                    desc: "Volg nieuwe versies en aankondigingen.",
+                    path: "M3 10.5A1.5 1.5 0 0 1 4.5 9H8l7-4.5v15L8 15H4.5A1.5 1.5 0 0 1 3 13.5ZM8 9v6m0 0 1.6 4.6a1 1 0 0 0 .95.65h1.2a.8.8 0 0 0 .75-1.07L11.2 15.9M18.5 9.5a3.5 3.5 0 0 1 0 5M20.8 7a7 7 0 0 1 0 10",
+                },
+                {
+                    title: "Hulp & support",
+                    desc: "Stel vragen en meld problemen met de mod.",
+                    path: "M4 4h16v12H9l-5 4zM8 9h8m-8 3h5",
+                },
+                {
+                    title: "Ideeën & feedback",
+                    desc: "Deel suggesties voor nieuwe functies.",
+                    path: "M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0l-1 2H9z",
+                },
+            ]
+                .map(
+                    (item) =>
+                        '<div class="dc-card"><div class="dc-card-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+                        item.path +
+                        '"/></svg><strong>' +
+                        item.title +
+                        "</strong></div><p>" +
+                        item.desc +
+                        "</p></div>",
+                )
+                .join(
+                    "",
+                )}</div><div class="dc-note"><strong>Externe website</strong><br>Je wordt doorgestuurd naar Discord. Deel nooit persoonlijke gegevens of schoolgegevens.</div></div>`;
             (host as HTMLElement).style.position = "relative";
             host.append(panel);
-            const footerButton = Array.from(modal?.querySelectorAll<HTMLElement>("button,hmy-button") ?? []).find(button => button.textContent?.trim() === "Aan de slag");
+            const footerButton = Array.from(
+                modal?.querySelectorAll<HTMLElement>("button,hmy-button") ?? [],
+            ).find((button) => button.textContent?.trim() === "Aan de slag");
             if (footerButton) {
                 const marker = document.createElement("style");
                 footerButton.classList.add("mod-discord-native-action");
-                marker.textContent = "sl-account-modal:has(#mod-discord-panel) .mod-discord-native-action{display:none!important}";
+                marker.textContent =
+                    "sl-account-modal:has(#mod-discord-panel) .mod-discord-native-action{display:none!important}";
                 panel.append(marker);
             }
         });
-        for (const element of tn("sl-account-modal-tab")) {
-            if (element.id !== "mod-setting-button" && element.id !== "mod-discord-tab") {
-                element.addEventListener("click", () => {
-                    closeSettings(element);
-                });
-            }
-        }
         setTimeout(() => {
             // Save username and birthday
             if (
