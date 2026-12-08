@@ -45,9 +45,69 @@ import {
 
 export const discordInvite = "https://discord.gg/FmwAYCBaDW";
 
-export function discordIcon() {
-    return `<img src="${window.getResource("discord.png")}" alt="" style="width:20px;height:20px;object-fit:contain">`;
+export function discordIcon(size = 20) {
+    return `<img src="${window.getResource("discord.png")}" alt="" style="width:${size}px;height:${size}px;object-fit:contain">`;
 }
+
+// Show a mod title in the settings panel header without touching Angular's own
+// title node, so Somtoday can keep updating it when a native tab is selected.
+// Pass null to remove the override and show the native title again.
+function setPanelTitle(text: string | null) {
+    const header = tn("sl-account-modal-header", 1) as HTMLElement | undefined;
+    const title = header?.querySelector<HTMLElement>(
+        ".title:not(.mod-title-override)",
+    );
+    if (!header || !title) return;
+    let override = header.querySelector<HTMLElement>(".mod-title-override");
+    if (text === null) {
+        override?.remove();
+        title.style.removeProperty("display");
+        return;
+    }
+    if (!override) {
+        override = document.createElement(title.tagName);
+        override.className = `${title.className} mod-title-override`;
+        title.after(override);
+    }
+    override.textContent = text;
+    title.style.display = "none";
+}
+
+// Close mod panels whenever a native settings tab is clicked. Delegated on the
+// document (capture phase) so it also covers tabs Angular re-renders later.
+document.addEventListener(
+    "click",
+    (event) => {
+        if (!event.isTrusted) return;
+        const tab = (event.target as Element | null)?.closest?.(
+            "sl-account-modal-tab",
+        ) as HTMLElement | null;
+        if (
+            !tab ||
+            tab.id === "mod-setting-button" ||
+            tab.id === "mod-discord-tab"
+        )
+            return;
+        if (
+            !id("mod-setting-panel") &&
+            !id("mod-discord-panel") &&
+            !document.querySelector(".mod-title-override")
+        )
+            return;
+        closeSettings(tab);
+        // Angular keeps its own "selected tab" state; if the clicked tab was
+        // already selected there, it won't re-add the active class we removed.
+        setTimeout(() => {
+            const nav = tab.parentElement;
+            if (
+                tab.isConnected &&
+                !nav?.querySelector("sl-account-modal-tab.active")
+            )
+                tab.classList.add("active");
+        }, 0);
+    },
+    true,
+);
 
 export function openSettings() {
     document.getElementById("mod-discord-panel")?.remove();
@@ -62,24 +122,7 @@ export function openSettings() {
     if (tn("sl-account-modal", 0)) {
         setTimeout(() => {
             // Set modsettings text
-            if (
-                tn("sl-account-modal-header", 1)?.getElementsByClassName(
-                    "title ng-star-inserted",
-                )[0]
-            ) {
-                tn("sl-account-modal-header", 1).getElementsByClassName(
-                    "title ng-star-inserted",
-                )[0].dataset.originalText = tn(
-                    "sl-account-modal-header",
-                    1,
-                ).getElementsByClassName("title ng-star-inserted")[0].innerHTML;
-                setHTML(
-                    tn("sl-account-modal-header", 1).getElementsByClassName(
-                        "title ng-star-inserted",
-                    )[0],
-                    "Mod-instellingen",
-                );
-            }
+            setPanelTitle("Mod-instellingen");
             // Make opening modsettings multiple times work
             if (
                 document.documentElement.clientWidth <= 767 &&
@@ -473,13 +516,57 @@ export function openSettings() {
             "{{dock_settings}}":
                 '<section id="mod-dock-settings" style="display:none"><style>#mod-dock-settings .dock-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 4px}#mod-dock-settings .dock-heading h3{margin:0}#mod-dock-reset{display:inline-flex!important;align-items:center;gap:6px;float:none!important;width:auto!important;padding:8px 12px!important;border:0!important;border-radius:6px!important;background:var(--bg-primary-weakest,#e5f3ff)!important;color:var(--fg-on-primary-weakest,#003466)!important;font:var(--body-content-small-semi,600 14px/1.4 Open Sans)!important;cursor:pointer;transition:filter .2s,transform .2s}#mod-dock-reset:hover{filter:brightness(.94)}#mod-dock-reset:active{transform:scale(.97)}#mod-dock-visibility{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:4px 0 16px}#mod-dock-visibility .dock-page-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;border-bottom:var(--thinnest-solid-neutral-normal,1px solid #d0d6dc);font:var(--body-content-small-semi,600 14px/1.4 Open Sans)}#mod-dock-visibility .switch{position:relative!important;display:inline-block!important;float:none!important;margin:0!important;flex:0 0 44px;width:44px!important;height:24px!important}#mod-dock-visibility .switch input{position:absolute!important;opacity:0!important;width:100%!important;height:100%!important;margin:0!important;cursor:pointer}#mod-dock-visibility .dock-toggle-track{position:absolute;inset:0;border-radius:20px;background:var(--bg-primary-weakest,#cce5fa);pointer-events:none;transition:background .2s}#mod-dock-visibility .dock-toggle-track:before{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}#mod-dock-visibility input:checked + .dock-toggle-track{background:var(--action-primary-normal,#0068cc)}#mod-dock-visibility input:checked + .dock-toggle-track:before{transform:translateX(20px)}#mod-dock-visibility .switch:focus-within{outline:2px solid var(--action-primary-normal);outline-offset:3px;border-radius:20px}@media(max-width:520px){#mod-dock-visibility{grid-template-columns:1fr}#mod-dock-settings .dock-heading{flex-wrap:wrap}}</style><div class="dock-heading"><h3>SomDock instellingen</h3><button type="button" id="mod-dock-reset">Herstellen</button></div><p>Deze instellingen gelden alleen voor SomDock.</p><div id="mod-dock-preview"></div><h3 style="margin:14px 0 4px">Zichtbare pagina’s</h3><div id="mod-dock-visibility"></div>' +
                 addSlider("Icoongrootte", "dockSize", 36, 64, "px", 48) +
-                addSlider("Ondoorzichtigheid", "dockOpacity", 40, 100, "%", 95) +
-                addSetting("Volledige taakbalk", "Gebruik de volledige breedte in plaats van een zwevende dock.", "dockFull", "checkbox", false) +
-                addSetting("Paginanamen", "Toon namen onder de iconen.", "dockLabels", "checkbox", false) +
-                addSetting("Glaseffect", "Vervaag de achtergrond achter de dock.", "dockGlass", "checkbox", true) +
-                addSetting("Automatisch verbergen", "Beweeg naar de onderkant om de dock te openen.", "dockAutoHide", "checkbox", false) +
-                addSetting("Vastgezette Apps", "Toon vastgezette Apps ook in de dock.", "dockApps", "checkbox", false) +
-                addSetting("Iconen verslepen", "Versleep navigatie-iconen om de volgorde te wijzigen.", "dockReorder", "checkbox", false) + "</section>",
+                addSlider(
+                    "Ondoorzichtigheid",
+                    "dockOpacity",
+                    40,
+                    100,
+                    "%",
+                    95,
+                ) +
+                addSetting(
+                    "Volledige taakbalk",
+                    "Gebruik de volledige breedte in plaats van een zwevende dock.",
+                    "dockFull",
+                    "checkbox",
+                    false,
+                ) +
+                addSetting(
+                    "Paginanamen",
+                    "Toon namen onder de iconen.",
+                    "dockLabels",
+                    "checkbox",
+                    false,
+                ) +
+                addSetting(
+                    "Glaseffect",
+                    "Vervaag de achtergrond achter de dock.",
+                    "dockGlass",
+                    "checkbox",
+                    true,
+                ) +
+                addSetting(
+                    "Automatisch verbergen",
+                    "Beweeg naar de onderkant om de dock te openen.",
+                    "dockAutoHide",
+                    "checkbox",
+                    false,
+                ) +
+                addSetting(
+                    "Vastgezette Apps",
+                    "Toon vastgezette Apps ook in de dock.",
+                    "dockApps",
+                    "checkbox",
+                    false,
+                ) +
+                addSetting(
+                    "Iconen verslepen",
+                    "Versleep navigatie-iconen om de volgorde te wijzigen.",
+                    "dockReorder",
+                    "checkbox",
+                    false,
+                ) +
+                "</section>",
             "{{glass_text_setting}}": addSetting(
                 "Glass-tekststijl",
                 "Geef tekst een glazen reflectie (kan lag veroorzaken).",
@@ -884,7 +971,11 @@ export function openSettings() {
             .getElementById("mod-view-changelog")
             ?.addEventListener("click", () => showChangelog(true));
 
-        document.getElementById("mod-join-discord")?.addEventListener("click", () => window.open(discordInvite, "_blank", "noopener,noreferrer"));
+        document
+            .getElementById("mod-join-discord")
+            ?.addEventListener("click", () =>
+                window.open(discordInvite, "_blank", "noopener,noreferrer"),
+            );
 
         // Import/export settings
         if (
@@ -1445,16 +1536,24 @@ export function openSettings() {
                 about: "Over de mod",
             };
             const categoryIcons: Record<string, string> = {
-                "Uiterlijk": '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 3a9 9 0 0 1 0 18" fill="currentColor"/>',
-                "Navigatie": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M8 17.5h8"/>',
-                "Profiel en personalisatie": '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
-                "Startpagina": '<path d="m3 10 9-7 9 7v11H3zM9 21v-7h6v7"/>',
-                "Rooster": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
-                "Cijfers": '<path d="M4 20V12m8 8V4m8 16V8"/>',
-                "Studiewijzer en afwezigheid": '<path d="M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15"/>',
-                "Overige instellingen": '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>',
-                "Browser en autologin": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.5h.01M9 6.5h.01"/>',
-                "Over de mod": '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+                Uiterlijk:
+                    '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 3a9 9 0 0 1 0 18" fill="currentColor"/>',
+                Navigatie:
+                    '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M8 17.5h8"/>',
+                "Profiel en personalisatie":
+                    '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+                Startpagina: '<path d="m3 10 9-7 9 7v11H3zM9 21v-7h6v7"/>',
+                Rooster:
+                    '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+                Cijfers: '<path d="M4 20V12m8 8V4m8 16V8"/>',
+                "Studiewijzer en afwezigheid":
+                    '<path d="M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15"/>',
+                "Overige instellingen":
+                    '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>',
+                "Browser en autologin":
+                    '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.5h.01M9 6.5h.01"/>',
+                "Over de mod":
+                    '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
             };
             const grouped = new Map<string, HTMLElement>();
             const navigation = document.createElement("nav");
@@ -1512,7 +1611,10 @@ export function openSettings() {
                 button.type = "button";
                 const symbol = categoryIcons[name];
                 if (symbol) {
-                    button.innerHTML = '<svg class="mod-settings-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + symbol + '</svg>';
+                    button.innerHTML =
+                        '<svg class="mod-settings-nav-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                        symbol +
+                        "</svg>";
                 }
                 const label = document.createElement("span");
                 label.textContent = name;
@@ -1716,32 +1818,92 @@ export function openSettings() {
         const dockPreview = document.getElementById("mod-dock-preview");
         const dockVisibility = document.getElementById("mod-dock-visibility");
         if (dockPreview && dockVisibility) {
-            const names = Array.from(new Set(Array.from(document.querySelectorAll("sl-tab-bar sl-tab-item")).map(item => item.querySelector(".item span")?.textContent?.trim() || "").filter(Boolean)));
+            const names = Array.from(
+                new Set(
+                    Array.from(
+                        document.querySelectorAll("sl-tab-bar sl-tab-item"),
+                    )
+                        .map(
+                            (item) =>
+                                item
+                                    .querySelector(".item span")
+                                    ?.textContent?.trim() || "",
+                        )
+                        .filter(Boolean),
+                ),
+            );
             let hidden: string[] = [];
-            try { const saved = JSON.parse(get("dockHidden") || "[]"); if (Array.isArray(saved)) hidden = saved; } catch {}
-            const read = (key: string) => document.getElementById(key) as HTMLInputElement | null;
+            try {
+                const saved = JSON.parse(get("dockHidden") || "[]");
+                if (Array.isArray(saved)) hidden = saved;
+            } catch {}
+            const read = (key: string) =>
+                document.getElementById(key) as HTMLInputElement | null;
             const update = () => {
                 const size = Number(read("dockSize")?.value || 48);
                 const opacity = Number(read("dockOpacity")?.value || 95);
                 dockPreview.replaceChildren();
-                dockPreview.style.cssText = "display:flex;align-items:end;justify-content:center;min-height:110px;padding:12px;background:var(--bg-neutral-weakest);border-radius:12px;";
+                dockPreview.style.cssText =
+                    "display:flex;align-items:end;justify-content:center;min-height:110px;padding:12px;background:var(--bg-neutral-weakest);border-radius:12px;";
                 const bar = document.createElement("div");
-                bar.style.cssText = "display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;max-width:100%;flex-wrap:wrap;transition:all .2s;border:1px solid var(--border-neutral-normal);";
-                bar.style.width = read("dockFull")?.checked ? "100%" : "fit-content";
-                bar.style.borderRadius = read("dockFull")?.checked ? "4px" : "18px";
-                bar.style.background = "color-mix(in srgb,var(--bg-elevated-none,#fff) " + opacity + "%,transparent)";
-                bar.style.backdropFilter = read("dockGlass")?.checked ? "blur(12px)" : "none";
-                for (const name of (names.length ? names : ["Start","Rooster","Cijfers","Studiewijzer","Berichten","Apps"]).filter(n => !hidden.includes(n))) {
+                bar.style.cssText =
+                    "display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;max-width:100%;flex-wrap:wrap;transition:all .2s;border:1px solid var(--border-neutral-normal);";
+                bar.style.width = read("dockFull")?.checked
+                    ? "100%"
+                    : "fit-content";
+                bar.style.borderRadius = read("dockFull")?.checked
+                    ? "4px"
+                    : "18px";
+                bar.style.background =
+                    "color-mix(in srgb,var(--bg-elevated-none,#fff) " +
+                    opacity +
+                    "%,transparent)";
+                bar.style.backdropFilter = read("dockGlass")?.checked
+                    ? "blur(12px)"
+                    : "none";
+                for (const name of (names.length
+                    ? names
+                    : [
+                          "Start",
+                          "Rooster",
+                          "Cijfers",
+                          "Studiewijzer",
+                          "Berichten",
+                          "Apps",
+                      ]
+                ).filter((n) => !hidden.includes(n))) {
                     const tile = document.createElement("div");
-                    tile.style.cssText = "display:grid;place-items:center;gap:3px;padding:4px;border-radius:8px;background:var(--bg-primary-weakest);color:var(--fg-on-primary-weakest);transition:transform .2s;";
-                    tile.style.minWidth = Math.round(size*.65) + "px";
-                    tile.style.minHeight = Math.round(size*.65) + "px";
-                    const original = Array.from(document.querySelectorAll("sl-tab-bar sl-tab-item")).find(item => item.querySelector(".item span")?.textContent?.trim() === name);
-                    const svg = original?.querySelector("svg")?.cloneNode(true) as SVGElement | undefined;
-                    if (svg) { svg.setAttribute("width","22"); svg.setAttribute("height","22"); tile.append(svg); } else tile.textContent = name.slice(0,1);
-                    if (read("dockLabels")?.checked) { const label = document.createElement("small"); label.textContent = name; tile.append(label); }
-                    tile.onmouseenter = () => { tile.style.transform = "translateY(-5px) scale(1.1)"; };
-                    tile.onmouseleave = () => { tile.style.transform = ""; };
+                    tile.style.cssText =
+                        "display:grid;place-items:center;gap:3px;padding:4px;border-radius:8px;background:var(--bg-primary-weakest);color:var(--fg-on-primary-weakest);transition:transform .2s;";
+                    tile.style.minWidth = Math.round(size * 0.65) + "px";
+                    tile.style.minHeight = Math.round(size * 0.65) + "px";
+                    const original = Array.from(
+                        document.querySelectorAll("sl-tab-bar sl-tab-item"),
+                    ).find(
+                        (item) =>
+                            item
+                                .querySelector(".item span")
+                                ?.textContent?.trim() === name,
+                    );
+                    const svg = original
+                        ?.querySelector("svg")
+                        ?.cloneNode(true) as SVGElement | undefined;
+                    if (svg) {
+                        svg.setAttribute("width", "22");
+                        svg.setAttribute("height", "22");
+                        tile.append(svg);
+                    } else tile.textContent = name.slice(0, 1);
+                    if (read("dockLabels")?.checked) {
+                        const label = document.createElement("small");
+                        label.textContent = name;
+                        tile.append(label);
+                    }
+                    tile.onmouseenter = () => {
+                        tile.style.transform = "translateY(-5px) scale(1.1)";
+                    };
+                    tile.onmouseleave = () => {
+                        tile.style.transform = "";
+                    };
                     bar.append(tile);
                 }
                 dockPreview.append(bar);
@@ -1753,8 +1915,17 @@ export function openSettings() {
                 const label = document.createElement("label");
                 label.className = "switch";
                 const input = document.createElement("input");
-                input.type = "checkbox"; input.checked = !hidden.includes(name);
-                input.onchange = () => { hidden = hidden.filter(n => n !== name); if (!input.checked) hidden.push(name); if (hidden.length >= names.length) { hidden = hidden.filter(n => n !== name); input.checked = true; } update(); };
+                input.type = "checkbox";
+                input.checked = !hidden.includes(name);
+                input.onchange = () => {
+                    hidden = hidden.filter((n) => n !== name);
+                    if (!input.checked) hidden.push(name);
+                    if (hidden.length >= names.length) {
+                        hidden = hidden.filter((n) => n !== name);
+                        input.checked = true;
+                    }
+                    update();
+                };
                 input.setAttribute("aria-label", name + " weergeven");
                 const slider = document.createElement("div");
                 slider.className = "dock-toggle-track";
@@ -1764,15 +1935,49 @@ export function openSettings() {
                 row.append(title, label);
                 dockVisibility.append(row);
             }
-            for (const key of ["dockSize","dockOpacity","dockFull","dockLabels","dockGlass","dockAutoHide"]) read(key)?.addEventListener("input", update);
-            document.getElementById("mod-dock-reset")?.addEventListener("click", () => {
-                hidden = [];
-                dockPreview.dataset.resetOrder = "true";
-                for (const input of dockVisibility.querySelectorAll("input")) input.checked = true;
-                for (const key of ["dockFull","dockLabels","dockAutoHide","dockReorder","dockApps","dockGlass"]) { const input = read(key); if (input) input.checked = key === "dockGlass"; }
-                for (const [key,value] of [["dockSize","48"],["dockOpacity","95"]]) { const input = read(key); if (input) { input.value = value; input.dispatchEvent(new Event("input",{bubbles:true})); } }
-                update();
-            });
+            for (const key of [
+                "dockSize",
+                "dockOpacity",
+                "dockFull",
+                "dockLabels",
+                "dockGlass",
+                "dockAutoHide",
+            ])
+                read(key)?.addEventListener("input", update);
+            document
+                .getElementById("mod-dock-reset")
+                ?.addEventListener("click", () => {
+                    hidden = [];
+                    dockPreview.dataset.resetOrder = "true";
+                    for (const input of dockVisibility.querySelectorAll(
+                        "input",
+                    ))
+                        input.checked = true;
+                    for (const key of [
+                        "dockFull",
+                        "dockLabels",
+                        "dockAutoHide",
+                        "dockReorder",
+                        "dockApps",
+                        "dockGlass",
+                    ]) {
+                        const input = read(key);
+                        if (input) input.checked = key === "dockGlass";
+                    }
+                    for (const [key, value] of [
+                        ["dockSize", "48"],
+                        ["dockOpacity", "95"],
+                    ]) {
+                        const input = read(key);
+                        if (input) {
+                            input.value = value;
+                            input.dispatchEvent(
+                                new Event("input", { bubbles: true }),
+                            );
+                        }
+                    }
+                    update();
+                });
             update();
         }
         const dockSettings = document.getElementById("mod-dock-settings");
@@ -1781,7 +1986,10 @@ export function openSettings() {
             if (!dockSettings) return;
             dockAnimation?.cancel();
             const wasVisible = dockSettings.style.display !== "none";
-            if (!animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            if (
+                !animate ||
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ) {
                 dockSettings.style.display = show ? "block" : "none";
                 return;
             }
@@ -1789,11 +1997,28 @@ export function openSettings() {
             dockSettings.style.display = "block";
             const height = dockSettings.scrollHeight;
             dockAnimation = dockSettings.animate(
-                show ? [{height:"0px",opacity:0,overflow:"hidden"},{height:height+"px",opacity:1,overflow:"hidden"}] :
-                    [{height:height+"px",opacity:1,overflow:"hidden"},{height:"0px",opacity:0,overflow:"hidden"}],
-                {duration:260,easing:"cubic-bezier(.2,.8,.2,1)"}
+                show
+                    ? [
+                          { height: "0px", opacity: 0, overflow: "hidden" },
+                          {
+                              height: height + "px",
+                              opacity: 1,
+                              overflow: "hidden",
+                          },
+                      ]
+                    : [
+                          {
+                              height: height + "px",
+                              opacity: 1,
+                              overflow: "hidden",
+                          },
+                          { height: "0px", opacity: 0, overflow: "hidden" },
+                      ],
+                { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" },
             );
-            dockAnimation.onfinish = () => { dockSettings.style.display = show ? "block" : "none"; };
+            dockAnimation.onfinish = () => {
+                dockSettings.style.display = show ? "block" : "none";
+            };
         };
         showDockSettings(Number(get("layout")) === 6, false);
         // Add event listeners to make layout boxes work
@@ -2063,23 +2288,19 @@ export function openSettings() {
 export function closeSettings(element: any) {
     document.getElementById("mod-discord-panel")?.remove();
     document.getElementById("mod-discord-tab")?.classList.remove("active");
-    id("mod-setting-button").classList.remove("active");
+    id("mod-setting-button")?.classList.remove("active");
     tryRemove(id("mod-setting-panel"));
     if (tn("sl-account-modal", 0)) {
-        if (
-            tn("sl-account-modal-header", 1)?.getElementsByClassName(
-                "title ng-star-inserted",
-            )[0]
-        ) {
-            const title = tn(
-                "sl-account-modal-header",
-                1,
-            ).getElementsByClassName("title ng-star-inserted")[0];
-            title.innerHTML =
-                element?.getElementsByTagName("span")[0]?.innerHTML ??
-                title.dataset.originalText ??
-                title.innerHTML;
-        }
+        // Mod tabs (e.g. Mod Discord) show their own name; native tabs get
+        // Somtoday's own title back.
+        const isModTab =
+            element?.id === "mod-setting-button" ||
+            element?.id === "mod-discord-tab";
+        setPanelTitle(
+            isModTab
+                ? (element.getElementsByTagName("span")[0]?.textContent ?? null)
+                : null,
+        );
         if (tn("sl-account-modal", 0).getElementsByClassName("content")[0]) {
             if (
                 tn("sl-account-modal", 0).getElementsByClassName("content")[0]
@@ -2124,7 +2345,8 @@ async function save() {
     }
     set("nicknames", JSON.stringify(nicknames));
     const dockPreview = document.getElementById("mod-dock-preview");
-    if (dockPreview?.dataset.hidden) set("dockHidden", dockPreview.dataset.hidden);
+    if (dockPreview?.dataset.hidden)
+        set("dockHidden", dockPreview.dataset.hidden);
     if (dockPreview?.dataset.resetOrder === "true") set("dockOrder", "[]");
     // Save all form elements added with addSetting()
     resetFilesProcessed();
@@ -2180,7 +2402,16 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-countdown-setting-changed"),
             );
-        } else if (["dockFull", "dockLabels", "dockGlass", "dockAutoHide", "dockReorder", "dockApps"].includes(element.id)) {
+        } else if (
+            [
+                "dockFull",
+                "dockLabels",
+                "dockGlass",
+                "dockAutoHide",
+                "dockReorder",
+                "dockApps",
+            ].includes(element.id)
+        ) {
             set(element.id, element.checked);
         } else if (element.id === "glassTextEnabled") {
             set("glassTextEnabled", element.checked);

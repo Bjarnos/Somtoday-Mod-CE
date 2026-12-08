@@ -4,20 +4,20 @@
         "intro": "Bedankt dat je Somtoday Mod CE gebruikt!",
         "changes": [
             {
-                "icon": "gamepad",
+                "icon": "som2048",
                 "title": "Som2048 uitgebreid",
-                "description": "Je kunt nu één keer per potje je laatste zet ongedaan maken. Ook zijn er power-ups waarmee je blokjes kunt verwijderen, verdubbelen of omwisselen en zijn de animaties verbeterd.",
+                "description": "Je kunt nu één keer per potje je laatste zet ongedaan maken. Maak je voor het eerst een blokje van 128 of hoger, dan krijg je een power-up waarmee je blokjes kunt verwijderen, verdubbelen of omwisselen. Ook zijn de animaties verbeterd.",
                 "renewed": true
             },
             {
-                "icon": "settings",
+                "icon": "dock",
                 "title": "Nieuwe layout: SomDock",
                 "description": "Er is een nieuwe layout waarbij de menubalk onderaan je scherm staat. Je kunt zelf de iconen verplaatsen, Apps vastzetten en de grootte, kleuren en andere instellingen aanpassen."
             },
             {
                 "icon": "discord",
                 "title": "Onze Discord-server",
-                "description": "Volg het laatste nieuws, praat met de developers en deel je ideeën. Je vindt Discord nu ook bij de instellingen.",
+                "description": "Volg het laatste nieuws, praat met de developers en deel je ideeën. Je kunt de Discord ook vinden bij de instellingen.",
                 "discord": true
             }
         ]
