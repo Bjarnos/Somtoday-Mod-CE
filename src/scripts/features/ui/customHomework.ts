@@ -241,7 +241,7 @@ function customHomeworkInner(element: any, startIndex: any) {
             : element,
     );
     const inRoster = !!element.closest("sl-rooster-week-header");
-    const isWeek = !inRoster && !n(element.getElementsByClassName("header")[0]);
+    const isWeek = !inRoster && element.classList.contains("week");
     if (n(element.getElementsByClassName("mod-add-homework")[0])) {
         element.insertAdjacentHTML(
             "beforeend",
@@ -683,7 +683,7 @@ function customHomeworkInner(element: any, startIndex: any) {
                         .addEventListener("click", (e: Event) => {
                             updateIndex();
                             e.stopPropagation();
-                            const noMoving = element
+                            const noMoving = inRoster || element
                                 .getElementsByTagName(
                                     "sl-studiewijzer-items",
                                 )[0]
@@ -864,7 +864,7 @@ function integrateDayTasks(day: HTMLElement) {
     for (const card of day.querySelectorAll<HTMLElement>(
         ".mod-huiswerk:not(.mod-placeholder)",
     )) {
-        if (!store.contains(card)) store.append(card);
+        if (store.contains(card)) day.insertBefore(card, day.querySelector(".mod-add-homework"));
     }
     const label = day.querySelector<HTMLElement>(
         ".card.dagitems .content p.text",
@@ -881,8 +881,8 @@ function integrateDayTasks(day: HTMLElement) {
         label.dataset.modNativeTaskLabel = current;
     const match = label.dataset.modNativeTaskLabel?.match(/(\d+)\s*\/\s*(\d+)/);
     if (match) {
-        const cards = store.querySelectorAll(".mod-huiswerk");
-        const done = store.querySelectorAll(".mod-huiswerk-done").length;
+        const cards = day.querySelectorAll(".mod-huiswerk:not(.mod-placeholder)");
+        const done = day.querySelectorAll(".mod-huiswerk-done").length;
         const total = Number(match[2]) + cards.length;
         const next = `${Number(match[1]) + done}/${total}${total === 1 ? " taak" : " taken"}`;
         label.dataset.modTaskLabel = next;
@@ -936,13 +936,14 @@ function syncNativeTaskPanel() {
     );
     if (previous && previous.parentElement !== panel) panel.append(previous);
     let list = panel.querySelector<HTMLElement>(".mod-native-day-tasks");
-    const newList = !list && store.childElementCount > 0;
+    const cards = Array.from(activeTaskDay.querySelectorAll<HTMLElement>(".mod-huiswerk:not(.mod-placeholder)"));
+    const newList = !list && cards.length > 0;
     if (newList) {
         list = document.createElement("div");
         list.className = "mod-native-day-tasks";
     }
     if (!list) return;
-    for (const card of Array.from(store.children)) {
+    for (const card of cards) {
         const copy = card.cloneNode(true) as HTMLElement;
         const key = card.className
             .split(" ")
@@ -1002,6 +1003,6 @@ function syncNativeTaskPanel() {
         const key = copy.className
             .split(" ")
             .find((name) => name.startsWith("mod-homework-"));
-        if (!key || !store.querySelector(`.${key}`)) copy.remove();
+        if (!key || !cards.some(card => card.classList.contains(key))) copy.remove();
     }
 }
