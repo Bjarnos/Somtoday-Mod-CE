@@ -402,6 +402,7 @@ export function stickyNotes() {
     if (
         enabled === false ||
         enabled === "false" ||
+        (!heading && !(document.querySelector("sl-rooster") && (get("stickyNotesOnRoster") === true || get("stickyNotesOnRoster") === "true"))) ||
         !root || !document.querySelector('sl-header') || location.pathname.startsWith('/error') ||
         document.documentElement.classList.contains("mod-apps-open")
     ) {
