@@ -20,6 +20,11 @@
                 "title": "Sticky Notes op Rooster",
                 "description": "Je kunt Sticky Notes nu ook op de roosterpagina gebruiken. Zet hiervoor de extra optie bij Sticky Notes aan in de Mod-instellingen. Deze staat standaard uit.",
                 "communitySuggestion": true
+            },
+            {
+                "icon": "spark",
+                "title": "Instellingen automatisch opslaan",
+                "description": "Schuifjes, tekstvelden, sliders en layoutkeuzes worden automatisch opgeslagen. Je hoeft hiervoor niet meer op Instellingen opslaan te klikken."
             }
         ]
     }
