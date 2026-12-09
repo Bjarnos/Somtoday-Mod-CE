@@ -147,25 +147,53 @@ function sync() {
         document.body.append(zone);
     } else if (!enabled("dockAutoHide"))
         document.getElementById("mod-dock-hover-zone")?.remove();
-    const header = selected.closest<HTMLElement>("sl-header");
-    const controls = header?.querySelector<HTMLElement>(":scope > div:first-of-type");
+    const header = selected.closest<HTMLElement>("sl-header") || document.querySelector<HTMLElement>("sl-header:has(.menu-avatar)");
     const moveControls = get("dockHeader") !== false && get("dockHeader") !== "false";
-    document.querySelectorAll(".mod-dock-header-source").forEach(node => {
-        if (node !== header || !moveControls) node.classList.remove("mod-dock-header-source");
-    });
+    const avatar = header?.querySelector<HTMLElement>(".menu-avatar");
+    const controls = avatar?.closest<HTMLElement>("sl-header > div") || header?.querySelector<HTMLElement>(":scope > div:first-of-type");
     let group = persistentBar.querySelector<HTMLElement>(".mod-dock-header-controls");
-    if (moveControls && header && controls && !controls.contains(selected) && controls.querySelector("button,i,.menu-avatar,hmy-avatar")) {
+    if (moveControls && header && controls && !controls.contains(selected)) {
         if (!group) {
             group = document.createElement("div");
             group.className = "mod-dock-header-controls";
+            group.innerHTML = '<button type="button" class="mod-dock-menu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button type="button" class="mod-dock-profile" aria-label="Profiel" title="Profiel"></button>';
             persistentBar.prepend(group);
+            group.addEventListener("click", event => {
+                const button = (event.target as Element).closest("button");
+                if (!button) return;
+                revealDock();
+                const nativeHeader = document.querySelector<HTMLElement>(".mod-dock-header-source");
+                const nativeControls = nativeHeader?.querySelector<HTMLElement>(".mod-dock-native-controls");
+                const nativeAvatar = nativeHeader?.querySelector<HTMLElement>(".menu-avatar");
+                if (button.classList.contains("mod-dock-profile")) {
+                    (nativeAvatar?.querySelector<HTMLElement>("button") || nativeAvatar)?.click();
+                } else {
+                    const candidates = Array.from(nativeControls?.querySelectorAll<HTMLElement>("button,[role=button],i") || []);
+                    const menu = candidates.find(node => !nativeAvatar?.contains(node) && !node.contains(nativeAvatar || null));
+                    menu?.click();
+                }
+            });
         }
         header.classList.add("mod-dock-header-source");
         controls.classList.add("mod-dock-native-controls");
+        const profile = group.querySelector<HTMLElement>(".mod-dock-profile")!;
+        const image = avatar?.querySelector<HTMLImageElement>("img");
+        const initials = avatar?.textContent?.trim().slice(0,2) || "•";
+        const signature = image?.src || initials;
+        if (profile.dataset.avatar !== signature) {
+            profile.dataset.avatar = signature;
+            profile.textContent = initials;
+            if (image?.src) {
+                const copy = document.createElement("img");
+                copy.src = image.src;
+                copy.alt = "";
+                profile.replaceChildren(copy);
+            }
+        }
     } else {
         group?.remove();
         group = null;
-        header?.classList.remove("mod-dock-header-source");
+        document.querySelectorAll(".mod-dock-header-source,.mod-dock-native-controls").forEach(node => node.classList.remove("mod-dock-header-source","mod-dock-native-controls"));
     }
     const sourceItems = Array.from(
         selected.querySelectorAll<HTMLElement>("sl-tab-item"),
@@ -522,12 +550,15 @@ export function somDock() {
         html.mod-dock sl-header { overflow:visible !important; }
         html.mod-dock:has(.mod-dock-header-source) { --safe-area-inset-top:0px !important; }
         html.mod-dock .mod-dock-header-source { height:0!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important; }
-        html.mod-dock .mod-dock-header-controls {order:-9999;flex:0 0 94px;height:100%;border-right:1px solid color-mix(in srgb,var(--dock-ink) 35%,transparent);pointer-events:none}
-        html.mod-dock .mod-dock-header-source .mod-dock-native-controls {position:fixed!important;top:auto!important;left:var(--dock-controls-left)!important;bottom:${full ? 8 : 18}px!important;width:94px!important;height:${height - 16}px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;z-index:41!important;color:var(--dock-ink)!important;--action-neutral-normal:var(--dock-ink);background:transparent!important}
-        html.mod-dock .mod-dock-header-source .mod-dock-native-controls i {color:var(--dock-ink)!important;fill:var(--dock-ink)!important}
-        html.mod-dock .mod-dock-header-source .menu-avatar {position:relative!important;inset:auto!important}
+        html.mod-dock .mod-dock-header-controls {order:-9999;flex:0 0 auto;display:flex;align-items:center;gap:6px;height:100%;padding-right:10px;margin-right:4px;border-right:1px solid color-mix(in srgb,var(--dock-ink) 35%,transparent)}
+        html.mod-dock .mod-dock-header-controls button {width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--dock-ink);cursor:pointer;transition:transform .2s,background .2s}
+        html.mod-dock .mod-dock-header-controls button:hover {transform:translateY(-5px);background:var(--dock-hover)}
+        html.mod-dock .mod-dock-header-controls svg {width:24px;height:24px}
+        html.mod-dock .mod-dock-header-controls .mod-dock-profile {border-radius:50%;background:var(--dock-ink);color:var(--dock-surface);overflow:hidden;font-weight:600}
+        html.mod-dock .mod-dock-profile img {width:100%;height:100%;object-fit:cover}
+        html.mod-dock .mod-dock-header-source .mod-dock-native-controls {position:fixed!important;top:auto!important;left:var(--dock-controls-left)!important;bottom:${height + 12}px!important;opacity:0!important;pointer-events:none!important;height:1px!important;overflow:visible!important}
         html.mod-dock:has(.mod-dock-header-source) hmy-popup:has(sl-leerling-menu-acties) {position:fixed!important;top:auto!important;bottom:${height + 20}px!important;left:var(--dock-controls-left,20px)!important;right:auto!important;z-index:100!important}
-        ${hide ? `html.mod-dock:not(:has(.mod-dock-revealed)):not(:has(.mod-dock-native-controls:hover)):not(:has(hmy-popup sl-leerling-menu-acties)) .mod-dock-native-controls{visibility:hidden!important} html.mod-dock:has(.mod-dock-native-controls:hover) .mod-dock-bar,html.mod-dock:has(hmy-popup sl-leerling-menu-acties) .mod-dock-bar{transform:translateX(-50%)!important}` : ""}
+        html.mod-dock:has(hmy-popup sl-leerling-menu-acties) .mod-dock-bar{transform:translateX(-50%)!important}
         html.mod-dock .mod-dock-duplicate { display:none !important; }
         html.mod-dock .mod-dock-bar {
             position:fixed !important; top:auto !important; bottom:${full ? 0 : 10}px !important;
