@@ -17,6 +17,7 @@ import { gradeGraphs } from "./graphs";
 
 // Check if latest grades page or average grades page is open
 export function insertGradeDownloadButton() {
+    highlightPerfectGrades();
     if (
         (tn("sl-resultaat-item", 0) ||
             tn("sl-vakgemiddelde-item", 0) ||
@@ -88,6 +89,7 @@ export function insertGradeDownloadButton() {
 
 // Manage calculation tool and graph on subject grades page
 export function subjectGradesPage() {
+    highlightPerfectGrades();
     insertGradePrivacyButton();
     if (tn("sl-vakresultaten", 0)) {
         execute([insertCalculationTool]);
@@ -645,3 +647,35 @@ window.addEventListener(
     "somtoday-mod-grade-summary-setting-changed",
     updateGradeSummary,
 );
+
+function highlightPerfectGrades() {
+    if (!document.getElementById("mod-perfect-grade-style")) {
+        const style = document.createElement("style");
+        style.id = "mod-perfect-grade-style";
+        style.textContent = `
+            .mod-perfect-grade {
+                color: #b8860b !important;
+                font-weight: 750;
+                background-image: linear-gradient(110deg,#a66b00 15%,#d49a16 38%,#fff0a0 50%,#d49a16 62%,#a66b00 85%);
+                background-size: 250% 100%;
+                background-clip: text;
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                animation: mod-perfect-shine 3.5s ease-in-out infinite;
+            }
+            @keyframes mod-perfect-shine {
+                0%, 20% { background-position: 100% 50%; }
+                65%, 100% { background-position: 0% 50%; }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .mod-perfect-grade { animation: none; background-image: none; -webkit-text-fill-color: currentColor; }
+            }
+        `;
+        document.head.append(style);
+    }
+    document.querySelectorAll<HTMLElement>("sl-resultaat-item .cijfer, sl-vakgemiddelde-item .cijfer, sl-vakresultaten .cijfer, sl-examenresultaten .cijfer, sl-cijfer-overzicht .vak-row td:not(:first-child)").forEach(cell => {
+        const perfect = /^10(?:[,.]0+)?$/.test(cell.textContent?.trim() || "");
+        if (cell.classList.contains("mod-perfect-grade") !== perfect)
+            cell.classList.toggle("mod-perfect-grade", perfect);
+    });
+}
