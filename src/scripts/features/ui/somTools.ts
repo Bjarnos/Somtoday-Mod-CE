@@ -43,7 +43,9 @@ function calculate(input: string): string {
 }
 export function somTools(): void {
     const existing = document.getElementById("mod-som-tools");
-    if (get("somToolsEnabled") === false || location.pathname.startsWith("/error")) { if(existing) existing.hidden=true; document.documentElement.classList.remove("mod-tools-open"); return; }
+    const home = document.querySelector("sl-home, sl-start");
+    const roster = document.querySelector("sl-rooster") && (get("somToolsOnRoster") === true || get("somToolsOnRoster") === "true");
+    if (get("somToolsEnabled") === false || get("somToolsEnabled") === "false" || (!home && !roster) || location.pathname.startsWith("/error")) { if(existing) existing.hidden=true; document.documentElement.classList.remove("mod-tools-open"); return; }
     const { left, width } = homeWidgetPosition();
     if (existing) { existing.hidden=false; document.documentElement.classList.toggle("mod-tools-open",state.open); existing.style.left=left+"px"; existing.style.maxWidth=width+"px"; return; }
     if (ticker !== undefined) window.clearInterval(ticker);
