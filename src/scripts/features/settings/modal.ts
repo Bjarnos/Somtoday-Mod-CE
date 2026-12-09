@@ -693,14 +693,14 @@ export function openSettings() {
                     "stickyNotesEnabled",
                     "checkbox",
                     true,
-                ) +
+                ) + '<div id="stickyNotes-roster-options" style="padding-left:18px;display:none">' + addSetting("Ook tonen op Rooster", "Gebruik deze functie ook op de roosterpagina.", "stickyNotesOnRoster", "checkbox", false) + "</div>" +
                 addSetting(
                     "SomTools",
                     "Toon het uitschuifbare menu met rekenmachine, stopwatch en klok.",
                     "somToolsEnabled",
                     "checkbox",
                     true,
-                ),
+                ) + '<div id="somTools-roster-options" style="padding-left:18px;display:none">' + addSetting("Ook tonen op Rooster", "Gebruik deze functie ook op de roosterpagina.", "somToolsOnRoster", "checkbox", false) + "</div>",
             "{{study_settings}}": addSetting(
                 "Taken toevoegen",
                 "Laat een knop zien om taken toe te voegen aan de studiewijzer.",
@@ -1781,6 +1781,26 @@ export function openSettings() {
             });
             update();
         }
+        for (const key of ["stickyNotes","somTools"]) {
+            const parent = document.getElementById(key + "Enabled") as HTMLInputElement | null;
+            const options = document.getElementById(key + "-roster-options");
+            if (!parent || !options) continue;
+            let animation: Animation | undefined;
+            const update = (animate: boolean) => {
+                animation?.cancel();
+                const show = parent.checked;
+                options.style.display = "block";
+                const height = options.scrollHeight;
+                if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    options.style.display = show ? "block" : "none";
+                    return;
+                }
+                animation = options.animate(show ? [{height:"0px",opacity:0,overflow:"hidden"},{height:height+"px",opacity:1,overflow:"hidden"}] : [{height:height+"px",opacity:1,overflow:"hidden"},{height:"0px",opacity:0,overflow:"hidden"}], {duration:260,easing:"ease"});
+                animation.onfinish = () => { options.style.display = show ? "block" : "none"; };
+            };
+            update(false);
+            parent.addEventListener("change", () => update(true));
+        }
         const dockSettings = document.getElementById("mod-dock-settings");
         let dockAnimation: Animation | undefined;
         const showDockSettings = (show: boolean, animate = true) => {
@@ -2176,9 +2196,15 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-absence-setting-changed"),
             );
+        } else if (element.id === "somToolsOnRoster") {
+            set("somToolsOnRoster", element.checked);
+            window.dispatchEvent(new Event("somtoday-mod-tools-setting-changed"));
         } else if (element.id === "somToolsEnabled") {
             set("somToolsEnabled", element.checked);
             window.dispatchEvent(new Event("somtoday-mod-tools-setting-changed"));
+        } else if (element.id === "stickyNotesOnRoster") {
+            set("stickyNotesOnRoster", element.checked);
+            window.dispatchEvent(new Event("somtoday-mod-sticky-notes-setting-changed"));
         } else if (element.id === "stickyNotesEnabled") {
             set("stickyNotesEnabled", element.checked);
             window.dispatchEvent(
