@@ -2058,8 +2058,16 @@ export function openSettings() {
         if (autosavePanel && saveButton) {
             const status = document.createElement("span");
             status.setAttribute("role", "status");
-            status.style.cssText = "font-size:12px;opacity:.75;margin-inline:8px";
-            saveButton.before(status);
+            status.style.cssText = "font-size:12px;font-weight:500;color:var(--fg-success-normal,#27834b);margin-inline-start:12px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none";
+            const heading = document.querySelector(".mod-title-override");
+            (heading || saveButton).append(status);
+            let statusTimer: number | undefined;
+            const showSaved = () => {
+                status.textContent = "✓ Automatisch opgeslagen";
+                status.style.opacity = "1";
+                window.clearTimeout(statusTimer);
+                statusTimer = window.setTimeout(() => { status.style.opacity = "0"; }, 2400);
+            };
             let timer: number | undefined;
             const persist = (element: HTMLInputElement | HTMLTextAreaElement) => {
                 if (!element.isConnected) return;
@@ -2080,7 +2088,7 @@ export function openSettings() {
                 } else if (element.dataset.property && element.closest(".mod-slider")) {
                     set(element.dataset.property, element.value + (element.dataset.unit || ""));
                 } else return;
-                status.textContent = "✓ Automatisch opgeslagen";
+                showSaved();
             };
             autosavePanel.addEventListener("change", event => {
                 const element = event.target;
@@ -2102,7 +2110,7 @@ export function openSettings() {
                 const layout = target.closest(".layout-container");
                 if (layout && /^layout-\d+$/.test(layout.id)) {
                     set("layout", Number(layout.id.slice(7)));
-                    status.textContent = "✓ Automatisch opgeslagen";
+                    showSaved();
                 }
             });
         }
