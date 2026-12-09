@@ -539,13 +539,6 @@ export function openSettings() {
                     false,
                 ) +
                 addSetting(
-                    "Profiel en menu in SomDock",
-                    "Verplaats het profiel en menu naar de dock en verberg de bovenbalk.",
-                    "dockHeader",
-                    "checkbox",
-                    true,
-                ) +
-                addSetting(
                     "Glaseffect",
                     "Vervaag de achtergrond achter de dock.",
                     "dockGlass",
@@ -1948,7 +1941,6 @@ export function openSettings() {
                 "dockFull",
                 "dockLabels",
                 "dockGlass",
-                "dockHeader",
                 "dockAutoHide",
             ])
                 read(key)?.addEventListener("input", update);
@@ -1968,10 +1960,9 @@ export function openSettings() {
                         "dockReorder",
                         "dockApps",
                         "dockGlass",
-                        "dockHeader",
                     ]) {
                         const input = read(key);
-                        if (input) input.checked = key === "dockGlass" || key === "dockHeader";
+                        if (input) input.checked = key === "dockGlass";
                     }
                     for (const [key, value] of [
                         ["dockSize", "48"],
