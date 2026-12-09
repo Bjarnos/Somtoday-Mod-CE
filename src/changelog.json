@@ -6,25 +6,30 @@
             {
                 "icon": "spark",
                 "title": "Een gouden 10",
-                "description": "Haal je een 10? Dan krijgt je cijfer een gouden kleur met een bewegende glans. Ook met cijferprivacy blijft je cijfer verborgen totdat je het onthult.",
+                "description": "Een 10 krijgt een gouden glans, ook met ondersteuning voor cijferprivacy.",
                 "communitySuggestion": true
             },
             {
                 "icon": "dock",
                 "title": "SomDock verbeterd",
-                "description": "Het menu en je profiel zijn nu geïntegreerd in de dock. De oorspronkelijke bovenbalk maakt plaats voor meer schermruimte.",
-                "renewed": true
+                "description": "Je menu en profiel zitten nu direct in de dock.",
+                "communitySuggestion": true
             },
             {
                 "icon": "idea",
                 "title": "Sticky Notes op Rooster",
-                "description": "Je kunt Sticky Notes nu ook op de roosterpagina gebruiken. Zet hiervoor de extra optie bij Sticky Notes aan in de Mod-instellingen. Deze staat standaard uit.",
+                "description": "Gebruik Sticky Notes ook op Rooster via de instellingen.",
                 "communitySuggestion": true
             },
             {
                 "icon": "spark",
                 "title": "Instellingen automatisch opslaan",
-                "description": "Schuifjes, tekstvelden, sliders en layoutkeuzes worden automatisch opgeslagen. Je hoeft hiervoor niet meer op Instellingen opslaan te klikken."
+                "description": "Schuifjes, tekstvelden en layoutkeuzes worden automatisch opgeslagen."
+            },
+            {
+                "icon": "bug",
+                "title": "Bug fixes",
+                "description": "Zelf toegevoegde taken zijn weer zichtbaar boven in het rooster. Ook de weekindeling in de studiewijzer is verbeterd."
             }
         ]
     }
