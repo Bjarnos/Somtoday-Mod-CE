@@ -2052,6 +2052,60 @@ export function openSettings() {
             });
         }
 
+        // Persist ordinary controls without reloading the settings panel.
+        const autosavePanel = document.getElementById("mod-setting-panel");
+        const saveButton = document.getElementById("save");
+        if (autosavePanel && saveButton) {
+            const status = document.createElement("span");
+            status.setAttribute("role", "status");
+            status.style.cssText = "font-size:12px;opacity:.75;margin-inline:8px";
+            saveButton.before(status);
+            let timer: number | undefined;
+            const persist = (element: HTMLInputElement | HTMLTextAreaElement) => {
+                if (!element.isConnected) return;
+                const key = element.id;
+                if (element instanceof HTMLInputElement && element.type === "file") return;
+                if (element.classList.contains("mod-custom-setting") && key) {
+                    if (element instanceof HTMLInputElement && element.type === "checkbox") {
+                        if (/^bools\d+$/.test(key)) set("bools", get("bools").replaceAt(Number(key.slice(5)), element.checked ? "1" : "0"));
+                        else set(key, element.checked);
+                    } else set(key, element.value);
+                    const events: Record<string,string> = {
+                        stickyNotesEnabled:"sticky-notes-setting-changed",stickyNotesOnRoster:"sticky-notes-setting-changed",
+                        appsEnabled:"apps-setting-changed",localPlanningEnabled:"local-planning-changed",
+                        absenceStatisticsEnabled:"absence-setting-changed",schoolDayCountdownEnabled:"countdown-setting-changed",
+                        glassTextEnabled:"glass-text-changed",gradeSummaryEnabled:"grade-summary-setting-changed",gradePrivacyFeatureEnabled:"grade-privacy-setting-changed"
+                    };
+                    if (events[key]) window.dispatchEvent(new Event("somtoday-mod-" + events[key]));
+                } else if (element.dataset.property && element.closest(".mod-slider")) {
+                    set(element.dataset.property, element.value + (element.dataset.unit || ""));
+                } else return;
+                status.textContent = "✓ Automatisch opgeslagen";
+            };
+            autosavePanel.addEventListener("change", event => {
+                const element = event.target;
+                if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+                    window.clearTimeout(timer);
+                    persist(element);
+                }
+            });
+            autosavePanel.addEventListener("input", event => {
+                const element = event.target;
+                if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) return;
+                if (element instanceof HTMLInputElement && ["file","checkbox","radio"].includes(element.type)) return;
+                window.clearTimeout(timer);
+                timer = window.setTimeout(() => persist(element), 500);
+            });
+            autosavePanel.addEventListener("click", event => {
+                const target = event.target;
+                if (!(target instanceof Element)) return;
+                const layout = target.closest(".layout-container");
+                if (layout && /^layout-\d+$/.test(layout.id)) {
+                    set("layout", Number(layout.id.slice(7)));
+                    status.textContent = "✓ Automatisch opgeslagen";
+                }
+            });
+        }
         // Make save button and reset button work
         if (id("save")) {
             id("save").addEventListener("click", () => {
