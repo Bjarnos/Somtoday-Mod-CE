@@ -147,6 +147,26 @@ function sync() {
         document.body.append(zone);
     } else if (!enabled("dockAutoHide"))
         document.getElementById("mod-dock-hover-zone")?.remove();
+    const header = selected.closest<HTMLElement>("sl-header");
+    const controls = header?.querySelector<HTMLElement>(":scope > div:first-of-type");
+    const moveControls = get("dockHeader") !== false && get("dockHeader") !== "false";
+    document.querySelectorAll(".mod-dock-header-source").forEach(node => {
+        if (node !== header || !moveControls) node.classList.remove("mod-dock-header-source");
+    });
+    let group = persistentBar.querySelector<HTMLElement>(".mod-dock-header-controls");
+    if (moveControls && header && controls && !controls.contains(selected) && controls.querySelector("button,i,.menu-avatar,hmy-avatar")) {
+        if (!group) {
+            group = document.createElement("div");
+            group.className = "mod-dock-header-controls";
+            persistentBar.prepend(group);
+        }
+        header.classList.add("mod-dock-header-source");
+        controls.classList.add("mod-dock-native-controls");
+    } else {
+        group?.remove();
+        group = null;
+        header?.classList.remove("mod-dock-header-source");
+    }
     const sourceItems = Array.from(
         selected.querySelectorAll<HTMLElement>("sl-tab-item"),
     );
@@ -410,6 +430,11 @@ function sync() {
             item.addEventListener("dragend", clearDrag);
         }
     }
+    if (group && header?.classList.contains("mod-dock-header-source")) {
+        const rect = group.getBoundingClientRect();
+        header.style.setProperty("--dock-controls-left", rect.left + "px");
+        document.documentElement.style.setProperty("--dock-controls-left", rect.left + "px");
+    }
 }
 window.addEventListener("resize", () => {
     if (Number(get("layout")) === 6 && !frame)
@@ -426,6 +451,7 @@ export function somDock() {
             "dockFull",
             "dockAutoHide",
             "dockGlass",
+            "dockHeader",
             "primarycolor",
             "secondarycolor",
             "theme",
@@ -451,6 +477,7 @@ export function somDock() {
     if (Number(get("layout")) !== 6) {
         clearTimeout(hideTimer);
         document.getElementById("mod-dock-hover-zone")?.remove();
+        document.querySelectorAll(".mod-dock-header-source,.mod-dock-native-controls").forEach(node => node.classList.remove("mod-dock-header-source","mod-dock-native-controls"));
         persistentBar?.remove();
         persistentBar = undefined;
         for (const bar of document.querySelectorAll(
@@ -493,6 +520,14 @@ export function somDock() {
         html.mod-dock { --dock-surface:${primary}; --dock-ink:${getMenuColor()}; --dock-hover:${getHighlightColor()}; --dock-accent:${secondary}; --safe-area-inset-bottom: ${hide ? 12 : height + 12}px !important; --min-content-vh:calc(100vh - var(--safe-area-inset-top) - var(--safe-area-inset-bottom)) !important; }
         html.mod-dock body { padding-bottom:var(--safe-area-inset-bottom); }
         html.mod-dock sl-header { overflow:visible !important; }
+        html.mod-dock:has(.mod-dock-header-source) { --safe-area-inset-top:0px !important; }
+        html.mod-dock .mod-dock-header-source { height:0!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important; }
+        html.mod-dock .mod-dock-header-controls {order:-9999;flex:0 0 94px;height:100%;border-right:1px solid color-mix(in srgb,var(--dock-ink) 35%,transparent);pointer-events:none}
+        html.mod-dock .mod-dock-header-source .mod-dock-native-controls {position:fixed!important;top:auto!important;left:var(--dock-controls-left)!important;bottom:${full ? 8 : 18}px!important;width:94px!important;height:${height - 16}px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;z-index:41!important;color:var(--dock-ink)!important;--action-neutral-normal:var(--dock-ink);background:transparent!important}
+        html.mod-dock .mod-dock-header-source .mod-dock-native-controls i {color:var(--dock-ink)!important;fill:var(--dock-ink)!important}
+        html.mod-dock .mod-dock-header-source .menu-avatar {position:relative!important;inset:auto!important}
+        html.mod-dock:has(.mod-dock-header-source) hmy-popup:has(sl-leerling-menu-acties) {position:fixed!important;top:auto!important;bottom:${height + 20}px!important;left:var(--dock-controls-left,20px)!important;right:auto!important;z-index:100!important}
+        ${hide ? `html.mod-dock:not(:has(.mod-dock-revealed)):not(:has(.mod-dock-native-controls:hover)):not(:has(hmy-popup sl-leerling-menu-acties)) .mod-dock-native-controls{visibility:hidden!important} html.mod-dock:has(.mod-dock-native-controls:hover) .mod-dock-bar,html.mod-dock:has(hmy-popup sl-leerling-menu-acties) .mod-dock-bar{transform:translateX(-50%)!important}` : ""}
         html.mod-dock .mod-dock-duplicate { display:none !important; }
         html.mod-dock .mod-dock-bar {
             position:fixed !important; top:auto !important; bottom:${full ? 0 : 10}px !important;
