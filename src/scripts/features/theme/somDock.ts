@@ -82,10 +82,14 @@ function pinnedApps(): {
         return [];
     }
 }
+function isNavigationBar(bar: HTMLElement) {
+    const names = Array.from(bar.querySelectorAll<HTMLElement>("sl-tab-item")).map(item => key(item).toLowerCase());
+    return names.includes("start") && names.includes("rooster") && names.includes("cijfers");
+}
 function selectedSource() {
     return Array.from(
         document.querySelectorAll<HTMLElement>("sl-tab-bar"),
-    ).sort(
+    ).filter(isNavigationBar).sort(
         (a, b) =>
             b.querySelectorAll("sl-tab-item").length -
             a.querySelectorAll("sl-tab-item").length,
@@ -103,7 +107,10 @@ function sync() {
         document.querySelectorAll<HTMLElement>(
             "sl-header sl-tab-bar, sl-tab-bar:first-of-type",
         ),
-    ).filter((bar) => bar.querySelector("sl-tab-item"));
+    ).filter(isNavigationBar);
+    document.querySelectorAll<HTMLElement>(".mod-dock-duplicate").forEach(bar => {
+        if (!bars.includes(bar)) bar.classList.remove("mod-dock-duplicate");
+    });
     const selected =
         bars
             .filter((bar) => {
@@ -147,7 +154,10 @@ function sync() {
         document.body.append(zone);
     } else if (!enabled("dockAutoHide"))
         document.getElementById("mod-dock-hover-zone")?.remove();
-    const header = selected.closest<HTMLElement>("sl-header") || document.querySelector<HTMLElement>("sl-header:has(.menu-avatar)");
+    const header = document.querySelector<HTMLElement>("sl-header:has(.menu-avatar)");
+    document.querySelectorAll(".mod-dock-header-source").forEach(node => {
+        if (node !== header) node.classList.remove("mod-dock-header-source");
+    });
     const avatar = header?.querySelector<HTMLElement>(".menu-avatar");
     const controls = avatar?.closest<HTMLElement>("sl-header > div") || header?.querySelector<HTMLElement>(":scope > div:first-of-type");
     let group = persistentBar.querySelector<HTMLElement>(".mod-dock-header-controls");
@@ -547,7 +557,7 @@ export function somDock() {
         html.mod-dock body { padding-bottom:var(--safe-area-inset-bottom); }
         html.mod-dock sl-header { overflow:visible !important; }
         html.mod-dock:has(.mod-dock-header-source) { --safe-area-inset-top:0px !important; }
-        html.mod-dock .mod-dock-header-source { height:0!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important; }
+        html.mod-dock .mod-dock-header-source:has(.mod-dock-native-controls) { height:0!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important; }
         html.mod-dock .mod-dock-header-controls {order:-9999;flex:0 0 auto;display:flex;align-items:center;gap:8px;height:100%;padding:0 12px 0 2px;margin-right:6px;border-right:1px solid color-mix(in srgb,var(--dock-ink) 35%,transparent)}
         html.mod-dock .mod-dock-header-controls button {width:${Math.round(size * .72)}px;height:${Math.round(size * .72)}px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--dock-ink);cursor:pointer;transition:transform .2s,background .2s}
         html.mod-dock .mod-dock-header-controls button:hover {transform:translateY(-5px);background:var(--dock-hover)}
