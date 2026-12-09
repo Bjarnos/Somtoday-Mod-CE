@@ -663,6 +663,13 @@ function highlightPerfectGrades() {
                 -webkit-text-fill-color: transparent;
                 animation: mod-perfect-shine 3.5s ease-in-out infinite;
             }
+            html.mod-grade-privacy .mod-perfect-grade:not(:hover) {
+                animation: none !important;
+                background-image: none !important;
+                color: var(--fg-on-neutral-none, #172b3b) !important;
+                -webkit-text-fill-color: currentColor !important;
+                font-weight: inherit;
+            }
             @keyframes mod-perfect-shine {
                 0%, 20% { background-position: 100% 50%; }
                 65%, 100% { background-position: 0% 50%; }
