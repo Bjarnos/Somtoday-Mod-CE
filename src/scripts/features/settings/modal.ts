@@ -781,7 +781,16 @@ export function openSettings() {
                     "stickyNotesEnabled",
                     "checkbox",
                     true,
-                ),
+                ) +
+                '<div id="stickyNotes-roster-options" style="padding-left:18px;display:none">' +
+                addSetting(
+                    "Ook tonen op Rooster",
+                    "Gebruik deze functie ook op de roosterpagina.",
+                    "stickyNotesOnRoster",
+                    "checkbox",
+                    false,
+                ) +
+                "</div>",
             "{{study_settings}}": addSetting(
                 "Taken toevoegen",
                 "Laat een knop zien om taken toe te voegen aan de studiewijzer.",
@@ -1980,6 +1989,52 @@ export function openSettings() {
                 });
             update();
         }
+        for (const key of ["stickyNotes"]) {
+            const parent = document.getElementById(
+                key + "Enabled",
+            ) as HTMLInputElement | null;
+            const options = document.getElementById(key + "-roster-options");
+            if (!parent || !options) continue;
+            let animation: Animation | undefined;
+            const update = (animate: boolean) => {
+                animation?.cancel();
+                const show = parent.checked;
+                options.style.display = "block";
+                const height = options.scrollHeight;
+                if (
+                    !animate ||
+                    matchMedia("(prefers-reduced-motion: reduce)").matches
+                ) {
+                    options.style.display = show ? "block" : "none";
+                    return;
+                }
+                animation = options.animate(
+                    show
+                        ? [
+                              { height: "0px", opacity: 0, overflow: "hidden" },
+                              {
+                                  height: height + "px",
+                                  opacity: 1,
+                                  overflow: "hidden",
+                              },
+                          ]
+                        : [
+                              {
+                                  height: height + "px",
+                                  opacity: 1,
+                                  overflow: "hidden",
+                              },
+                              { height: "0px", opacity: 0, overflow: "hidden" },
+                          ],
+                    { duration: 260, easing: "ease" },
+                );
+                animation.onfinish = () => {
+                    options.style.display = show ? "block" : "none";
+                };
+            };
+            update(false);
+            parent.addEventListener("change", () => update(true));
+        }
         const dockSettings = document.getElementById("mod-dock-settings");
         let dockAnimation: Animation | undefined;
         const showDockSettings = (show: boolean, animate = true) => {
@@ -2032,6 +2087,193 @@ export function openSettings() {
             });
         }
 
+        // Persist ordinary controls without reloading the settings panel.
+        const autosavePanel = document.getElementById("mod-setting-panel");
+        const saveButton = document.getElementById("save");
+        if (autosavePanel && saveButton) {
+            const status = document.createElement("span");
+            status.setAttribute("role", "status");
+            // Its own item next to the Save button: not inside the page title (setPanelTitle()
+            // overwrites that with textContent) and not inside the button (that would resize it).
+            // display:none while hidden, so it takes no space in the row.
+            status.style.cssText =
+                "display:none;align-self:center;font-size:12px;font-weight:500;color:var(--fg-success-normal,#27834b);white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none";
+            saveButton.after(status);
+            let statusTimer: number | undefined;
+            const showSaved = () => {
+                status.textContent = "✓ Automatisch opgeslagen";
+                status.style.display = "inline";
+                // Apply display before changing opacity, otherwise the fade-in is skipped
+                void status.offsetWidth;
+                status.style.opacity = "1";
+                window.clearTimeout(statusTimer);
+                statusTimer = window.setTimeout(() => {
+                    status.style.opacity = "0";
+                    // Take it out of the layout once the 0.2s fade has finished
+                    statusTimer = window.setTimeout(() => {
+                        status.style.display = "none";
+                    }, 200);
+                }, 2400);
+            };
+            let timer: number | undefined;
+            const persist = (
+                element: HTMLInputElement | HTMLTextAreaElement,
+            ) => {
+                if (!element.isConnected) return;
+                const key = element.id;
+                if (
+                    element instanceof HTMLInputElement &&
+                    element.type === "file"
+                )
+                    return;
+                if (element.closest("#nickname-wrapper")) {
+                    // Only store complete rows, so half-typed names never replace a teacher's name
+                    set("nicknames", JSON.stringify(collectNicknames(true)));
+                } else if (element.closest("#mod-dock-visibility")) {
+                    const hidden =
+                        document.getElementById("mod-dock-preview")?.dataset
+                            .hidden;
+                    if (!hidden) return;
+                    set("dockHidden", hidden);
+                } else if (
+                    element.classList.contains("mod-custom-setting") &&
+                    key
+                ) {
+                    if (
+                        element instanceof HTMLInputElement &&
+                        element.type === "checkbox"
+                    ) {
+                        if (/^bools\d+$/.test(key))
+                            set(
+                                "bools",
+                                get("bools").replaceAt(
+                                    Number(key.slice(5)),
+                                    element.checked ? "1" : "0",
+                                ),
+                            );
+                        else set(key, element.checked);
+                    } else if (key === "rosterAutoScrollTime")
+                        set(key, element.value || "08:00");
+                    else set(key, element.value);
+                    if (["loginname", "loginpass", "loginschool"].includes(key))
+                        set("logincredentialsincorrect", "0");
+                    const events: Record<string, string> = {
+                        stickyNotesEnabled: "sticky-notes-setting-changed",
+                        stickyNotesOnRoster: "sticky-notes-setting-changed",
+                        appsEnabled: "apps-setting-changed",
+                        localPlanningEnabled: "local-planning-changed",
+                        absenceStatisticsEnabled: "absence-setting-changed",
+                        schoolDayCountdownEnabled: "countdown-setting-changed",
+                        glassTextEnabled: "glass-text-changed",
+                        gradeSummaryEnabled: "grade-summary-setting-changed",
+                        gradePrivacyFeatureEnabled:
+                            "grade-privacy-setting-changed",
+                    };
+                    if (events[key])
+                        window.dispatchEvent(
+                            new Event("somtoday-mod-" + events[key]),
+                        );
+                } else if (
+                    element.dataset.property &&
+                    element.closest(".mod-slider")
+                ) {
+                    set(
+                        element.dataset.property,
+                        element.value + (element.dataset.unit || ""),
+                    );
+                } else return;
+                showSaved();
+            };
+            autosavePanel.addEventListener("change", (event) => {
+                const element = event.target;
+                if (
+                    element instanceof HTMLInputElement ||
+                    element instanceof HTMLTextAreaElement
+                ) {
+                    window.clearTimeout(timer);
+                    persist(element);
+                }
+            });
+            autosavePanel.addEventListener("input", (event) => {
+                const element = event.target;
+                if (
+                    !(
+                        element instanceof HTMLInputElement ||
+                        element instanceof HTMLTextAreaElement
+                    )
+                )
+                    return;
+                if (
+                    element instanceof HTMLInputElement &&
+                    ["file", "checkbox", "radio"].includes(element.type)
+                )
+                    return;
+                window.clearTimeout(timer);
+                timer = window.setTimeout(() => persist(element), 500);
+            });
+            autosavePanel.addEventListener("click", (event) => {
+                const target = event.target;
+                if (!(target instanceof Element)) return;
+                const layout = target.closest(".layout-container");
+                if (layout && /^layout-\d+$/.test(layout.id)) {
+                    set("layout", Number(layout.id.slice(7)));
+                    showSaved();
+                    return;
+                }
+                // Grade reveal: the option's own click handler has already moved the "active" class
+                const revealOption = target.closest("#grade-reveal-select > *");
+                if (revealOption?.parentElement) {
+                    const index = Array.from(
+                        revealOption.parentElement.children,
+                    ).indexOf(revealOption);
+                    set(
+                        "bools",
+                        get("bools").replaceAt(
+                            BOOL_INDEX.GRADE_REVEAL,
+                            index === 0 ? "1" : index === 1 ? "2" : "0",
+                        ),
+                    );
+                    showSaved();
+                    return;
+                }
+                // Font dropdown: built-in fonts replace a custom font, the same as Opslaan does
+                const fontSelect = document.getElementById(
+                    "mod-font-select",
+                ) as HTMLSelectElement | null;
+                if (
+                    target.closest(".mod-custom-select .select-items > div") &&
+                    fontSelect?.classList.contains("mod-modified")
+                ) {
+                    set("customfont", "");
+                    set("customfontname", "");
+                    set("fontname", fontSelect.value);
+                    showSaved();
+                    return;
+                }
+                // SomDock "Herstellen": its handler resets the controls without firing change events
+                if (target.closest("#mod-dock-reset")) {
+                    set("dockOrder", "[]");
+                    const hidden =
+                        document.getElementById("mod-dock-preview")?.dataset
+                            .hidden;
+                    if (hidden) set("dockHidden", hidden);
+                    for (const key of [
+                        "dockFull",
+                        "dockLabels",
+                        "dockAutoHide",
+                        "dockReorder",
+                        "dockApps",
+                        "dockGlass",
+                    ]) {
+                        const input = document.getElementById(
+                            key,
+                        ) as HTMLInputElement | null;
+                        if (input) set(key, input.checked);
+                    }
+                    showSaved();
+                }
+            });
+        }
         // Make save button and reset button work
         if (id("save")) {
             id("save").addEventListener("click", () => {
@@ -2320,9 +2562,23 @@ export function closeSettings(element: any) {
     }
 }
 
+// Read the nickname rows as [teacher name, nickname, abbreviation].
+// requireNickname skips rows whose nickname is still empty (used by autosave while typing).
+function collectNicknames(requireNickname: boolean) {
+    const nicknames: string[][] = [];
+    for (const row of id("nickname-wrapper")?.children ?? []) {
+        const inputs = row.getElementsByTagName("input");
+        if (n(inputs[1])) continue;
+        // Docent name can't be empty
+        if (n(inputs[0].value)) continue;
+        if (requireNickname && n(inputs[2].value)) continue;
+        nicknames.push([inputs[0].value, inputs[2].value, inputs[1].value]);
+    }
+    return nicknames;
+}
+
 async function save() {
     const reload = true;
-    const nicknames = [];
     // If login credentials have changed, assume they are correct
     if (
         id("loginname").value != get("loginname") ||
@@ -2331,19 +2587,7 @@ async function save() {
     ) {
         set("logincredentialsincorrect", "0");
     }
-    for (const element of id("nickname-wrapper").children) {
-        if (!n(element.getElementsByTagName("input")[1])) {
-            // Docent name can't be empty
-            if (!n(element.getElementsByTagName("input")[0].value)) {
-                nicknames.push([
-                    element.getElementsByTagName("input")[0].value,
-                    element.getElementsByTagName("input")[2].value,
-                    element.getElementsByTagName("input")[1].value,
-                ]);
-            }
-        }
-    }
-    set("nicknames", JSON.stringify(nicknames));
+    set("nicknames", JSON.stringify(collectNicknames(false)));
     const dockPreview = document.getElementById("mod-dock-preview");
     if (dockPreview?.dataset.hidden)
         set("dockHidden", dockPreview.dataset.hidden);
@@ -2391,6 +2635,11 @@ async function save() {
             set("absenceStatisticsEnabled", element.checked);
             window.dispatchEvent(
                 new Event("somtoday-mod-absence-setting-changed"),
+            );
+        } else if (element.id === "stickyNotesOnRoster") {
+            set("stickyNotesOnRoster", element.checked);
+            window.dispatchEvent(
+                new Event("somtoday-mod-sticky-notes-setting-changed"),
             );
         } else if (element.id === "stickyNotesEnabled") {
             set("stickyNotesEnabled", element.checked);

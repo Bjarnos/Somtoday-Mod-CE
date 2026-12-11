@@ -1,24 +1,35 @@
 {
-    "6.4.4": {
+    "6.4.5": {
         "title": "Nieuw in Somtoday Mod CE",
         "intro": "Bedankt dat je Somtoday Mod CE gebruikt!",
         "changes": [
             {
-                "icon": "som2048",
-                "title": "Som2048 uitgebreid",
-                "description": "Je kunt nu één keer per potje je laatste zet ongedaan maken. Maak je voor het eerst een blokje van 128 of hoger, dan krijg je een power-up waarmee je blokjes kunt verwijderen, verdubbelen of omwisselen. Ook zijn de animaties verbeterd.",
-                "renewed": true
+                "icon": "spark",
+                "title": "Een gouden 10",
+                "description": "Een 10 krijgt een gouden glans, ook met ondersteuning voor cijferprivacy.",
+                "communitySuggestion": true
             },
             {
                 "icon": "dock",
-                "title": "Nieuwe layout: SomDock",
-                "description": "Er is een nieuwe layout waarbij de menubalk onderaan je scherm staat. Je kunt zelf de iconen verplaatsen, Apps vastzetten en de grootte, kleuren en andere instellingen aanpassen."
+                "title": "SomDock verbeterd",
+                "description": "Je menu en profiel zitten nu direct in de dock.",
+                "communitySuggestion": true
             },
             {
-                "icon": "discord",
-                "title": "Onze Discord-server",
-                "description": "Volg het laatste nieuws, praat met de developers en deel je ideeën. Je kunt de Discord ook vinden bij de instellingen.",
-                "discord": true
+                "icon": "idea",
+                "title": "Sticky Notes op Rooster",
+                "description": "Gebruik Sticky Notes ook op Rooster via de instellingen.",
+                "communitySuggestion": true
+            },
+            {
+                "icon": "spark",
+                "title": "Instellingen automatisch opslaan",
+                "description": "Schuifjes, tekstvelden en layoutkeuzes worden automatisch opgeslagen."
+            },
+            {
+                "icon": "bug",
+                "title": "Bug fixes",
+                "description": "Zelf toegevoegde taken zijn weer zichtbaar boven in het rooster. Ook de weekindeling in de studiewijzer is verbeterd."
             }
         ]
     }

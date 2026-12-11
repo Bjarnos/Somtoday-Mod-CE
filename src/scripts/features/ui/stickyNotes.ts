@@ -1,5 +1,5 @@
-import { homeWidgetPosition } from "./homeWidgetPosition";
 import { get } from "../../save_version_management";
+import { homeWidgetPosition } from "./homeWidgetPosition";
 
 const storageKey = "mod-sticky-notes-v1";
 const colors = {
@@ -402,7 +402,15 @@ export function stickyNotes() {
     if (
         enabled === false ||
         enabled === "false" ||
-        !heading ||
+        (!heading &&
+            !(
+                document.querySelector("sl-rooster") &&
+                (get("stickyNotesOnRoster") === true ||
+                    get("stickyNotesOnRoster") === "true")
+            )) ||
+        !root ||
+        !document.querySelector("sl-header") ||
+        location.pathname.startsWith("/error") ||
         document.documentElement.classList.contains("mod-apps-open")
     ) {
         remove();
@@ -415,7 +423,7 @@ export function stickyNotes() {
         panel = null;
     }
     if (!panel) {
-        let target = heading.parentElement;
+        let target = heading?.parentElement;
         while (
             target?.parentElement &&
             target.parentElement !== root &&
@@ -423,7 +431,12 @@ export function stickyNotes() {
             !target.parentElement.textContent?.includes("Laatste cijfer")
         )
             target = target.parentElement;
-        const dashboard = target?.parentElement;
+        const dashboard =
+            target?.parentElement ||
+            root.querySelector<HTMLElement>(
+                "main, sl-rooster, sl-cijfers, sl-studiewijzer, sl-berichten",
+            ) ||
+            (root as HTMLElement);
         if (!dashboard) return;
         anchor = dashboard;
         const lesson = dashboard.querySelector(
@@ -456,6 +469,9 @@ export function stickyNotes() {
         position();
         setExpanded(expanded);
         render();
+    }
+    if (!heading && anchor) {
+        anchor.classList.remove("sn-dashboard-open");
     }
     position();
 }
