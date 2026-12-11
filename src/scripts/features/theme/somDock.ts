@@ -83,17 +83,23 @@ function pinnedApps(): {
     }
 }
 function isNavigationBar(bar: HTMLElement) {
-    const names = Array.from(bar.querySelectorAll<HTMLElement>("sl-tab-item")).map(item => key(item).toLowerCase());
-    return names.includes("start") && names.includes("rooster") && names.includes("cijfers");
+    const names = Array.from(
+        bar.querySelectorAll<HTMLElement>("sl-tab-item"),
+    ).map((item) => key(item).toLowerCase());
+    return (
+        names.includes("start") &&
+        names.includes("rooster") &&
+        names.includes("cijfers")
+    );
 }
 function selectedSource() {
-    return Array.from(
-        document.querySelectorAll<HTMLElement>("sl-tab-bar"),
-    ).filter(isNavigationBar).sort(
-        (a, b) =>
-            b.querySelectorAll("sl-tab-item").length -
-            a.querySelectorAll("sl-tab-item").length,
-    )[0];
+    return Array.from(document.querySelectorAll<HTMLElement>("sl-tab-bar"))
+        .filter(isNavigationBar)
+        .sort(
+            (a, b) =>
+                b.querySelectorAll("sl-tab-item").length -
+                a.querySelectorAll("sl-tab-item").length,
+        )[0];
 }
 function sync() {
     frame = 0;
@@ -108,9 +114,11 @@ function sync() {
             "sl-header sl-tab-bar, sl-tab-bar:first-of-type",
         ),
     ).filter(isNavigationBar);
-    document.querySelectorAll<HTMLElement>(".mod-dock-duplicate").forEach(bar => {
-        if (!bars.includes(bar)) bar.classList.remove("mod-dock-duplicate");
-    });
+    document
+        .querySelectorAll<HTMLElement>(".mod-dock-duplicate")
+        .forEach((bar) => {
+            if (!bars.includes(bar)) bar.classList.remove("mod-dock-duplicate");
+        });
     const selected =
         bars
             .filter((bar) => {
@@ -154,31 +162,59 @@ function sync() {
         document.body.append(zone);
     } else if (!enabled("dockAutoHide"))
         document.getElementById("mod-dock-hover-zone")?.remove();
-    const header = document.querySelector<HTMLElement>("sl-header:has(.menu-avatar)");
-    document.querySelectorAll(".mod-dock-header-source").forEach(node => {
+    const header = document.querySelector<HTMLElement>(
+        "sl-header:has(.menu-avatar)",
+    );
+    document.querySelectorAll(".mod-dock-header-source").forEach((node) => {
         if (node !== header) node.classList.remove("mod-dock-header-source");
     });
     const avatar = header?.querySelector<HTMLElement>(".menu-avatar");
-    const controls = avatar?.closest<HTMLElement>("sl-header > div") || header?.querySelector<HTMLElement>(":scope > div:first-of-type");
-    let group = persistentBar.querySelector<HTMLElement>(".mod-dock-header-controls");
+    const controls =
+        avatar?.closest<HTMLElement>("sl-header > div") ||
+        header?.querySelector<HTMLElement>(":scope > div:first-of-type");
+    let group = persistentBar.querySelector<HTMLElement>(
+        ".mod-dock-header-controls",
+    );
     if (header && controls && !controls.contains(selected)) {
         if (!group) {
             group = document.createElement("div");
             group.className = "mod-dock-header-controls";
-            group.innerHTML = '<button type="button" class="mod-dock-menu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button type="button" class="mod-dock-profile" aria-label="Profiel" title="Profiel"></button>';
+            group.innerHTML =
+                '<button type="button" class="mod-dock-menu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button type="button" class="mod-dock-profile" aria-label="Profiel" title="Profiel"></button>';
             persistentBar.prepend(group);
-            group.addEventListener("click", event => {
+            group.addEventListener("click", (event) => {
                 const button = (event.target as Element).closest("button");
                 if (!button) return;
                 revealDock();
-                const nativeHeader = document.querySelector<HTMLElement>(".mod-dock-header-source");
-                const nativeControls = nativeHeader?.querySelector<HTMLElement>(".mod-dock-native-controls");
-                const nativeAvatar = nativeHeader?.querySelector<HTMLElement>(".menu-avatar");
+                const nativeHeader = document.querySelector<HTMLElement>(
+                    ".mod-dock-header-source",
+                );
+                const nativeControls = nativeHeader?.querySelector<HTMLElement>(
+                    ".mod-dock-native-controls",
+                );
+                const nativeAvatar =
+                    nativeHeader?.querySelector<HTMLElement>(".menu-avatar");
                 if (button.classList.contains("mod-dock-profile")) {
-                    (nativeAvatar?.querySelector<HTMLElement>("button:not(.hamburger), hmy-avatar, .avatar") || nativeAvatar)?.click();
+                    (
+                        nativeAvatar?.querySelector<HTMLElement>(
+                            "button:not(.hamburger), hmy-avatar, .avatar",
+                        ) || nativeAvatar
+                    )?.click();
                 } else {
-                    const candidates = Array.from(nativeControls?.querySelectorAll<HTMLElement>("button,[role=button],i") || []);
-                    const menu = nativeHeader?.querySelector<HTMLElement>(".hamburger") || candidates.find(node => !nativeAvatar?.contains(node) && !node.contains(nativeAvatar || null));
+                    const candidates = Array.from(
+                        nativeControls?.querySelectorAll<HTMLElement>(
+                            "button,[role=button],i",
+                        ) || [],
+                    );
+                    const menu =
+                        nativeHeader?.querySelector<HTMLElement>(
+                            ".hamburger",
+                        ) ||
+                        candidates.find(
+                            (node) =>
+                                !nativeAvatar?.contains(node) &&
+                                !node.contains(nativeAvatar || null),
+                        );
                     menu?.click();
                 }
             });
@@ -187,7 +223,7 @@ function sync() {
         controls.classList.add("mod-dock-native-controls");
         const profile = group.querySelector<HTMLElement>(".mod-dock-profile")!;
         const image = avatar?.querySelector<HTMLImageElement>("img");
-        const initials = avatar?.textContent?.trim().slice(0,2) || "•";
+        const initials = avatar?.textContent?.trim().slice(0, 2) || "•";
         const signature = image?.src || initials;
         if (profile.dataset.avatar !== signature) {
             profile.dataset.avatar = signature;
@@ -202,7 +238,16 @@ function sync() {
     } else {
         group?.remove();
         group = null;
-        document.querySelectorAll(".mod-dock-header-source,.mod-dock-native-controls").forEach(node => node.classList.remove("mod-dock-header-source","mod-dock-native-controls"));
+        document
+            .querySelectorAll(
+                ".mod-dock-header-source,.mod-dock-native-controls",
+            )
+            .forEach((node) => {
+                node.classList.remove(
+                    "mod-dock-header-source",
+                    "mod-dock-native-controls",
+                );
+            });
     }
     const sourceItems = Array.from(
         selected.querySelectorAll<HTMLElement>("sl-tab-item"),
@@ -470,7 +515,10 @@ function sync() {
     if (group && header?.classList.contains("mod-dock-header-source")) {
         const rect = group.getBoundingClientRect();
         header.style.setProperty("--dock-controls-left", rect.left + "px");
-        document.documentElement.style.setProperty("--dock-controls-left", rect.left + "px");
+        document.documentElement.style.setProperty(
+            "--dock-controls-left",
+            rect.left + "px",
+        );
     }
 }
 window.addEventListener("resize", () => {
@@ -513,7 +561,16 @@ export function somDock() {
     if (Number(get("layout")) !== 6) {
         clearTimeout(hideTimer);
         document.getElementById("mod-dock-hover-zone")?.remove();
-        document.querySelectorAll(".mod-dock-header-source,.mod-dock-native-controls").forEach(node => node.classList.remove("mod-dock-header-source","mod-dock-native-controls"));
+        document
+            .querySelectorAll(
+                ".mod-dock-header-source,.mod-dock-native-controls",
+            )
+            .forEach((node) => {
+                node.classList.remove(
+                    "mod-dock-header-source",
+                    "mod-dock-native-controls",
+                );
+            });
         persistentBar?.remove();
         persistentBar = undefined;
         for (const bar of document.querySelectorAll(
@@ -557,9 +614,10 @@ export function somDock() {
         html.mod-dock body { padding-bottom:var(--safe-area-inset-bottom); }
         html.mod-dock sl-header { overflow:visible !important; }
         html.mod-dock:has(.mod-dock-header-source) { --safe-area-inset-top:0px !important; }
-        html.mod-dock .mod-dock-header-source:has(.mod-dock-native-controls) { height:0!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important; }
+        html.mod-dock .mod-dock-header-source:has(.mod-dock-native-controls) { position:fixed!important;left:0!important;right:0!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important; }
+        html.mod-dock:has(.mod-dock-header-source) :is(.headers-container,sl-studiewijzer-weken-header,sl-dagen-header) { top:0!important; }
         html.mod-dock .mod-dock-header-controls {order:-9999;flex:0 0 auto;display:flex;align-items:center;gap:8px;height:100%;padding:0 12px 0 2px;margin-right:6px;border-right:1px solid color-mix(in srgb,var(--dock-ink) 35%,transparent)}
-        html.mod-dock .mod-dock-header-controls button {width:${Math.round(size * .72)}px;height:${Math.round(size * .72)}px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--dock-ink);cursor:pointer;transition:transform .2s,background .2s}
+        html.mod-dock .mod-dock-header-controls button {width:${Math.round(size * 0.72)}px;height:${Math.round(size * 0.72)}px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--dock-ink);cursor:pointer;transition:transform .2s,background .2s}
         html.mod-dock .mod-dock-header-controls button:hover {transform:translateY(-5px);background:var(--dock-hover)}
         html.mod-dock .mod-dock-header-controls svg {width:22px;height:22px}
         html.mod-dock .mod-dock-header-controls .mod-dock-menu:hover svg {transform:scale(1.08)}
