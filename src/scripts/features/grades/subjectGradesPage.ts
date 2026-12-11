@@ -680,9 +680,15 @@ function highlightPerfectGrades() {
         `;
         document.head.append(style);
     }
-    document.querySelectorAll<HTMLElement>("sl-resultaat-item .cijfer, sl-vakgemiddelde-item .cijfer, sl-vakresultaten .cijfer, sl-examenresultaten .cijfer, sl-cijfer-overzicht .vak-row td:not(:first-child)").forEach(cell => {
-        const perfect = /^10(?:[,.]0+)?$/.test(cell.textContent?.trim() || "");
-        if (cell.classList.contains("mod-perfect-grade") !== perfect)
-            cell.classList.toggle("mod-perfect-grade", perfect);
-    });
+    document
+        .querySelectorAll<HTMLElement>(
+            "sl-resultaat-item .cijfer, sl-vakgemiddelde-item .cijfer, sl-vakresultaten .cijfer, sl-examenresultaten .cijfer, sl-cijfer-overzicht .vak-row td:not(:first-child)",
+        )
+        .forEach((cell) => {
+            const perfect = /^10(?:[,.]0+)?$/.test(
+                cell.textContent?.trim() || "",
+            );
+            if (cell.classList.contains("mod-perfect-grade") !== perfect)
+                cell.classList.toggle("mod-perfect-grade", perfect);
+        });
 }

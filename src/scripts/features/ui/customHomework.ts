@@ -683,11 +683,13 @@ function customHomeworkInner(element: any, startIndex: any) {
                         .addEventListener("click", (e: Event) => {
                             updateIndex();
                             e.stopPropagation();
-                            const noMoving = inRoster || element
-                                .getElementsByTagName(
-                                    "sl-studiewijzer-items",
-                                )[0]
-                                ?.classList.contains("mod-rooster");
+                            const noMoving =
+                                inRoster ||
+                                element
+                                    .getElementsByTagName(
+                                        "sl-studiewijzer-items",
+                                    )[0]
+                                    ?.classList.contains("mod-rooster");
                             // Unchecking homework
                             // We place the item above native homework, and above checked Somtoday Mod homework
                             if (
@@ -864,7 +866,8 @@ function integrateDayTasks(day: HTMLElement) {
     for (const card of day.querySelectorAll<HTMLElement>(
         ".mod-huiswerk:not(.mod-placeholder)",
     )) {
-        if (store.contains(card)) day.insertBefore(card, day.querySelector(".mod-add-homework"));
+        if (store.contains(card))
+            day.insertBefore(card, day.querySelector(".mod-add-homework"));
     }
     const label = day.querySelector<HTMLElement>(
         ".card.dagitems .content p.text",
@@ -881,7 +884,9 @@ function integrateDayTasks(day: HTMLElement) {
         label.dataset.modNativeTaskLabel = current;
     const match = label.dataset.modNativeTaskLabel?.match(/(\d+)\s*\/\s*(\d+)/);
     if (match) {
-        const cards = day.querySelectorAll(".mod-huiswerk:not(.mod-placeholder)");
+        const cards = day.querySelectorAll(
+            ".mod-huiswerk:not(.mod-placeholder)",
+        );
         const done = day.querySelectorAll(".mod-huiswerk-done").length;
         const total = Number(match[2]) + cards.length;
         const next = `${Number(match[1]) + done}/${total}${total === 1 ? " taak" : " taken"}`;
@@ -936,7 +941,11 @@ function syncNativeTaskPanel() {
     );
     if (previous && previous.parentElement !== panel) panel.append(previous);
     let list = panel.querySelector<HTMLElement>(".mod-native-day-tasks");
-    const cards = Array.from(activeTaskDay.querySelectorAll<HTMLElement>(".mod-huiswerk:not(.mod-placeholder)"));
+    const cards = Array.from(
+        activeTaskDay.querySelectorAll<HTMLElement>(
+            ".mod-huiswerk:not(.mod-placeholder)",
+        ),
+    );
     const newList = !list && cards.length > 0;
     if (newList) {
         list = document.createElement("div");
@@ -1003,6 +1012,7 @@ function syncNativeTaskPanel() {
         const key = copy.className
             .split(" ")
             .find((name) => name.startsWith("mod-homework-"));
-        if (!key || !cards.some(card => card.classList.contains(key))) copy.remove();
+        if (!key || !cards.some((card) => card.classList.contains(key)))
+            copy.remove();
     }
 }
