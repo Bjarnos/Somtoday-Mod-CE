@@ -24,6 +24,7 @@ type Release = {
 const releases: Record<string, Release> = changelog;
 
 const icons: Record<string, string> = {
+    rollscape: '<path d="M3 21 9 12h6l6 9Z" fill="#285b48" stroke="#a7e6bc"/><path d="m8 21 2-9m6 9-2-9M6 17h12" stroke="#a7e6bc"/><circle cx="12" cy="8" r="5.5" fill="#f3b84e" stroke="none"/><circle cx="10.5" cy="6.5" r="2" fill="#ffe5a0" stroke="none"/>',
     folder: '<path d="M3 5h7l2 3h9v12H3z"/><path d="M3 11h18"/>',
     gamepad:
         '<path d="M7 7h10c3 0 4 3 5 8l.5 2a2 2 0 0 1-3.5 2L15 15H9l-4 4a2 2 0 0 1-3.5-2L2 15c1-5 2-8 5-8Z"/><path d="M7 10v5m-2.5-2.5h5m7-1h.01m3 2h.01"/>',
@@ -112,6 +113,9 @@ export function showChangelog(manual = false) {
             @keyframes cl-gold { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
             #mod-ce-changelog .cl-community-tag { display:inline-flex; align-items:center; gap:5px; margin-bottom:8px; padding:4px 8px; border:1px solid #d5a72e; border-radius:5px; background:#fff5ce; color:#694500; font-size:11px; font-weight:700; }
             #mod-ce-changelog .cl-community-tag svg { width:14px; height:14px; }
+            #mod-ce-changelog .cl-entry.cl-rollscape { border:2px solid #53b67e; background:linear-gradient(120deg,#153b32,#28644b,#193d32); background-size:250% 100%; color:#f1fff5; animation:cl-row .35s both,cl-gold 6s ease-in-out infinite; box-shadow:0 3px 12px #24985a30; }
+            #mod-ce-changelog .cl-rollscape .cl-icon { background:#ffffff18; }
+            #mod-ce-changelog .cl-rollscape p { color:#d5f3df; }
             #mod-ce-changelog .cl-entry.cl-discord {border:2px solid #818bff;background:linear-gradient(120deg,#23243c,#353a80);color:#fff;animation:cl-discord-glow 3s ease-in-out infinite; }
             #mod-ce-changelog .cl-discord p {color:#e3e5ff}
             #mod-ce-changelog .cl-discord a {display:inline-block;margin-top:8px;color:#c9ceff;text-decoration:underline;overflow-wrap:anywhere}
@@ -189,6 +193,7 @@ export function showChangelog(manual = false) {
             const body = document.createElement("div");
             const strong = document.createElement("strong");
             strong.textContent = entry.title;
+            if (entry.icon === "rollscape") row.classList.add("cl-rollscape");
             if (entry.icon === "christmasCountdown")
                 row.classList.add("cl-christmas-countdown");
             if (entry.icon === "christmas") row.classList.add("cl-christmas");
