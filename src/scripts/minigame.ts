@@ -25,6 +25,10 @@ export function chooseGame() {
         #mod-game-picker .game-card:active { transform:scale(.98); }
         #mod-game-picker .game-card:focus-visible,#mod-game-picker .game-cancel:focus-visible { outline:2px solid var(--fg-primary-normal,#0067c2); outline-offset:3px; }
         #mod-game-picker .game-cover { width:100%; aspect-ratio:1; border-radius:12px; overflow:hidden; display:block; object-fit:cover; background:#dce4ea; }
+        #mod-game-picker .game-card-featured { grid-column:1/-1; justify-self:center; width:100%; max-width:440px; box-sizing:border-box; position:relative; border:2px solid #35a66b; gap:10px; }
+        #mod-game-picker .game-card-featured:hover { border-color:#218c54; box-shadow:0 8px 20px #23965a30; }
+        #mod-game-picker .game-card-featured .game-cover { aspect-ratio:16/9; background:#193d32; }
+        #mod-game-picker .game-popular { position:absolute; top:20px; right:20px; z-index:1; padding:5px 10px; border-radius:7px; background:#218c54; color:white; font-size:12px; font-weight:700; box-shadow:0 2px 6px #0003; }
         #mod-game-picker .game-name { font-size:18px; font-weight:600; }
         #mod-game-picker .game-cancel { margin-top:18px; border:0; border-radius:8px; padding:9px 20px; background:transparent; color:inherit; font:inherit; cursor:pointer; transition:background .18s; }
         #mod-game-picker .game-cancel:hover { background:var(--bg-neutral-weakest,#edf2f6); }
@@ -32,6 +36,7 @@ export function chooseGame() {
         @media(max-width:440px) { #mod-game-picker { padding:16px; } #mod-game-picker .game-grid { gap:8px; } #mod-game-picker .game-card { padding:8px 8px 14px; } #mod-game-picker .game-name { font-size:15px; } }
         @media(prefers-reduced-motion:reduce) { #mod-game-picker,#mod-game-picker * { animation:none!important; transition:none!important; } }
     </style><h2 id="mod-game-picker-title">Kies een game</h2><div class="game-grid">
+        <button type="button" class="game-card game-card-featured" data-game="rollscape" aria-label="RollScape openen in een nieuw tabblad"><span class="game-popular">Populair</span><img class="game-cover" alt="" src="https://cozynxis.github.io/RollScape/Levelcovers/Forest.png"><span class="game-name">RollScape</span></button>
         <button type="button" class="game-card" data-game="the-escape"><img class="game-cover" alt=""><span class="game-name">The Escape</span></button>
         <button type="button" class="game-card" data-game="som2048"><svg class="game-cover" viewBox="0 0 240 240" aria-hidden="true"><rect width="240" height="240" fill="#a7bacb"/>${[
             2, 4, 0, 0, 8, 16, 2, 0, 32, 64, 4, 0, 128, 256, 512, 2048,
@@ -56,7 +61,7 @@ export function chooseGame() {
             })
             .join("")}</svg><span class="game-name">Som2048</span></button>
     </div><button type="button" class="game-cancel" data-game="close">Annuleren</button>`;
-    const cover = picker.querySelector<HTMLImageElement>("img.game-cover");
+    const cover = picker.querySelector<HTMLImageElement>('[data-game="the-escape"] img.game-cover');
     if (cover) cover.src = window.getResource("images/the-escape.webp");
     picker.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
         button.addEventListener("click", () => {
@@ -64,6 +69,7 @@ export function chooseGame() {
             picker.remove();
             if (button.dataset.game === "som2048") startSom2048();
             else if (button.dataset.game === "the-escape") startTheEscape();
+            else if (button.dataset.game === "rollscape") window.open("https://cozynxis.github.io/RollScape/", "_blank", "noopener,noreferrer");
         });
     });
     picker.addEventListener("close", () => picker.remove(), { once: true });
