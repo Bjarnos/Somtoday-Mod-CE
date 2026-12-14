@@ -24,7 +24,8 @@ type Release = {
 const releases: Record<string, Release> = changelog;
 
 const icons: Record<string, string> = {
-    rollscape: '<path d="M3 21 9 12h6l6 9Z" fill="#285b48" stroke="#a7e6bc"/><path d="m8 21 2-9m6 9-2-9M6 17h12" stroke="#a7e6bc"/><circle cx="12" cy="8" r="5.5" fill="#f3b84e" stroke="none"/><circle cx="10.5" cy="6.5" r="2" fill="#ffe5a0" stroke="none"/>',
+    rollscape:
+        '<path d="M3 21 9 12h6l6 9Z" fill="#285b48" stroke="#a7e6bc"/><path d="m8 21 2-9m6 9-2-9M6 17h12" stroke="#a7e6bc"/><circle cx="12" cy="8" r="5.5" fill="#f3b84e" stroke="none"/><circle cx="10.5" cy="6.5" r="2" fill="#ffe5a0" stroke="none"/>',
     folder: '<path d="M3 5h7l2 3h9v12H3z"/><path d="M3 11h18"/>',
     gamepad:
         '<path d="M7 7h10c3 0 4 3 5 8l.5 2a2 2 0 0 1-3.5 2L15 15H9l-4 4a2 2 0 0 1-3.5-2L2 15c1-5 2-8 5-8Z"/><path d="M7 10v5m-2.5-2.5h5m7-1h.01m3 2h.01"/>',

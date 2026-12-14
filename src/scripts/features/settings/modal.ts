@@ -969,7 +969,11 @@ export function openSettings() {
         for (const element of cn("mod-game")) {
             element.addEventListener("click", () => {
                 if (element.dataset.game === "rollscape") {
-                    window.open("https://cozynxis.github.io/RollScape/", "_blank", "noopener,noreferrer");
+                    window.open(
+                        "https://cozynxis.github.io/RollScape/",
+                        "_blank",
+                        "noopener,noreferrer",
+                    );
                     return;
                 }
                 execute([
