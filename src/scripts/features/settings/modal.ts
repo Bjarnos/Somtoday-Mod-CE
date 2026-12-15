@@ -2142,6 +2142,23 @@ export function openSettings() {
                 };
                 reader.readAsDataURL(file);
             };
+            let slideshowQueue = Promise.resolve();
+            const slides = document.getElementById("mod-background-wrapper");
+            const persistSlides = () => {
+                if (!slides || slides.classList.contains("mod-loading") || !slides.classList.contains("mod-modified")) return;
+                const images = Array.from(slides.querySelectorAll("img"));
+                slideshowQueue = slideshowQueue.catch(() => undefined).then(async () => {
+                    await Promise.all(images.map(img => img.decode()));
+                    await removeSlideshowBackgrounds();
+                    for (let i = 0; i < images.length; i++) await saveSlideshowBackground(images[i], i);
+                    set("slides", images.length);
+                }).catch(error => console.error("Somtoday Mod: slideshow autosave failed", error));
+            };
+            if (slides) {
+                const observer = new MutationObserver(persistSlides);
+                observer.observe(slides, { childList: true, attributes: true, attributeFilter: ["class"] });
+            }
+            let themeRevision = 0;
             let timer: number | undefined;
             const persist = (
                 element: HTMLInputElement | HTMLTextAreaElement,
@@ -2246,6 +2263,45 @@ export function openSettings() {
             autosavePanel.addEventListener("click", (event) => {
                 const target = event.target;
                 if (!(target instanceof Element)) return;
+                const resetFile = target.closest<HTMLElement>(".mod-file-reset");
+                if (resetFile?.classList.contains("mod-active") && resetFile.dataset.key) {
+                    const input = document.getElementById(resetFile.dataset.key);
+                    if (input instanceof HTMLInputElement) fileVersions.set(input, (fileVersions.get(input) || 0) + 1);
+                    themeRevision++;
+                    set(resetFile.dataset.key, "");
+                    if (resetFile.dataset.key === "background") set("isbackgroundvideo", false);
+                }
+                const theme = target.closest<HTMLElement>(".theme-selected");
+                if (theme?.dataset.name) {
+                    const revision = ++themeRevision;
+                    if (theme.dataset.color) set("primarycolor", theme.dataset.color);
+                    if (theme.dataset.secondaryColor) set("secondarycolor", theme.dataset.secondaryColor);
+                    set("preset", theme.dataset.name);
+                    if (theme.id !== "Standaard" && theme.dataset.url) {
+                        toDataURL(theme.dataset.url, (dataUrl: string) => {
+                            if (revision !== themeRevision) return;
+                            set("background", dataUrl);
+                            set("isbackgroundvideo", false);
+                            set("backgroundtype", "image");
+                        });
+                    } else {
+                        set("background", "");
+                        set("isbackgroundvideo", false);
+                        set("backgroundtype", "image");
+                    }
+                }
+                if (target.closest("#mod-random-background.mod-active")) {
+                    const revision = ++themeRevision;
+                    toDataURL("https://picsum.photos/1600/800", (dataUrl: string) => {
+                        if (revision !== themeRevision) return;
+                        set("background", dataUrl);
+                        set("isbackgroundvideo", false);
+                    });
+                }
+                if (target.closest('[id^="mod-live-"]')) {
+                    const type = document.getElementById("mod-bg-live")?.dataset.type;
+                    if (type) set("livetype", type);
+                }
                 const backgroundType = target.closest("#type-image,#type-slideshow,#type-color,#type-live");
                 if (backgroundType) set("backgroundtype", backgroundType.id.slice(5));
                 const layout = target.closest(".layout-container");
