@@ -2101,6 +2101,47 @@ export function openSettings() {
         // Persist ordinary controls without reloading the settings panel.
         const autosavePanel = document.getElementById("mod-setting-panel");
         if (autosavePanel) {
+            const fileVersions = new WeakMap<HTMLInputElement, number>();
+            const persistFile = (input: HTMLInputElement) => {
+                const file = input.files?.[0];
+                if (!file || (input.id !== "mod-font-file" && !input.classList.contains("mod-custom-setting"))) return;
+                const version = (fileVersions.get(input) || 0) + 1;
+                fileVersions.set(input, version);
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (fileVersions.get(input) !== version || typeof reader.result !== "string") return;
+                    const store = (data: string) => {
+                        if (fileVersions.get(input) !== version) return;
+                        if (input.id === "mod-font-file") {
+                            set("customfontname", file.name);
+                            set("customfont", data);
+                        } else {
+                            if (input.id === "background") {
+                                set("isbackgroundvideo", file.type.startsWith("video/"));
+                                set("backgroundtype", "image");
+                            }
+                            set(input.id, data);
+                        }
+                    };
+                    const size = Number(input.dataset.size);
+                    if (size > 0 && ["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement("canvas");
+                            canvas.width = size;
+                            canvas.height = Math.max(1, Math.round(size * img.height / img.width));
+                            const ctx = canvas.getContext("2d");
+                            if (!ctx) { store(reader.result as string); return; }
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            const data = canvas.toDataURL("image/webp");
+                            store(data.length > 100 ? data : reader.result as string);
+                        };
+                        img.onerror = () => store(reader.result as string);
+                        img.src = reader.result;
+                    } else store(reader.result);
+                };
+                reader.readAsDataURL(file);
+            };
             let timer: number | undefined;
             const persist = (
                 element: HTMLInputElement | HTMLTextAreaElement,
@@ -2173,6 +2214,10 @@ export function openSettings() {
             };
             autosavePanel.addEventListener("change", (event) => {
                 const element = event.target;
+                if (element instanceof HTMLInputElement && element.type === "file") {
+                    persistFile(element);
+                    return;
+                }
                 if (
                     element instanceof HTMLInputElement ||
                     element instanceof HTMLTextAreaElement
@@ -2201,6 +2246,8 @@ export function openSettings() {
             autosavePanel.addEventListener("click", (event) => {
                 const target = event.target;
                 if (!(target instanceof Element)) return;
+                const backgroundType = target.closest("#type-image,#type-slideshow,#type-color,#type-live");
+                if (backgroundType) set("backgroundtype", backgroundType.id.slice(5));
                 const layout = target.closest(".layout-container");
                 if (layout && /^layout-\d+$/.test(layout.id)) {
                     set("layout", Number(layout.id.slice(7)));
