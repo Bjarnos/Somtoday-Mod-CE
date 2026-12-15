@@ -2100,32 +2100,7 @@ export function openSettings() {
 
         // Persist ordinary controls without reloading the settings panel.
         const autosavePanel = document.getElementById("mod-setting-panel");
-        const saveButton = document.getElementById("save");
-        if (autosavePanel && saveButton) {
-            const status = document.createElement("span");
-            status.setAttribute("role", "status");
-            // Its own item next to the Save button: not inside the page title (setPanelTitle()
-            // overwrites that with textContent) and not inside the button (that would resize it).
-            // display:none while hidden, so it takes no space in the row.
-            status.style.cssText =
-                "display:none;align-self:center;font-size:12px;font-weight:500;color:var(--fg-success-normal,#27834b);white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none";
-            saveButton.after(status);
-            let statusTimer: number | undefined;
-            const showSaved = () => {
-                status.textContent = "✓ Automatisch opgeslagen";
-                status.style.display = "inline";
-                // Apply display before changing opacity, otherwise the fade-in is skipped
-                void status.offsetWidth;
-                status.style.opacity = "1";
-                window.clearTimeout(statusTimer);
-                statusTimer = window.setTimeout(() => {
-                    status.style.opacity = "0";
-                    // Take it out of the layout once the 0.2s fade has finished
-                    statusTimer = window.setTimeout(() => {
-                        status.style.display = "none";
-                    }, 200);
-                }, 2400);
-            };
+        if (autosavePanel) {
             let timer: number | undefined;
             const persist = (
                 element: HTMLInputElement | HTMLTextAreaElement,
@@ -2195,7 +2170,6 @@ export function openSettings() {
                         element.value + (element.dataset.unit || ""),
                     );
                 } else return;
-                showSaved();
             };
             autosavePanel.addEventListener("change", (event) => {
                 const element = event.target;
@@ -2230,7 +2204,6 @@ export function openSettings() {
                 const layout = target.closest(".layout-container");
                 if (layout && /^layout-\d+$/.test(layout.id)) {
                     set("layout", Number(layout.id.slice(7)));
-                    showSaved();
                     return;
                 }
                 // Grade reveal: the option's own click handler has already moved the "active" class
@@ -2246,7 +2219,6 @@ export function openSettings() {
                             index === 0 ? "1" : index === 1 ? "2" : "0",
                         ),
                     );
-                    showSaved();
                     return;
                 }
                 // Font dropdown: built-in fonts replace a custom font, the same as Opslaan does
@@ -2260,7 +2232,6 @@ export function openSettings() {
                     set("customfont", "");
                     set("customfontname", "");
                     set("fontname", fontSelect.value);
-                    showSaved();
                     return;
                 }
                 // SomDock "Herstellen": its handler resets the controls without firing change events
@@ -2283,7 +2254,6 @@ export function openSettings() {
                         ) as HTMLInputElement | null;
                         if (input) set(key, input.checked);
                     }
-                    showSaved();
                 }
             });
         }
