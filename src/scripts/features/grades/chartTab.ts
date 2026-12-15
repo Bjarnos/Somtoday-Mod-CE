@@ -22,6 +22,7 @@ let active = false;
 let currentPath = "";
 let lastSignature = "";
 let clickListenerBound = false;
+let refreshTimer = 0;
 
 function dateValue(text: string): number | null {
     const clean = text.toLowerCase().trim();
@@ -54,7 +55,7 @@ function getKind(text: string): string {
 
 function collectGrades(): boolean {
     const latest = document.querySelector("sl-laatsteresultaten");
-    if (!latest || active) return false;
+    if (!latest) return false;
     const next = new Map<string, GradePoint>();
     const occurrences = new Map<string, number>();
     for (const item of latest.querySelectorAll<HTMLElement>("sl-resultaat-item")) {
@@ -244,7 +245,7 @@ function setActive(enabled: boolean): void {
         }
         const host = panel?.parentElement;
         if (host) for (const el of Array.from(host.children)) {
-            if (el !== panel && !el.contains(nav) && !el.matches("style,script")) el.classList.add("mod-chart-hidden");
+            if (el !== panel && el !== nav && !el.contains(nav) && !el.matches("style,script")) el.classList.add("mod-chart-hidden");
         }
     }
     document.documentElement.classList.toggle("mod-grade-chart-active",enabled);
@@ -295,6 +296,10 @@ export function gradeChartTab(): void {
     if (currentPath && currentPath !== path) setActive(false);
     currentPath = path;
     const changed = collectGrades();
+    if (changed) {
+        window.clearTimeout(refreshTimer);
+        refreshTimer = window.setTimeout(() => { if (collectGrades() && active) { const panel = document.getElementById("mod-grade-chart-panel"); if (panel) updateFilters(panel); render(); } }, 3800);
+    }
     const tabs = Array.from(document.querySelectorAll<HTMLElement>("hmy-switch-group, .tabs"))
         .find((element)=> element.isConnected && element.getClientRects().length > 0 &&
             element.textContent?.includes("Laatste cijfers") &&
@@ -330,7 +335,7 @@ export function gradeChartTab(): void {
         const native = document.querySelector("sl-laatsteresultaten,sl-vakgemiddelden,sl-cijfer-overzicht");
         let anchor: Element = tabs;
         while (anchor.parentElement && anchor.parentElement !== document.body && !anchor.parentElement.contains(native)) anchor = anchor.parentElement;
-        if (native && !native.contains(tabs)) native.insertAdjacentElement("beforebegin",panel);
+        if (native && !native.contains(tabs) && (tabs.compareDocumentPosition(native) & Node.DOCUMENT_POSITION_FOLLOWING)) native.insertAdjacentElement("beforebegin",panel);
         else anchor.insertAdjacentElement("afterend",panel);
         updateFilters(panel);
     }
