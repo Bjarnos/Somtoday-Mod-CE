@@ -1,5 +1,5 @@
 {
-    "6.4.6": {
+    "6.4.7": {
         "title": "Nieuw in Somtoday Mod CE",
         "intro": "Bedankt dat je Somtoday Mod CE gebruikt!",
         "changes": [
@@ -7,6 +7,22 @@
                 "icon": "rollscape",
                 "title": "Nieuwe game: RollScape",
                 "description": "Ontwijk obstakels, verzamel diamanten en verbeter je record! Speel RollScape via het gamemenu."
+            },
+            {
+                "icon": "chart",
+                "title": "Cijfergrafiek (Beta)",
+                "description": "Bekijk je cijfers in een overzichtelijke grafiek, filter op vak en periode of bekijk de ontwikkeling per vak. Werkt iets niet goed? Meld het op ons ideeënbord!",
+                "communitySuggestion": true
+            },
+            {
+                "icon": "gear",
+                "title": "SomTools (Beta)",
+                "description": "Handige tools binnen handbereik! Gebruik de rekenmachine, stopwatch en klok direct in Somtoday. Werkt iets niet goed? Meld het op ons ideeënbord!"
+            },
+            {
+                "icon": "bug",
+                "title": "Bug Fixes",
+                "description": ""
             }
         ]
     }

@@ -790,7 +790,10 @@ export function openSettings() {
                     "checkbox",
                     false,
                 ) +
-                "</div>",
+                "</div>" +
+                addSetting("SomTools", "Toon het uitschuifbare menu met rekenmachine, stopwatch en klok.", "somToolsEnabled", "checkbox", true) +
+                '<div id="somTools-roster-options" style="padding-left:18px;display:none">' +
+                addSetting("Ook tonen op Rooster", "Gebruik SomTools ook op de roosterpagina.", "somToolsOnRoster", "checkbox", false) + "</div>",
             "{{study_settings}}": addSetting(
                 "Taken toevoegen",
                 "Laat een knop zien om taken toe te voegen aan de studiewijzer.",
@@ -1997,7 +2000,7 @@ export function openSettings() {
                 });
             update();
         }
-        for (const key of ["stickyNotes"]) {
+        for (const key of ["stickyNotes", "somTools"]) {
             const parent = document.getElementById(
                 key + "Enabled",
             ) as HTMLInputElement | null;
@@ -2097,32 +2100,65 @@ export function openSettings() {
 
         // Persist ordinary controls without reloading the settings panel.
         const autosavePanel = document.getElementById("mod-setting-panel");
-        const saveButton = document.getElementById("save");
-        if (autosavePanel && saveButton) {
-            const status = document.createElement("span");
-            status.setAttribute("role", "status");
-            // Its own item next to the Save button: not inside the page title (setPanelTitle()
-            // overwrites that with textContent) and not inside the button (that would resize it).
-            // display:none while hidden, so it takes no space in the row.
-            status.style.cssText =
-                "display:none;align-self:center;font-size:12px;font-weight:500;color:var(--fg-success-normal,#27834b);white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none";
-            saveButton.after(status);
-            let statusTimer: number | undefined;
-            const showSaved = () => {
-                status.textContent = "✓ Automatisch opgeslagen";
-                status.style.display = "inline";
-                // Apply display before changing opacity, otherwise the fade-in is skipped
-                void status.offsetWidth;
-                status.style.opacity = "1";
-                window.clearTimeout(statusTimer);
-                statusTimer = window.setTimeout(() => {
-                    status.style.opacity = "0";
-                    // Take it out of the layout once the 0.2s fade has finished
-                    statusTimer = window.setTimeout(() => {
-                        status.style.display = "none";
-                    }, 200);
-                }, 2400);
+        if (autosavePanel) {
+            const fileVersions = new WeakMap<HTMLInputElement, number>();
+            const persistFile = (input: HTMLInputElement) => {
+                const file = input.files?.[0];
+                if (!file || (input.id !== "mod-font-file" && !input.classList.contains("mod-custom-setting"))) return;
+                const version = (fileVersions.get(input) || 0) + 1;
+                fileVersions.set(input, version);
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (fileVersions.get(input) !== version || typeof reader.result !== "string") return;
+                    const store = (data: string) => {
+                        if (fileVersions.get(input) !== version) return;
+                        if (input.id === "mod-font-file") {
+                            set("customfontname", file.name);
+                            set("customfont", data);
+                        } else {
+                            if (input.id === "background") {
+                                set("isbackgroundvideo", file.type.startsWith("video/"));
+                                set("backgroundtype", "image");
+                            }
+                            set(input.id, data);
+                        }
+                    };
+                    const size = Number(input.dataset.size);
+                    if (size > 0 && ["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement("canvas");
+                            canvas.width = size;
+                            canvas.height = Math.max(1, Math.round(size * img.height / img.width));
+                            const ctx = canvas.getContext("2d");
+                            if (!ctx) { store(reader.result as string); return; }
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            const data = canvas.toDataURL("image/webp");
+                            store(data.length > 100 ? data : reader.result as string);
+                        };
+                        img.onerror = () => store(reader.result as string);
+                        img.src = reader.result;
+                    } else store(reader.result);
+                };
+                reader.readAsDataURL(file);
             };
+            let slideshowQueue = Promise.resolve();
+            const slides = document.getElementById("mod-background-wrapper");
+            const persistSlides = () => {
+                if (!slides || slides.classList.contains("mod-loading") || !slides.classList.contains("mod-modified")) return;
+                const images = Array.from(slides.querySelectorAll("img"));
+                slideshowQueue = slideshowQueue.catch(() => undefined).then(async () => {
+                    await Promise.all(images.map(img => img.decode()));
+                    await removeSlideshowBackgrounds();
+                    for (let i = 0; i < images.length; i++) await saveSlideshowBackground(images[i], i);
+                    set("slides", images.length);
+                }).catch(error => console.error("Somtoday Mod: slideshow autosave failed", error));
+            };
+            if (slides) {
+                const observer = new MutationObserver(persistSlides);
+                observer.observe(slides, { childList: true, attributes: true, attributeFilter: ["class"] });
+            }
+            let themeRevision = 0;
             let timer: number | undefined;
             const persist = (
                 element: HTMLInputElement | HTMLTextAreaElement,
@@ -2166,6 +2202,8 @@ export function openSettings() {
                     if (["loginname", "loginpass", "loginschool"].includes(key))
                         set("logincredentialsincorrect", "0");
                     const events: Record<string, string> = {
+                        somToolsEnabled: "tools-setting-changed",
+                        somToolsOnRoster: "tools-setting-changed",
                         stickyNotesEnabled: "sticky-notes-setting-changed",
                         stickyNotesOnRoster: "sticky-notes-setting-changed",
                         appsEnabled: "apps-setting-changed",
@@ -2190,10 +2228,13 @@ export function openSettings() {
                         element.value + (element.dataset.unit || ""),
                     );
                 } else return;
-                showSaved();
             };
             autosavePanel.addEventListener("change", (event) => {
                 const element = event.target;
+                if (element instanceof HTMLInputElement && element.type === "file") {
+                    persistFile(element);
+                    return;
+                }
                 if (
                     element instanceof HTMLInputElement ||
                     element instanceof HTMLTextAreaElement
@@ -2222,10 +2263,50 @@ export function openSettings() {
             autosavePanel.addEventListener("click", (event) => {
                 const target = event.target;
                 if (!(target instanceof Element)) return;
+                const resetFile = target.closest<HTMLElement>(".mod-file-reset");
+                if (resetFile?.classList.contains("mod-active") && resetFile.dataset.key) {
+                    const input = document.getElementById(resetFile.dataset.key);
+                    if (input instanceof HTMLInputElement) fileVersions.set(input, (fileVersions.get(input) || 0) + 1);
+                    themeRevision++;
+                    set(resetFile.dataset.key, "");
+                    if (resetFile.dataset.key === "background") set("isbackgroundvideo", false);
+                }
+                const theme = target.closest<HTMLElement>(".theme-selected");
+                if (theme?.dataset.name) {
+                    const revision = ++themeRevision;
+                    if (theme.dataset.color) set("primarycolor", theme.dataset.color);
+                    if (theme.dataset.secondaryColor) set("secondarycolor", theme.dataset.secondaryColor);
+                    set("preset", theme.dataset.name);
+                    if (theme.id !== "Standaard" && theme.dataset.url) {
+                        toDataURL(theme.dataset.url, (dataUrl: string) => {
+                            if (revision !== themeRevision) return;
+                            set("background", dataUrl);
+                            set("isbackgroundvideo", false);
+                            set("backgroundtype", "image");
+                        });
+                    } else {
+                        set("background", "");
+                        set("isbackgroundvideo", false);
+                        set("backgroundtype", "image");
+                    }
+                }
+                if (target.closest("#mod-random-background.mod-active")) {
+                    const revision = ++themeRevision;
+                    toDataURL("https://picsum.photos/1600/800", (dataUrl: string) => {
+                        if (revision !== themeRevision) return;
+                        set("background", dataUrl);
+                        set("isbackgroundvideo", false);
+                    });
+                }
+                if (target.closest('[id^="mod-live-"]')) {
+                    const type = document.getElementById("mod-bg-live")?.dataset.type;
+                    if (type) set("livetype", type);
+                }
+                const backgroundType = target.closest("#type-image,#type-slideshow,#type-color,#type-live");
+                if (backgroundType) set("backgroundtype", backgroundType.id.slice(5));
                 const layout = target.closest(".layout-container");
                 if (layout && /^layout-\d+$/.test(layout.id)) {
                     set("layout", Number(layout.id.slice(7)));
-                    showSaved();
                     return;
                 }
                 // Grade reveal: the option's own click handler has already moved the "active" class
@@ -2241,7 +2322,6 @@ export function openSettings() {
                             index === 0 ? "1" : index === 1 ? "2" : "0",
                         ),
                     );
-                    showSaved();
                     return;
                 }
                 // Font dropdown: built-in fonts replace a custom font, the same as Opslaan does
@@ -2255,7 +2335,6 @@ export function openSettings() {
                     set("customfont", "");
                     set("customfontname", "");
                     set("fontname", fontSelect.value);
-                    showSaved();
                     return;
                 }
                 // SomDock "Herstellen": its handler resets the controls without firing change events
@@ -2278,7 +2357,6 @@ export function openSettings() {
                         ) as HTMLInputElement | null;
                         if (input) set(key, input.checked);
                     }
-                    showSaved();
                 }
             });
         }
@@ -2644,6 +2722,9 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-absence-setting-changed"),
             );
+        } else if (element.id === "somToolsOnRoster" || element.id === "somToolsEnabled") {
+            set(element.id, element.checked);
+            window.dispatchEvent(new Event("somtoday-mod-tools-setting-changed"));
         } else if (element.id === "stickyNotesOnRoster") {
             set("stickyNotesOnRoster", element.checked);
             window.dispatchEvent(

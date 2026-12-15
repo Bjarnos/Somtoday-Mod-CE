@@ -100,6 +100,13 @@ export function showChangelog(manual = false) {
             #mod-ce-changelog .cl-logo svg { width:100px; height:100px; }
             #mod-ce-changelog .cl-version { display:inline-block; border-radius:6px; padding:4px 10px; background:var(--cl-icon); color:var(--cl-accent); font-size:13px; font-weight:600; animation:cl-row .3s .12s both; }
             #mod-ce-changelog .omschrijving { margin:0; color:inherit; font-size:14px; line-height:1.4; animation:cl-row .3s .1s both; }
+            #mod-ce-changelog .cl-holiday { display:flex; align-items:center; justify-content:center; gap:7px; text-align:center; font-size:14px; font-weight:600; color:var(--cl-text); animation:cl-row .45s .15s both; }
+            #mod-ce-changelog .cl-holiday[hidden] { display:none; }
+            #mod-ce-changelog .cl-holiday span { display:inline-block; animation:cl-holiday-spark 2.8s ease-in-out infinite; }
+            #mod-ce-changelog .cl-holiday span:last-child { animation-delay:.4s; }
+            @keyframes cl-holiday-spark { 0%,100% { transform:scale(1) rotate(-8deg); opacity:.8; } 50% { transform:scale(1.18) rotate(8deg); opacity:1; } }
+            #mod-ce-changelog .cl-entry strong:only-child { margin-bottom:0; }
+            #mod-ce-changelog .cl-entry a { color:inherit; font-weight:600; text-decoration:underline; }
             #mod-ce-changelog .cl-entries { display:flex; flex-direction:column; gap:8px; }
             #mod-ce-changelog .cl-entry { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid var(--cl-border); border-radius:6px; background:var(--cl-card); animation:cl-row .35s both; animation-delay:calc(100ms + var(--cl-index) * 65ms); transition:background .18s, border-color .18s, translate .18s; }
             #mod-ce-changelog .cl-entry:hover { translate:0 -2px; border-color:var(--cl-accent); }
@@ -165,6 +172,7 @@ export function showChangelog(manual = false) {
         <div class="content">
             <div class="cl-header"><span class="titel" id="mod-ce-changelog-title" tabindex="-1" autofocus>Nieuw in Somtoday Mod CE</span><div class="cl-logo"><svg viewBox="0 0 112 112" aria-hidden="true"><rect x="14" y="30" width="84" height="72" rx="9" fill="#59a9e5"/><rect x="24" y="10" width="64" height="74" rx="7" fill="#d0eaff"/><path d="M36 30h40M36 43h40M36 56h24" stroke="#4289c1" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="81" r="22" fill="#19354c"/><path d="m70 81 7 7 13-15" stroke="#8dcaff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="cl-version"></span></div>
             <span class="omschrijving cl-intro"></span>
+            <div class="cl-holiday" hidden><span aria-hidden="true">🎄</span>Somtoday Mod CE wenst je fijne feestdagen!<span aria-hidden="true">✨</span></div>
             <div class="cl-entries"></div>
             <p class="cl-feedback">Heb je zelf nog ideeën voor Somtoday Mod CE? Deel je suggestie op ons <a href="https://smce.bjarnos.dev/" target="_blank" rel="noopener noreferrer">ideeënbord</a>!</p>
             <div class="buttons"><hmy-button mode="secondary"><button type="button" class="secondary normal center cl-done">Verder naar Somtoday</button></hmy-button></div>
@@ -180,6 +188,8 @@ export function showChangelog(manual = false) {
             release?.intro ??
             "Bedankt dat je Somtoday Mod Community Edition gebruikt!";
     }
+    const holiday = dialog.querySelector<HTMLElement>(".cl-holiday");
+    if (holiday) holiday.hidden = version !== "6.4.7";
     const list = dialog.querySelector(".cl-entries");
     if (list) {
         entries.forEach((entry, index) => {
@@ -214,6 +224,16 @@ export function showChangelog(manual = false) {
             }
             const desc = document.createElement("p");
             desc.textContent = entry.description;
+            const feedbackText = "ideeënbord!";
+            if (entry.description.endsWith(feedbackText)) {
+                desc.textContent = entry.description.slice(0, -feedbackText.length);
+                const feedbackLink = document.createElement("a");
+                feedbackLink.href = "https://smce.bjarnos.dev/";
+                feedbackLink.target = "_blank";
+                feedbackLink.rel = "noopener noreferrer";
+                feedbackLink.textContent = "ideeënbord";
+                desc.append(feedbackLink, "!");
+            }
             if (entry.discord) {
                 row.classList.add("cl-discord");
                 iconWrap.innerHTML = `<img src="${window.getResource("discord.png")}" alt="" style="width:24px;height:24px">`;
@@ -232,7 +252,8 @@ export function showChangelog(manual = false) {
                 tag.append("Idee van het ideeënbord");
                 body.append(tag);
             }
-            body.append(strong, desc);
+            body.append(strong);
+            if (entry.description || entry.discord) body.append(desc);
 
             row.append(iconWrap, body);
             list.append(row);

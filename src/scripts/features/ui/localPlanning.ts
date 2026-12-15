@@ -820,8 +820,16 @@ function createToolbar(roster: HTMLElement) {
         const add = createButton("+ Afspraak inplannen", () => openEditor());
 
         add.id = "mod-local-planning-add";
-        const plus = document.createElement("span");
-        plus.className = "lp-add-icon";
+        const plus = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        plus.setAttribute("class", "lp-add-icon");
+        plus.setAttribute("viewBox", "0 0 24 24");
+        plus.setAttribute("fill", "none");
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        line.setAttribute("d", "M12 5v14M5 12h14");
+        line.setAttribute("stroke", "currentColor");
+        line.setAttribute("stroke-width", "2.5");
+        line.setAttribute("stroke-linecap", "round");
+        plus.append(line);
         plus.setAttribute("aria-hidden", "true");
         add.replaceChildren(
             plus,
@@ -1558,10 +1566,10 @@ function installStyles() {
             transition: background .15s, opacity .15s;
         }
 
-        #mod-local-planning-add .lp-add-icon { position: relative; display: inline-block; width: 20px; height: 20px; flex-shrink: 0; }
-        #mod-local-planning-add .lp-add-icon::before, #mod-local-planning-add .lp-add-icon::after { content: ""; position: absolute; background: currentColor; border-radius: 1px; }
-        #mod-local-planning-add .lp-add-icon::before { width: 100%; height: 5px; top: 50%; transform: translateY(-50%); }
-        #mod-local-planning-add .lp-add-icon::after { height: 100%; width: 5px; left: 50%; transform: translateX(-50%); }
+        #mod-local-planning-add .lp-add-icon { position: relative; display: inline-block; width: 20px; height: 20px; flex-shrink: 0; background: transparent !important; color: inherit !important; }
+
+
+
         #mod-local-planning-add:hover {
             background: #cce6fa;
         }
@@ -1837,8 +1845,9 @@ function installStyles() {
         #mod-local-planning-dialog .lp-icon-toggle { font-size:21px; line-height:1; font-weight:500; }
         @media (prefers-reduced-motion: reduce) { #mod-local-planning-dialog .lp-icon-choice, #mod-local-planning-dialog .lp-icon-upload { transition:none; } }
         #mod-local-planning-dialog .lp-icon-choice[aria-pressed="true"] { box-shadow:inset 0 0 0 2px currentColor; }
-        .lp-appointment-icon { width:24px; height:24px; object-fit:contain; flex-shrink:0; border-radius:50%; }
-        #mod-local-planning-dialog .lp-icon-choice .lp-appointment-icon { width:24px; height:24px; }
+        .lp-appointment-icon { width:24px; height:24px; object-fit:contain; flex-shrink:0; border-radius:0 !important; clip-path:none !important; }
+        #mod-local-planning-dialog .lp-icon-choice .lp-appointment-icon { width:20px; height:20px; max-width:100%; max-height:100%; }
+        #mod-local-planning-dialog .lp-icon-choice, #lp-details .lp-detail-icon { overflow:visible !important; }
         .lp-compact .lp-appointment-icon { width:14px; height:14px; }
         #mod-local-planning-dialog .lp-icon-hint { font-size:12px; opacity:.75; margin:6px 0 0; }
         #mod-local-planning-dialog .lp-icon-hint:empty { display:none; }
@@ -1859,9 +1868,9 @@ function installStyles() {
         #lp-details footer button { font-weight: 500; padding: 9px 12px; transition: background .15s ease; }
         #lp-details footer button:hover { background: var(--bg-neutral-subtle, #f1f3f5); }
         #mod-local-planning-add { display: inline-flex !important; align-items: center !important; justify-content: center; gap: 10px !important; white-space: nowrap; }
-        #mod-local-planning-add .lp-add-icon { position: relative !important; inset: auto !important; margin: 0 !important; flex: 0 0 20px; }
-        #mod-local-planning-add .lp-add-icon::before { left: 0; }
-        #mod-local-planning-add .lp-add-icon::after { top: 0; }
+        #mod-local-planning-add .lp-add-icon { position: relative !important; inset: auto !important; margin: 0 !important; flex: 0 0 20px; background: transparent !important; }
+
+
         #mod-local-planning-dialog.lp-closing { animation: lp-enter 180ms ease-in reverse both; }
         #lp-details.lp-closing { animation: lp-slide 180ms ease-in reverse both; }
         #mod-local-planning-dialog.lp-closing::backdrop, #lp-details.lp-closing::backdrop { animation: lp-fade 180ms ease-in reverse both; }
