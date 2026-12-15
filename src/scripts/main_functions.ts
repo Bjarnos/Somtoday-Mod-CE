@@ -14,7 +14,6 @@ import {
     gradeReveal,
     insertGradeDownloadButton,
     subjectGradesPage,
-                         gradeChartTab,
 } from "./features/grades";
 import { isRecapping, somtodayRecap } from "./features/recap";
 import {
@@ -519,6 +518,7 @@ export function modInit() {
                     execute([
                         insertGradeDownloadButton,
                         subjectGradesPage,
+                        gradeChartTab,
                         somtodayRecap,
                         schoolDayCountdown,
                         christmasBookmark,
