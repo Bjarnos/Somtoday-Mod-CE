@@ -22,6 +22,7 @@ let currentPath = "";
 let lastSignature = "";
 let clickListenerBound = false;
 let refreshTimer = 0;
+let loadingLatest = false;
 
 function dateValue(text: string): number | null {
     const clean = text.toLowerCase().trim();
@@ -42,12 +43,12 @@ function readText(element: ParentNode, selector: string): string {
 }
 
 function collectGrades(): boolean {
-    const latest = document.querySelector("sl-laatsteresultaten");
+    const latest = document.querySelector("sl-root");
     if (!latest) return false;
     const next = new Map<string, GradePoint>();
     const occurrences = new Map<string, number>();
     for (const item of latest.querySelectorAll<HTMLElement>("sl-resultaat-item")) {
-        if (item.closest("#mod-grade-chart-panel")) continue;
+        if (item.closest("#mod-grade-chart-panel,sl-vakresultaten,sl-examenresultaten,sl-cijfer-overzicht")) continue;
         const raw = readText(item, ".cijfer").replace(",", ".");
         if (!/^\d+(?:\.\d+)?$/.test(raw)) continue;
         const grade = Number(raw);
@@ -84,11 +85,19 @@ function installStyle(): void {
     const style = document.createElement("style");
     style.id = "mod-grade-chart-style";
     style.textContent = `
-        .mod-grade-chart-tab { appearance:none; border:0!important; box-shadow:none!important; font:inherit; font-weight:500; padding:8px 12px; border-radius:4px; cursor:pointer; white-space:nowrap; align-self:center; flex:0 0 auto; opacity:1!important; }
+        .mod-grade-chart-tab { appearance:none; min-height:36px; line-height:20px!important; border:0!important; box-shadow:none!important; font:inherit; font-weight:500; padding:8px 12px; border-radius:4px; cursor:pointer; white-space:nowrap; align-self:center; flex:0 0 auto; opacity:1!important; }
         .mod-grade-chart-tab[aria-pressed="false"] { background:transparent!important; color:var(--fg-on-neutral-none,#334155)!important; }
         .mod-grade-chart-tab[aria-pressed="true"] { color:var(--fg-primary-normal,#0078c9)!important; background:var(--bg-neutral-weakest,#e8edf0)!important; }
         html.mod-grade-chart-active .mod-chart-native-tab, html.mod-grade-chart-active .mod-chart-nav :is(.router-link-active,[aria-current="page"],[aria-selected="true"]):not(.mod-grade-chart-tab) { background:transparent!important; color:var(--fg-on-neutral-none,#334155)!important; }
-        #mod-grade-chart-panel select { pointer-events:auto!important; }
+        #mod-grade-chart-panel select[hidden] { display:none!important; }
+        #mod-grade-chart-panel .mg-dropdown { position:relative; min-width:0; }
+        #mod-grade-chart-panel summary { cursor:pointer; padding:10px 12px; border:1px solid var(--border-neutral-normal,#ccd4dc); border-radius:6px; background:var(--bg-elevated-none,#fff); color:var(--fg-on-neutral-none,#172b3b); }
+        #mod-grade-chart-panel .mg-options { position:absolute; z-index:100; top:100%; left:0; right:0; max-height:240px; overflow:auto; background:var(--bg-elevated-none,#fff); border:1px solid var(--border-neutral-normal,#ccd4dc); border-radius:6px; box-shadow:0 6px 18px #0002; }
+        #mod-grade-chart-panel .mg-options button { display:block; width:100%; text-align:left; border:0; padding:10px 12px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+        #mod-grade-chart-panel .mg-options button:hover { background:var(--bg-primary-weakest,#e3f2fc); }
+        #mod-grade-chart-panel { align-self:start; height:auto!important; color:var(--fg-on-neutral-none,#172b3b)!important; }
+        #mod-grade-chart-panel .mg-empty { color:inherit!important; }
+
         .mod-grade-chart-tab:focus-visible, #mod-grade-chart-panel :is(button,select):focus-visible { outline:2px solid var(--fg-primary-normal,#0078c9); outline-offset:2px; }
         #mod-grade-chart-panel { box-sizing:border-box; width:min(1100px,100%); margin:22px auto 36px; border:1px solid var(--border-neutral-weak,#d8dfe6); border-radius:12px; background:var(--bg-neutral-none,#fff); color:var(--fg-on-neutral-none,inherit); padding:22px; min-width:0; }
         #mod-grade-chart-panel[hidden] { display:none!important; }
@@ -254,8 +263,8 @@ function makePanel(): HTMLElement {
       <button type="button" data-mode="combined" aria-pressed="true">Alle cijfers</button>
       <button type="button" data-mode="subjects" aria-pressed="false">Lijnen per vak</button></div></div>
       <div class="mg-filters">
-      <label>Vak<select id="mg-subject"></select></label>
-      <label>Periode<select id="mg-period"><option value="all">Alle periodes</option><option value="30">Laatste 30 dagen</option><option value="90">Laatste 90 dagen</option><option value="365">Laatste 12 maanden</option></select></label></div>
+      <div>Vak<select id="mg-subject"></select></div>
+      <div>Periode<select id="mg-period"><option value="all">Alle periodes</option><option value="30">Laatste 30 dagen</option><option value="90">Laatste 90 dagen</option><option value="365">Laatste 12 maanden</option></select></div></div>
       <div class="mg-plot mg-private"><canvas aria-label="Grafiek met cijfers per datum" role="img"></canvas></div>
       <div class="mg-empty" hidden>Er zijn nog geen cijfers voor deze filters. Open eerst Laatste cijfers om cijfers in te laden.</div>
       <div class="mg-stats mg-private"><span>Aantal cijfers<strong data-mg="count">0</strong></span><span>Voldoendes<strong data-mg="good">0</strong></span><span>Gemiddelde<strong data-mg="average">–</strong></span></div>
@@ -268,8 +277,34 @@ function makePanel(): HTMLElement {
         });
     });
     panel.querySelectorAll("select").forEach((select)=>{
-        for (const event of ["pointerdown","mousedown","click"]) select.addEventListener(event,e=>e.stopPropagation());
-        select.addEventListener("change",()=>{ render(); });
+        const wrapper = document.createElement("details");
+        wrapper.className = "mg-dropdown";
+        const summary = document.createElement("summary");
+        const menu = document.createElement("div");
+        menu.className = "mg-options";
+        select.insertAdjacentElement("afterend",wrapper);
+        wrapper.append(summary,menu);
+        select.hidden = true;
+        const rebuild = ()=>{
+            summary.textContent = select.selectedOptions[0]?.textContent || "Selecteren";
+            menu.replaceChildren();
+            for (const option of Array.from(select.options)) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = option.textContent;
+                button.addEventListener("click",event=>{
+                    event.stopPropagation();
+                    select.value = option.value;
+                    wrapper.open = false;
+                    summary.textContent = option.textContent;
+                    render();
+                });
+                menu.append(button);
+            }
+        };
+        summary.addEventListener("click",event=>{event.stopPropagation(); if (!wrapper.open) rebuild();});
+        new MutationObserver(()=>{if (!wrapper.open) rebuild();}).observe(select,{childList:true});
+        rebuild();
     });
     return panel;
 }
@@ -307,8 +342,8 @@ export function gradeChartTab(): void {
             const css = getComputedStyle(native);
             tab.style.fontFamily = css.fontFamily;
             tab.style.fontSize = css.fontSize;
-            tab.style.fontWeight = css.fontWeight;
-            tab.style.padding = css.padding;
+            tab.style.fontWeight = "500";
+            tab.style.padding = "8px 12px";
             tab.style.borderRadius = css.borderRadius;
         }
         tab.textContent = "Cijfergrafiek";
@@ -316,7 +351,24 @@ export function gradeChartTab(): void {
         tab.addEventListener("click",(event)=>{
             event.preventDefault();
             event.stopPropagation();
-            if (!active) setActive(true);
+            if (active || loadingLatest) return;
+            collectGrades();
+            if (entries.size) { setActive(true); return; }
+            const latest = Array.from(tabs.querySelectorAll<HTMLElement>("button,a,hmy-switch,[role=tab],span,div")).find(el=>el.textContent?.trim()==="Laatste cijfers");
+            if (!latest) { setActive(true); return; }
+            loadingLatest = true;
+            latest.click();
+            let attempts = 0;
+            const timer = window.setInterval(()=>{
+                attempts++;
+                collectGrades();
+                if (attempts >= 20 || (entries.size && attempts >= 8)) {
+                    window.clearInterval(timer);
+                    loadingLatest = false;
+                    gradeChartTab();
+                    if (document.getElementById("mod-grade-chart-panel")) setActive(true);
+                }
+            },500);
         });
         const anchor = Array.from(tabs.children).find(el=>el.matches(".filler,.mod-grades-download,.mod-grade-privacy-button"));
         tabs.insertBefore(tab,anchor || null);
