@@ -46,6 +46,7 @@ import { homeWidgetPosition } from "./features/ui/homeWidgetPosition";
 import { localPlanning } from "./features/ui/localPlanning";
 import { planningColors } from "./features/ui/planningColors";
 import { schoolDayCountdown } from "./features/ui/schoolDayCountdown";
+import { somTools } from "./features/ui/somTools";
 import { stickyNotes } from "./features/ui/stickyNotes";
 import { errorPage } from "./minigame";
 import { get, platform, version } from "./save_version_management";
@@ -520,6 +521,7 @@ export function modInit() {
                         schoolDayCountdown,
                         christmasBookmark,
                         stickyNotes,
+                        somTools,
                         customStudyMaterials,
                         rosterSimplify,
                         planningColors,
@@ -561,7 +563,7 @@ export function modInit() {
                                 ? target
                                 : target.parentElement
                         )?.closest(
-                            "#mod-christmas-bookmark, #mod-christmas-room, #mod-winter-snow, #mod-sticky-notes",
+                            "#mod-christmas-bookmark, #mod-christmas-room, #mod-winter-snow, #mod-sticky-notes, #mod-som-tools",
                         ),
                 )
             )
