@@ -32,6 +32,7 @@ export function customHomework() {
             homeworkBusy = false;
         }
         homework = JSON.parse(get("homework"));
+        document.querySelectorAll(".mod-native-day-tasks,.mod-day-task-store").forEach((node) => node.remove());
         // STUDIEWIJZER
         // Loop through days on computer
         let index = 0;
@@ -60,7 +61,6 @@ export function customHomework() {
                 0,
             ).getElementsByClassName("dag")) {
                 customHomeworkInner(element, 0);
-                integrateDayTasks(element);
             }
         }
     } else if (!homeworkBusy) {
@@ -371,6 +371,12 @@ function customHomeworkInner(element: any, startIndex: any) {
         !Number.isNaN(Number(currentStudiewijzerDate))
     ) {
         const curDate = currentStudiewijzerDate;
+        // Angular may reuse a day column when navigating between weeks.
+        const dateKey = String(curDate.getTime());
+        if (element.dataset.modHomeworkDate !== dateKey) {
+            element.querySelectorAll(".mod-huiswerk").forEach((card: Element) => card.remove());
+            element.dataset.modHomeworkDate = dateKey;
+        }
         function addHomework(j: number) {
             let i = j;
             let lastRecurring = homework[i].returning;
@@ -567,7 +573,6 @@ function customHomeworkInner(element: any, startIndex: any) {
                                 });
                             homeworkBusy = false;
                         }
-                        if (inRoster) integrateDayTasks(element);
                         closeModMessage();
                     }
                     homeworkItem.addEventListener("click", () => {
@@ -650,7 +655,6 @@ function customHomeworkInner(element: any, startIndex: any) {
                                         e.remove();
                                     });
                                 homeworkBusy = false;
-                                if (inRoster) integrateDayTasks(element);
                                 closeModMessage();
                             },
                         );
@@ -836,7 +840,6 @@ function customHomeworkInner(element: any, startIndex: any) {
                                 }
                             }
                             set("homework", JSON.stringify(homework));
-                            if (inRoster) integrateDayTasks(element);
                         });
                 }
             }
@@ -850,169 +853,3 @@ function customHomeworkInner(element: any, startIndex: any) {
     return lastShown;
 }
 
-const dayTaskCards = new WeakMap<HTMLElement, HTMLElement>();
-let activeTaskDay: HTMLElement | null = null;
-let taskObserver: MutationObserver | undefined;
-
-function integrateDayTasks(day: HTMLElement) {
-    let store = dayTaskCards.get(day);
-    if (!store) {
-        store = document.createElement("div");
-        store.hidden = true;
-        store.className = "mod-day-task-store";
-        day.append(store);
-        dayTaskCards.set(day, store);
-    }
-    for (const card of day.querySelectorAll<HTMLElement>(
-        ".mod-huiswerk:not(.mod-placeholder)",
-    )) {
-        if (store.contains(card))
-            day.insertBefore(card, day.querySelector(".mod-add-homework"));
-    }
-    const label = day.querySelector<HTMLElement>(
-        ".card.dagitems .content p.text",
-    );
-    if (!label) return;
-    const counter = Array.from(label.childNodes).find(
-        (node) =>
-            node.nodeType === Node.TEXT_NODE &&
-            /\d+\s*\/\s*\d+/.test(node.textContent || ""),
-    );
-    if (!counter) return;
-    const current = label.textContent?.trim() ?? "";
-    if (label.dataset.modTaskLabel !== current)
-        label.dataset.modNativeTaskLabel = current;
-    const match = label.dataset.modNativeTaskLabel?.match(/(\d+)\s*\/\s*(\d+)/);
-    if (match) {
-        const cards = day.querySelectorAll(
-            ".mod-huiswerk:not(.mod-placeholder)",
-        );
-        const done = day.querySelectorAll(".mod-huiswerk-done").length;
-        const total = Number(match[2]) + cards.length;
-        const next = `${Number(match[1]) + done}/${total}${total === 1 ? " taak" : " taken"}`;
-        label.dataset.modTaskLabel = next;
-        if (current !== next) {
-            counter.textContent = ` ${Number(match[1]) + done}/${total}`;
-            const postfix = label.querySelector(".taken-postfix");
-            if (postfix) postfix.textContent = total === 1 ? " taak" : " taken";
-        }
-    }
-    if (!label.dataset.modTaskBound) {
-        label.dataset.modTaskBound = "1";
-        const trigger =
-            label.closest(".card.dagitems") || label.parentElement || label;
-        trigger.addEventListener(
-            "click",
-            () => {
-                activeTaskDay = day;
-                syncNativeTaskPanel();
-                queueMicrotask(syncNativeTaskPanel);
-            },
-            true,
-        );
-    }
-    if (!taskObserver) {
-        taskObserver = new MutationObserver(syncNativeTaskPanel);
-        taskObserver.observe(document.body, { childList: true, subtree: true });
-    }
-    syncNativeTaskPanel();
-}
-
-function syncNativeTaskPanel() {
-    if (
-        !activeTaskDay?.isConnected ||
-        get("bools").charAt(BOOL_INDEX.CUSTOM_HOMEWORK) !== "1"
-    ) {
-        for (const node of document.querySelectorAll(".mod-native-day-tasks"))
-            node.remove();
-        return;
-    }
-    const store = dayTaskCards.get(activeTaskDay);
-    if (!store) return;
-    const heading = document.querySelector<HTMLElement>(".dagtaken-titel");
-    const container = heading?.closest(".container");
-    if (!container) return;
-    const panel =
-        container.querySelector<HTMLElement>(
-            "sl-rooster-huiswerk-dropdown-items .dagitems",
-        ) || container;
-    const previous = container.querySelector<HTMLElement>(
-        ".mod-native-day-tasks",
-    );
-    if (previous && previous.parentElement !== panel) panel.append(previous);
-    let list = panel.querySelector<HTMLElement>(".mod-native-day-tasks");
-    const cards = Array.from(
-        activeTaskDay.querySelectorAll<HTMLElement>(
-            ".mod-huiswerk:not(.mod-placeholder)",
-        ),
-    );
-    const newList = !list && cards.length > 0;
-    if (newList) {
-        list = document.createElement("div");
-        list.className = "mod-native-day-tasks";
-    }
-    if (!list) return;
-    for (const card of cards) {
-        const copy = card.cloneNode(true) as HTMLElement;
-        const key = card.className
-            .split(" ")
-            .find((name) => name.startsWith("mod-homework-"));
-        if (!key) continue;
-        const existing = list.querySelector<HTMLElement>(`.${key}`);
-        if (existing) {
-            if (existing.innerHTML !== card.innerHTML)
-                existing.innerHTML = card.innerHTML;
-            existing.classList.toggle(
-                "mod-huiswerk-done",
-                card.classList.contains("mod-huiswerk-done"),
-            );
-            existing.style.borderLeftColor = (
-                card as HTMLElement
-            ).style.borderLeftColor;
-            continue;
-        }
-        copy.addEventListener("click", (event) => {
-            event.stopPropagation();
-            if ((event.target as Element).closest(".mod-huiswerk > div")) {
-                card.querySelector("div")?.click();
-                copy.classList.toggle(
-                    "mod-huiswerk-done",
-                    card.classList.contains("mod-huiswerk-done"),
-                );
-            } else (card as HTMLElement).click();
-        });
-        list.append(copy);
-    }
-    if (newList) {
-        panel.append(list);
-        // Angular can measure the dropdown before the observer runs. Refresh its
-        // opening height if it is currently using a fixed animation height.
-        for (
-            let parent = panel as HTMLElement | null;
-            parent && parent !== document.body;
-            parent = parent.parentElement
-        ) {
-            if (
-                !parent.matches(
-                    "sl-rooster-huiswerk-dropdown-items, .container, sl-rooster-huiswerk-dropdown",
-                )
-            )
-                continue;
-            const height = parent.style.height;
-            if (
-                /^\d+(?:\.\d+)?px$/.test(height) &&
-                parseFloat(height) > 0 &&
-                parent.scrollHeight > parseFloat(height)
-            ) {
-                parent.style.height = `${parent.scrollHeight}px`;
-            }
-        }
-    }
-    for (const copy of Array.from(list.children)) {
-        const key = copy.className
-            .split(" ")
-            .find((name) => name.startsWith("mod-homework-"));
-        if (!key || !cards.some((card) => card.classList.contains(key)))
-            copy.remove();
-    }
-}
