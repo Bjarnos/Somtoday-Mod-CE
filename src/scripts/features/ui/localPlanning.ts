@@ -1845,8 +1845,9 @@ function installStyles() {
         #mod-local-planning-dialog .lp-icon-toggle { font-size:21px; line-height:1; font-weight:500; }
         @media (prefers-reduced-motion: reduce) { #mod-local-planning-dialog .lp-icon-choice, #mod-local-planning-dialog .lp-icon-upload { transition:none; } }
         #mod-local-planning-dialog .lp-icon-choice[aria-pressed="true"] { box-shadow:inset 0 0 0 2px currentColor; }
-        .lp-appointment-icon { width:24px; height:24px; object-fit:contain; flex-shrink:0; border-radius:50%; }
-        #mod-local-planning-dialog .lp-icon-choice .lp-appointment-icon { width:24px; height:24px; }
+        .lp-appointment-icon { width:24px; height:24px; object-fit:contain; flex-shrink:0; border-radius:0 !important; clip-path:none !important; }
+        #mod-local-planning-dialog .lp-icon-choice .lp-appointment-icon { width:20px; height:20px; max-width:100%; max-height:100%; }
+        #mod-local-planning-dialog .lp-icon-choice, #lp-details .lp-detail-icon { overflow:visible !important; }
         .lp-compact .lp-appointment-icon { width:14px; height:14px; }
         #mod-local-planning-dialog .lp-icon-hint { font-size:12px; opacity:.75; margin:6px 0 0; }
         #mod-local-planning-dialog .lp-icon-hint:empty { display:none; }
