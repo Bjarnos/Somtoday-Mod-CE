@@ -84,10 +84,10 @@ function installStyle(): void {
     const style = document.createElement("style");
     style.id = "mod-grade-chart-style";
     style.textContent = `
-        .mod-grade-chart-tab { cursor:pointer; white-space:nowrap; align-self:center; flex:0 0 auto; opacity:1!important; }
+        .mod-grade-chart-tab { appearance:none; border:0!important; box-shadow:none!important; font:inherit; font-weight:500; padding:8px 12px; border-radius:4px; cursor:pointer; white-space:nowrap; align-self:center; flex:0 0 auto; opacity:1!important; }
         .mod-grade-chart-tab[aria-pressed="false"] { background:transparent!important; color:var(--fg-on-neutral-none,#334155)!important; }
         .mod-grade-chart-tab[aria-pressed="true"] { color:var(--fg-primary-normal,#0078c9)!important; background:var(--bg-neutral-weakest,#e8edf0)!important; }
-        html.mod-grade-chart-active .mod-chart-native-tab { background:transparent!important; color:var(--fg-on-neutral-none,#334155)!important; }
+        html.mod-grade-chart-active .mod-chart-native-tab, html.mod-grade-chart-active .mod-chart-nav :is(.router-link-active,[aria-current="page"],[aria-selected="true"]):not(.mod-grade-chart-tab) { background:transparent!important; color:var(--fg-on-neutral-none,#334155)!important; }
         #mod-grade-chart-panel select { pointer-events:auto!important; }
         .mod-grade-chart-tab:focus-visible, #mod-grade-chart-panel :is(button,select):focus-visible { outline:2px solid var(--fg-primary-normal,#0078c9); outline-offset:2px; }
         #mod-grade-chart-panel { box-sizing:border-box; width:min(1100px,100%); margin:22px auto 36px; border:1px solid var(--border-neutral-weak,#d8dfe6); border-radius:12px; background:var(--bg-neutral-none,#fff); color:var(--fg-on-neutral-none,inherit); padding:22px; min-width:0; }
@@ -110,7 +110,7 @@ function installStyle(): void {
         html.mod-grade-chart-active .mod-chart-hidden { display:none!important; }
         
         
-        .mod-chart-nav { align-items:center!important; flex-wrap:wrap; }
+        .mod-chart-nav { align-items:center!important; }
         html.mod-grade-chart-active .mod-chart-nav :is(.active,.selected):not(.mod-grade-chart-tab) { background:transparent!important; color:inherit!important; }
         html.mod-grade-chart-active #mod-grade-summary { display:none!important; }
         html.mod-grade-privacy #mod-grade-chart-panel .mg-private:not(:hover) { filter:blur(12px) grayscale(1); }
@@ -228,10 +228,6 @@ function setActive(enabled: boolean): void {
         for (const el of document.querySelectorAll("sl-laatsteresultaten,sl-vakgemiddelden,sl-cijfer-overzicht")) {
             if (!el.contains(nav) && !el.contains(panel)) el.classList.add("mod-chart-hidden");
         }
-        const host = panel?.parentElement;
-        if (host) for (const el of Array.from(host.children)) {
-            if (el !== panel && el !== nav && !el.contains(nav) && !el.matches("style,script")) el.classList.add("mod-chart-hidden");
-        }
     }
     document.documentElement.classList.toggle("mod-grade-chart-active",enabled);
     const panel = document.getElementById("mod-grade-chart-panel");
@@ -272,7 +268,7 @@ function makePanel(): HTMLElement {
         });
     });
     panel.querySelectorAll("select").forEach((select)=>{
-        for (const event of ["pointerdown","mousedown","click","keydown"]) select.addEventListener(event,e=>e.stopPropagation());
+        for (const event of ["pointerdown","mousedown","click"]) select.addEventListener(event,e=>e.stopPropagation());
         select.addEventListener("change",()=>{ render(); });
     });
     return panel;
@@ -282,10 +278,11 @@ export function gradeChartTab(): void {
     const path = location.pathname;
     if (currentPath && currentPath !== path) setActive(false);
     currentPath = path;
+    if (active && document.getElementById("mod-grade-chart-panel")?.isConnected && document.querySelector(".mod-grade-chart-tab")?.isConnected) return;
     const changed = collectGrades();
     if (changed) {
         window.clearTimeout(refreshTimer);
-        refreshTimer = window.setTimeout(() => { if (collectGrades() && active) { const panel = document.getElementById("mod-grade-chart-panel"); if (panel) updateFilters(panel); render(); } }, 3800);
+        refreshTimer = window.setTimeout(() => { if (!active) collectGrades(); }, 3800);
     }
     const tabs = Array.from(document.querySelectorAll<HTMLElement>("hmy-switch-group, .tabs"))
         .find((element)=> element.isConnected && element.getClientRects().length > 0 &&
@@ -302,19 +299,18 @@ export function gradeChartTab(): void {
     let tab = tabs.querySelector<HTMLElement>(".mod-grade-chart-tab");
     if (!tab) {
         document.querySelectorAll(".mod-grade-chart-tab").forEach((item)=>item.remove());
-        const native = Array.from(tabs.children).find(el=>el.textContent?.trim() === "Cijferoverzicht") as HTMLElement | undefined;
-        tab = native ? native.cloneNode(false) as HTMLElement : document.createElement("button");
-        tab.removeAttribute("id");
-        tab.removeAttribute("href");
-        tab.removeAttribute("routerlink");
-        tab.removeAttribute("aria-current");
-        tab.classList.remove("active","selected","router-link-active");
-        tab.classList.add("mod-grade-chart-tab");
-        tab.setAttribute("role","button");
-        tab.tabIndex = 0;
-        if (tab instanceof HTMLButtonElement) tab.type = "button";
-        if (native) { const css = getComputedStyle(native); tab.style.padding = css.padding; tab.style.borderRadius = css.borderRadius; tab.style.font = css.font; tab.style.height = css.height; }
-        for (const child of Array.from(tabs.children)) if (["Laatste cijfers","Vakgemiddelden","Cijferoverzicht"].includes(child.textContent?.trim() || "")) child.classList.add("mod-chart-native-tab");
+        const native = Array.from(tabs.querySelectorAll<HTMLElement>("button,a,[role=tab],hmy-switch")).find(el=>el.textContent?.trim() === "Cijferoverzicht") || Array.from(tabs.children).find(el=>el.textContent?.trim() === "Cijferoverzicht");
+        tab = document.createElement("button");
+        (tab as HTMLButtonElement).type = "button";
+        tab.className = "mod-grade-chart-tab";
+        if (native) {
+            const css = getComputedStyle(native);
+            tab.style.fontFamily = css.fontFamily;
+            tab.style.fontSize = css.fontSize;
+            tab.style.fontWeight = css.fontWeight;
+            tab.style.padding = css.padding;
+            tab.style.borderRadius = css.borderRadius;
+        }
         tab.textContent = "Cijfergrafiek";
         tab.setAttribute("aria-pressed",String(active));
         tab.addEventListener("click",(event)=>{
@@ -330,10 +326,11 @@ export function gradeChartTab(): void {
     if (!panel) {
         panel = makePanel();
         const native = document.querySelector("sl-laatsteresultaten,sl-vakgemiddelden,sl-cijfer-overzicht");
-        let anchor: Element = tabs;
-        while (anchor.parentElement && anchor.parentElement !== document.body && !anchor.parentElement.contains(native)) anchor = anchor.parentElement;
         if (native && !native.contains(tabs) && (tabs.compareDocumentPosition(native) & Node.DOCUMENT_POSITION_FOLLOWING)) native.insertAdjacentElement("beforebegin",panel);
-        else anchor.insertAdjacentElement("afterend",panel);
+        else {
+            const navHost = tabs.closest("sl-scrollable-title") || tabs;
+            navHost.insertAdjacentElement("afterend",panel);
+        }
         updateFilters(panel);
     }
     if (!clickListenerBound) {
@@ -341,7 +338,7 @@ export function gradeChartTab(): void {
         document.addEventListener("click",(event)=>{
             if (!active || !(event.target instanceof Element)) return;
             const nativeTabs = event.target.closest("hmy-switch-group, .tabs");
-            if (nativeTabs && event.target.closest(".mod-chart-native-tab") && !event.target.closest(".mod-grade-chart-tab")) {
+            if (nativeTabs && !event.target.closest(".mod-grade-chart-tab,.mod-grades-download,.mod-grade-privacy-button") && ["Laatste cijfers","Vakgemiddelden","Cijferoverzicht"].some(label=>event.target instanceof Element && event.target.closest("button,a,hmy-switch,[role=tab]")?.textContent?.trim()===label)) {
                 setActive(false);
             }
         },true);
