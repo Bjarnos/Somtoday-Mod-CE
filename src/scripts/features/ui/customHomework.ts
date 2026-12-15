@@ -101,7 +101,7 @@ function sortByDate(a: any, b: any) {
 
 export function ariaLabelToDate(element: any) {
     let dateString: string;
-    if (n(element.children[0])) {
+    if (!element || n(element.children[0])) {
         return undefined;
     }
     if (element.getElementsByClassName("header")[0]) {
@@ -231,11 +231,34 @@ function customHomeworkIcons(activeIcon?: any, activeColor?: any) {
 }
 
 // Called for each day/week in the roster
+function homeworkDisplayDate(element: HTMLElement): Date | undefined {
+    const parsed = ariaLabelToDate(element);
+    const header = element?.closest("sl-rooster-week-header");
+    if (!header) return parsed;
+    const days = Array.from(header.querySelectorAll<HTMLElement>(".dag"));
+    const index = days.indexOf(element);
+    if (index < 0 || days.length < 5) return parsed;
+    const label = Array.from(document.querySelectorAll<HTMLElement>("span,div,h2,h3,button"))
+        .filter(el => el.getClientRects().length > 0)
+        .map(el => el.textContent?.trim() || "")
+        .find(value => /^week\s+\d{1,2}$/i.test(value));
+    const week = Number(label?.match(/\d+/)?.[0]);
+    if (!week || week > 53) return parsed;
+    const now = new Date();
+    const candidates = [-1,0,1].map(offset => {
+        const date = new Date(now.getFullYear()+offset,0,4);
+        date.setDate(date.getDate()-((date.getDay()+6)%7)+(week-1)*7+index);
+        return date;
+    });
+    candidates.sort((a,b)=>Math.abs(a.getTime()-now.getTime())-Math.abs(b.getTime()-now.getTime()));
+    return candidates[0];
+}
+
 function customHomeworkInner(element: any, startIndex: any) {
     if (homeworkBusy) {
         return startIndex;
     }
-    const currentStudiewijzerDate = ariaLabelToDate(
+    const currentStudiewijzerDate = homeworkDisplayDate(
         element.classList.contains("week")
             ? element.nextElementSibling
             : element,
@@ -290,7 +313,7 @@ function customHomeworkInner(element: any, startIndex: any) {
                     },
                 );
                 id("mod-message-action1").addEventListener("click", () => {
-                    const dateObject = ariaLabelToDate(
+                    const dateObject = homeworkDisplayDate(
                         element.classList.contains("week")
                             ? element.nextElementSibling
                             : element,
@@ -366,6 +389,11 @@ function customHomeworkInner(element: any, startIndex: any) {
             });
     }
     let lastShown = 0;
+    if (!currentStudiewijzerDate || Number.isNaN(Number(currentStudiewijzerDate))) {
+        element.querySelectorAll(".mod-huiswerk").forEach((card: Element) => card.remove());
+        delete element.dataset.modHomeworkDate;
+        return startIndex;
+    }
     if (
         currentStudiewijzerDate &&
         !Number.isNaN(Number(currentStudiewijzerDate))
@@ -376,6 +404,16 @@ function customHomeworkInner(element: any, startIndex: any) {
         if (element.dataset.modHomeworkDate !== dateKey) {
             element.querySelectorAll(".mod-huiswerk").forEach((card: Element) => card.remove());
             element.dataset.modHomeworkDate = dateKey;
+        }
+        // Reconcile existing cards even when Somtoday reuses the same DOM.
+        for (const card of element.querySelectorAll(".mod-huiswerk:not(.mod-placeholder)") as NodeListOf<HTMLElement>) {
+            const task = homework.find((item: any) => card.classList.contains(`mod-homework-${item.id}`));
+            const date = task ? new Date(task.date) : null;
+            const same = date && date.toDateString() === curDate.toDateString();
+            const recurring = date && curDate.getTime() >= date.getTime() &&
+                ((task.returning === "1" && date.getDay() === curDate.getDay()) ||
+                 (task.returning === "2" && !isWeek && date.getDate() === curDate.getDate()));
+            if (!task || (!same && !recurring) || Boolean(task.week) !== isWeek) card.remove();
         }
         function addHomework(j: number) {
             let i = j;
