@@ -125,6 +125,13 @@ function installStyle(): void {
         html.mod-grade-privacy #mod-grade-chart-panel .mg-private:not(:hover) { filter:blur(12px) grayscale(1); }
         #mod-grade-chart-panel .mg-private { transition:filter 200ms ease; }
         @media(max-width:700px) { #mod-grade-chart-panel { padding:14px; margin-top:12px; } #mod-grade-chart-panel .mg-filters { grid-template-columns:1fr; } #mod-grade-chart-panel .mg-plot { height:300px; } }
+        #mod-grade-chart-panel:not([hidden]) { animation:mg-panel-enter .24s ease-out; }
+        #mod-grade-chart-panel .mg-dropdown[open] .mg-options { animation:mg-menu-enter .16s ease-out; transform-origin:top; }
+        #mod-grade-chart-panel .mg-modes button, #mod-grade-chart-panel .mg-options button, #mod-grade-chart-panel summary, .mod-grade-chart-tab { transition:background-color .18s ease,color .18s ease; }
+        #mod-grade-chart-panel .mg-stats span { animation:mg-panel-enter .3s ease-out; }
+        @keyframes mg-panel-enter { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes mg-menu-enter { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:translateY(0); } }
+        @media(prefers-reduced-motion:reduce) { #mod-grade-chart-panel, #mod-grade-chart-panel *, .mod-grade-chart-tab { animation:none!important; transition:none!important; } }
         @media(prefers-reduced-motion:reduce) { #mod-grade-chart-panel * { transition:none!important; } }
     `;
     document.head.append(style);
