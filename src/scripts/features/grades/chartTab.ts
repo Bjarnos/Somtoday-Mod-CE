@@ -6,7 +6,6 @@ interface GradePoint {
     key: string;
     subject: string;
     description: string;
-    kind: string;
     dateText: string;
     timestamp: number | null;
     grade: number;
@@ -42,17 +41,6 @@ function readText(element: ParentNode, selector: string): string {
     return element.querySelector(selector)?.textContent?.trim().replace(/\s+/g, " ") || "";
 }
 
-function getKind(text: string): string {
-    const normalized = text.toLowerCase();
-    if (/proefwerk|\bpw\b/.test(normalized)) return "Proefwerk";
-    if (/schriftelijke overhoring|\bso\b/.test(normalized)) return "SO";
-    if (/mondeling|presentatie/.test(normalized)) return "Mondeling / presentatie";
-    if (/praktijk|practicum/.test(normalized)) return "Praktijk";
-    if (/huiswerk|opdracht|werkstuk/.test(normalized)) return "Opdracht";
-    if (/toets|tentamen/.test(normalized)) return "Toets";
-    return "Overig";
-}
-
 function collectGrades(): boolean {
     const latest = document.querySelector("sl-laatsteresultaten");
     if (!latest) return false;
@@ -75,14 +63,13 @@ function collectGrades(): boolean {
         const pageTitle = readText(document, "sl-scrollable-title .titel, sl-scrollable-title h1, sl-scrollable-title h2");
         const subject = (subjectPage ? pageTitle : readText(item, ".titel")) ||
             readText(item, ".vaknaam, .vak") || (subjectPage ? "Vakresultaten" : "Onbekend vak");
-        const kind = getKind([description, readText(item, ".type, .toetssoort, .titel")].join(" "));
         const base = [subject, dateText, description, weight].join("|");
         const occurrence = (occurrences.get(base) || 0) + 1;
         occurrences.set(base, occurrence);
         const key = `${base}|${occurrence}`;
         next.set(key, {
             key, subject, description: description || "Geen toetsomschrijving",
-            kind, dateText: dateText || "Datum onbekend",
+            dateText: dateText || "Datum onbekend",
             timestamp: dateValue(dateText), grade, weight,
         });
     }
@@ -97,9 +84,11 @@ function installStyle(): void {
     const style = document.createElement("style");
     style.id = "mod-grade-chart-style";
     style.textContent = `
-        .mod-grade-chart-tab { appearance:none; border:0; border-radius:5px; background:transparent; color:var(--fg-on-neutral-none,#334155)!important; font:inherit; font-weight:500; cursor:pointer; padding:8px 12px; white-space:nowrap; margin:0 3px; align-self:center; flex:0 0 auto; height:36px; line-height:20px; opacity:1!important; }
-        .mod-grade-chart-tab:hover { background:var(--bg-neutral-weakest,rgba(60,130,190,.08)); }
-        .mod-grade-chart-tab[aria-pressed="true"] { color:var(--fg-primary-normal,#0078c9)!important; background:var(--bg-primary-weakest,#e8f4fc); font-weight:650; }
+        .mod-grade-chart-tab { cursor:pointer; white-space:nowrap; align-self:center; flex:0 0 auto; opacity:1!important; }
+        .mod-grade-chart-tab[aria-pressed="false"] { background:transparent!important; color:var(--fg-on-neutral-none,#334155)!important; }
+        .mod-grade-chart-tab[aria-pressed="true"] { color:var(--fg-primary-normal,#0078c9)!important; background:var(--bg-neutral-weakest,#e8edf0)!important; }
+        html.mod-grade-chart-active .mod-chart-native-tab { background:transparent!important; color:var(--fg-on-neutral-none,#334155)!important; }
+        #mod-grade-chart-panel select { pointer-events:auto!important; }
         .mod-grade-chart-tab:focus-visible, #mod-grade-chart-panel :is(button,select):focus-visible { outline:2px solid var(--fg-primary-normal,#0078c9); outline-offset:2px; }
         #mod-grade-chart-panel { box-sizing:border-box; width:min(1100px,100%); margin:22px auto 36px; border:1px solid var(--border-neutral-weak,#d8dfe6); border-radius:12px; background:var(--bg-neutral-none,#fff); color:var(--fg-on-neutral-none,inherit); padding:22px; min-width:0; }
         #mod-grade-chart-panel[hidden] { display:none!important; }
@@ -108,7 +97,7 @@ function installStyle(): void {
         #mod-grade-chart-panel .mg-modes { display:flex; flex-wrap:wrap; gap:5px; border-radius:8px; background:var(--bg-neutral-weakest,rgba(70,110,140,.08)); padding:4px; }
         #mod-grade-chart-panel .mg-modes button { border:0; background:transparent; color:inherit; padding:9px 13px; font:inherit; cursor:pointer; border-radius:6px; }
         #mod-grade-chart-panel .mg-modes button[aria-pressed="true"] { background:var(--bg-primary-weakest,#e0f1fc); color:var(--fg-primary-normal,#0079c9); font-weight:650; }
-        #mod-grade-chart-panel .mg-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+        #mod-grade-chart-panel .mg-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
         #mod-grade-chart-panel label { display:grid; gap:6px; font-size:13px; font-weight:600; }
         #mod-grade-chart-panel select { min-width:0; width:100%; box-sizing:border-box; padding:10px 12px; background:var(--bg-neutral-none,#fff); color:inherit; border:1px solid var(--border-neutral-weak,#cbd5df); border-radius:7px; font:inherit; }
         #mod-grade-chart-panel .mg-plot { height:360px; position:relative; }
@@ -119,8 +108,8 @@ function installStyle(): void {
         #mod-grade-chart-panel .mg-note { font-size:12px; margin:14px 0 0; opacity:.72; }
         #mod-grade-chart-panel .mg-empty { padding:55px 12px; text-align:center; color:var(--fg-neutral-normal,#667788); }
         html.mod-grade-chart-active .mod-chart-hidden { display:none!important; }
-        html.mod-grade-chart-active .mod-grade-summary-tabs { padding-inline-start:0!important; }
-        html.mod-grade-chart-active .mod-grade-summary-host { width:100%!important; margin-inline-start:0!important; }
+        
+        
         .mod-chart-nav { align-items:center!important; flex-wrap:wrap; }
         html.mod-grade-chart-active .mod-chart-nav :is(.active,.selected):not(.mod-grade-chart-tab) { background:transparent!important; color:inherit!important; }
         html.mod-grade-chart-active #mod-grade-summary { display:none!important; }
@@ -134,18 +123,17 @@ function installStyle(): void {
 
 function filteredGrades(panel: HTMLElement): GradePoint[] {
     const subject = (panel.querySelector("#mg-subject") as HTMLSelectElement).value;
-    const kind = (panel.querySelector("#mg-kind") as HTMLSelectElement).value;
     const period = (panel.querySelector("#mg-period") as HTMLSelectElement).value;
     const now = Date.now();
     const days = period === "30" ? 30 : period === "90" ? 90 : period === "365" ? 365 : 0;
     return Array.from(entries.values()).filter((item) =>
         (subject === "all" || item.subject === subject) &&
-        (kind === "all" || item.kind === kind) &&
         (!days || (item.timestamp !== null && item.timestamp >= now - days * 86400000))
     ).sort((a,b) => (a.timestamp ?? 0) - (b.timestamp ?? 0) || a.key.localeCompare(b.key));
 }
 
 function syncSelect(select: HTMLSelectElement, values: string[], allLabel: string): void {
+    if (document.activeElement === select) return;
     const previous = select.value;
     const sorted = values.sort((a,b)=>a.localeCompare(b,"nl"));
     if (JSON.stringify(Array.from(select.options).map(o=>o.value)) === JSON.stringify(["all",...sorted])) return;
@@ -166,8 +154,6 @@ function syncSelect(select: HTMLSelectElement, values: string[], allLabel: strin
 function updateFilters(panel: HTMLElement): void {
     syncSelect(panel.querySelector("#mg-subject") as HTMLSelectElement,
         Array.from(new Set(Array.from(entries.values()).map((p) => p.subject))), "Alle vakken");
-    syncSelect(panel.querySelector("#mg-kind") as HTMLSelectElement,
-        Array.from(new Set(Array.from(entries.values()).map((p) => p.kind))), "Alle toetssoorten");
 }
 
 function render(): void {
@@ -222,7 +208,6 @@ function render(): void {
                             return grade ? [
                                 "Cijfer: "+grade.grade.toFixed(1).replace(".",","),
                                 "Stof: "+grade.description,
-                                "Toetssoort: "+grade.kind,
                                 "Weging: "+grade.weight+"×",
                             ] : [];
                         },
@@ -274,12 +259,11 @@ function makePanel(): HTMLElement {
       <button type="button" data-mode="subjects" aria-pressed="false">Lijnen per vak</button></div></div>
       <div class="mg-filters">
       <label>Vak<select id="mg-subject"></select></label>
-      <label>Toetssoort<select id="mg-kind"></select></label>
       <label>Periode<select id="mg-period"><option value="all">Alle periodes</option><option value="30">Laatste 30 dagen</option><option value="90">Laatste 90 dagen</option><option value="365">Laatste 12 maanden</option></select></label></div>
       <div class="mg-plot mg-private"><canvas aria-label="Grafiek met cijfers per datum" role="img"></canvas></div>
       <div class="mg-empty" hidden>Er zijn nog geen cijfers voor deze filters. Open eerst Laatste cijfers om cijfers in te laden.</div>
       <div class="mg-stats mg-private"><span>Aantal cijfers<strong data-mg="count">0</strong></span><span>Voldoendes<strong data-mg="good">0</strong></span><span>Gemiddelde<strong data-mg="average">–</strong></span></div>
-      <p class="mg-note">Gebaseerd op de laatste cijfers die Somtoday toont. Toetssoorten worden afgeleid uit de omschrijving.</p>`;
+      <p class="mg-note">Gebaseerd op de laatste cijfers die Somtoday toont.</p>`;
     panel.querySelectorAll<HTMLButtonElement>(".mg-modes button").forEach((button)=>{
         button.addEventListener("click",()=>{
             panel.querySelectorAll(".mg-modes button").forEach((item)=>
@@ -287,7 +271,10 @@ function makePanel(): HTMLElement {
             render();
         });
     });
-    panel.querySelectorAll("select").forEach((select)=>select.addEventListener("change",render));
+    panel.querySelectorAll("select").forEach((select)=>{
+        for (const event of ["pointerdown","mousedown","click","keydown"]) select.addEventListener(event,e=>e.stopPropagation());
+        select.addEventListener("change",()=>{ render(); });
+    });
     return panel;
 }
 
@@ -312,18 +299,28 @@ export function gradeChartTab(): void {
         return;
     }
     installStyle();
-    let tab = tabs.querySelector<HTMLButtonElement>(".mod-grade-chart-tab");
+    let tab = tabs.querySelector<HTMLElement>(".mod-grade-chart-tab");
     if (!tab) {
         document.querySelectorAll(".mod-grade-chart-tab").forEach((item)=>item.remove());
-        tab = document.createElement("button");
-        tab.type = "button";
-        tab.className = "mod-grade-chart-tab";
+        const native = Array.from(tabs.children).find(el=>el.textContent?.trim() === "Cijferoverzicht") as HTMLElement | undefined;
+        tab = native ? native.cloneNode(false) as HTMLElement : document.createElement("button");
+        tab.removeAttribute("id");
+        tab.removeAttribute("href");
+        tab.removeAttribute("routerlink");
+        tab.removeAttribute("aria-current");
+        tab.classList.remove("active","selected","router-link-active");
+        tab.classList.add("mod-grade-chart-tab");
+        tab.setAttribute("role","button");
+        tab.tabIndex = 0;
+        if (tab instanceof HTMLButtonElement) tab.type = "button";
+        if (native) { const css = getComputedStyle(native); tab.style.padding = css.padding; tab.style.borderRadius = css.borderRadius; tab.style.font = css.font; tab.style.height = css.height; }
+        for (const child of Array.from(tabs.children)) if (["Laatste cijfers","Vakgemiddelden","Cijferoverzicht"].includes(child.textContent?.trim() || "")) child.classList.add("mod-chart-native-tab");
         tab.textContent = "Cijfergrafiek";
         tab.setAttribute("aria-pressed",String(active));
         tab.addEventListener("click",(event)=>{
             event.preventDefault();
             event.stopPropagation();
-            setActive(!active);
+            if (!active) setActive(true);
         });
         const anchor = Array.from(tabs.children).find(el=>el.matches(".filler,.mod-grades-download,.mod-grade-privacy-button"));
         tabs.insertBefore(tab,anchor || null);
@@ -344,7 +341,7 @@ export function gradeChartTab(): void {
         document.addEventListener("click",(event)=>{
             if (!active || !(event.target instanceof Element)) return;
             const nativeTabs = event.target.closest("hmy-switch-group, .tabs");
-            if (nativeTabs && !event.target.closest(".mod-grade-chart-tab")) {
+            if (nativeTabs && event.target.closest(".mod-chart-native-tab") && !event.target.closest(".mod-grade-chart-tab")) {
                 setActive(false);
             }
         },true);
