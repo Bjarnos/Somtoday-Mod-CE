@@ -790,7 +790,10 @@ export function openSettings() {
                     "checkbox",
                     false,
                 ) +
-                "</div>",
+                "</div>" +
+                addSetting("SomTools", "Toon het uitschuifbare menu met rekenmachine, stopwatch en klok.", "somToolsEnabled", "checkbox", true) +
+                '<div id="somTools-roster-options" style="padding-left:18px;display:none">' +
+                addSetting("Ook tonen op Rooster", "Gebruik SomTools ook op de roosterpagina.", "somToolsOnRoster", "checkbox", false) + "</div>",
             "{{study_settings}}": addSetting(
                 "Taken toevoegen",
                 "Laat een knop zien om taken toe te voegen aan de studiewijzer.",
@@ -1997,7 +2000,7 @@ export function openSettings() {
                 });
             update();
         }
-        for (const key of ["stickyNotes"]) {
+        for (const key of ["stickyNotes", "somTools"]) {
             const parent = document.getElementById(
                 key + "Enabled",
             ) as HTMLInputElement | null;
@@ -2166,6 +2169,8 @@ export function openSettings() {
                     if (["loginname", "loginpass", "loginschool"].includes(key))
                         set("logincredentialsincorrect", "0");
                     const events: Record<string, string> = {
+                        somToolsEnabled: "tools-setting-changed",
+                        somToolsOnRoster: "tools-setting-changed",
                         stickyNotesEnabled: "sticky-notes-setting-changed",
                         stickyNotesOnRoster: "sticky-notes-setting-changed",
                         appsEnabled: "apps-setting-changed",
@@ -2644,6 +2649,9 @@ async function save() {
             window.dispatchEvent(
                 new Event("somtoday-mod-absence-setting-changed"),
             );
+        } else if (element.id === "somToolsOnRoster" || element.id === "somToolsEnabled") {
+            set(element.id, element.checked);
+            window.dispatchEvent(new Event("somtoday-mod-tools-setting-changed"));
         } else if (element.id === "stickyNotesOnRoster") {
             set("stickyNotesOnRoster", element.checked);
             window.dispatchEvent(
