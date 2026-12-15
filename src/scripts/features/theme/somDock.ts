@@ -1,4 +1,5 @@
 import { get, set } from "../../save_version_management";
+import { safeDataUrl } from "../../shorthand_functions";
 import { getHighlightColor, getMenuColor } from "./themeManager";
 
 let observer: MutationObserver | undefined;
@@ -224,13 +225,16 @@ function sync() {
         const profile = group.querySelector<HTMLElement>(".mod-dock-profile")!;
         const image = avatar?.querySelector<HTMLImageElement>("img");
         const initials = avatar?.textContent?.trim().slice(0, 2) || "•";
-        const signature = image?.src || initials;
+        const storedPicture = get("profilepic");
+        const customPicture = typeof storedPicture === "string" && storedPicture ? safeDataUrl(storedPicture) : "";
+        const source = customPicture || image?.src || "";
+        const signature = source || initials;
         if (profile.dataset.avatar !== signature) {
             profile.dataset.avatar = signature;
             profile.textContent = initials;
-            if (image?.src) {
+            if (source) {
                 const copy = document.createElement("img");
-                copy.src = image.src;
+                copy.src = source;
                 copy.alt = "";
                 profile.replaceChildren(copy);
             }
@@ -690,6 +694,7 @@ export function somDock() {
             if (!frame) frame = requestAnimationFrame(sync);
         }
     });
+    observer.observe(document.head, { childList: true, subtree: true });
     observer.observe(document.body, {
         childList: true,
         subtree: true,
