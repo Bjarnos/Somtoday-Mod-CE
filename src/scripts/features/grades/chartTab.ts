@@ -96,7 +96,7 @@ function collectGrades(): boolean {
         const base = [subject, dateText, description, grade, weight].join("|");
         const occurrence = (occurrences.get(base) || 0) + 1;
         occurrences.set(base, occurrence);
-        const key = base + "|" + occurrence;
+        const key = `${base}|${occurrence}`;
         entries.set(key, {
             key, subject, description: description || "Geen toetsomschrijving",
             kind, dateText: dateText || "Datum onbekend",
