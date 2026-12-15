@@ -4,3 +4,4 @@ export * from "./editor";
 export * from "./graphs";
 export * from "./reveal";
 export * from "./subjectGradesPage";
+export * from "./chartTab";
