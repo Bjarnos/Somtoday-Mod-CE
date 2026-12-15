@@ -40,7 +40,7 @@ function dateValue(text: string): number | null {
     return date.getMonth() === month && date.getDate() === Number(matched[1]) ? date.getTime() : null;
 }
 
-function readText(element: Element, selector: string): string {
+function readText(element: ParentNode, selector: string): string {
     return element.querySelector(selector)?.textContent?.trim().replace(/\s+/g, " ") || "";
 }
 
