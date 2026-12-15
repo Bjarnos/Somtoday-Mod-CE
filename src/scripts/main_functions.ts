@@ -10,9 +10,11 @@ import {
 } from "./features/extras";
 import {
     editGrades,
+    gradeChartTab,
     gradeReveal,
     insertGradeDownloadButton,
     subjectGradesPage,
+                         gradeChartTab,
 } from "./features/grades";
 import { isRecapping, somtodayRecap } from "./features/recap";
 import {
